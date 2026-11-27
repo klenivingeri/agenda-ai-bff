@@ -1,4 +1,5 @@
 import type { ObjectId } from 'mongodb'
+import type { ValoresDaAssinatura } from '../../../shared/assinatura.ts'
 import type { StatusAgendamento } from '../../../shared/contracts.ts'
 import type {
   AgendamentoDoc,
@@ -24,8 +25,23 @@ export interface RepositorioBarbearias {
   criar(barbearia: BarbeariaDoc): Promise<void>
   /** Acrescenta um host à barbearia. Devolve `false` se o tenant não existe. */
   adicionarDominio(tenant: string, dominio: string): Promise<boolean>
+  /** Registra o pedido do admin para subir de plano (o último pedido vence). Devolve `false` se o tenant não existe. */
+  solicitarPlano(tenant: string, funcionarios: number, em: Date): Promise<boolean>
+  cancelarSolicitacaoDePlano(tenant: string): Promise<boolean>
   /** Grava o par VAPID só se a barbearia ainda não tem um (trocar a chave pública invalida as inscrições de push). Devolve `false` se já tinha ou não existe. */
   gravarChavesVapidSeAusentes(tenant: string, publica: string, privadaCifrada: string): Promise<boolean>
+}
+
+/** O que vale para todas as barbearias e o dono do sistema grava no `agenda-ai-painel` (coleção `sistema`). Só leitura aqui. */
+export interface DadosDeCobrancaDoSistema {
+  /** Chave Pix do dono; vazia até ele cadastrar. */
+  chavePix: string
+  /** Valores padrão (centavos); o que faltar vale `VALORES_PADRAO`. */
+  valoresPadrao: Partial<ValoresDaAssinatura>
+}
+
+export interface RepositorioSistema {
+  lerCobranca(): Promise<DadosDeCobrancaDoSistema>
 }
 
 export interface RepositorioConfiguracoes {
@@ -138,4 +154,5 @@ export interface Repositorios {
   clientes: RepositorioClientes
   estatisticas: RepositorioEstatisticas
   inscricoesPush: RepositorioInscricoesPush
+  sistema: RepositorioSistema
 }

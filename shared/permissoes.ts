@@ -1,7 +1,7 @@
 import type { Papel } from './contracts.ts'
 
 /** Páginas do painel que dependem do papel. A mesma tabela decide o menu, a rota do front e a checagem no BFF. */
-export const PAGINAS_DO_PAINEL = ['agenda', 'clientes', 'servicos', 'equipe', 'configuracao', 'perfil'] as const
+export const PAGINAS_DO_PAINEL = ['agenda', 'clientes', 'servicos', 'equipe', 'configuracao', 'assinatura', 'perfil'] as const
 export type PaginaDoPainel = (typeof PAGINAS_DO_PAINEL)[number]
 
 const TODOS_OS_PAPEIS: readonly Papel[] = ['ADMIN', 'MANAGER', 'BARBER']
@@ -14,6 +14,7 @@ const PAPEIS_POR_PAGINA: Record<PaginaDoPainel, readonly Papel[]> = {
   servicos: ['ADMIN'],
   equipe: ['ADMIN'],
   configuracao: ['ADMIN'],
+  assinatura: ['ADMIN'],
 }
 
 /** Agendar pelo painel, em qualquer dia e horário (evento, grupo), é do admin e do gerente; barbeiro só opera a agenda. */

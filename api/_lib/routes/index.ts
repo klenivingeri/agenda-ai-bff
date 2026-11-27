@@ -3,6 +3,7 @@ import { agendarPelaEquipe, agirNoAgendamento, consultarAgendaDoPainel } from '.
 import { cancelarMeuAgendamento, consultarStatusDoAgendamento, incluirAgendamento, listarMeusAgendamentos } from './agendamentos.ts'
 import { consultarSessao, entrarNoPainel, sairDoPainel, trocarSenha, trocarTema } from './auth.ts'
 import { consultarPerfil, entrarComGoogle, sairDaConta } from './cliente.ts'
+import { cancelarSolicitacao, consultarAssinatura, solicitarPlano } from './assinaturaAdmin.ts'
 import { consultarCliente, consultarClientes, editarDadosDoCliente, excluirDadosDoCliente } from './clientesAdmin.ts'
 import { consultarCatalogoAdmin, editarCategoria, editarServico, incluirCategoria, incluirServico } from './catalogoAdmin.ts'
 import { consultarConfiguracaoAdmin, editarConfiguracao } from './configuracaoAdmin.ts'
@@ -51,6 +52,9 @@ export const ROTAS: TabelaDeRotas = {
   'PUT /painel/servicos/:id': editarServico,
   'GET /painel/configuracao': consultarConfiguracaoAdmin,
   'PUT /painel/configuracao': editarConfiguracao,
+  'GET /painel/assinatura': consultarAssinatura,
+  'POST /painel/assinatura/solicitacao': solicitarPlano,
+  'DELETE /painel/assinatura/solicitacao': cancelarSolicitacao,
   'GET /painel/equipe': consultarEquipe,
   'POST /painel/equipe': incluirMembro,
   'PUT /painel/equipe/:id': editarMembro,

@@ -2,6 +2,7 @@ import { lerCorpoJson } from '../http/corpo.ts'
 import type { Repositorios } from '../repositories/contratos.ts'
 import { respostaJson } from '../http/respostas.ts'
 import type { ExecutorDeRota } from '../http/roteador.ts'
+import { exigirVagaDeFuncionario } from '../services/assinaturaAdmin.ts'
 import { atualizarMembro, criarMembro, redefinirSenha } from '../services/equipeAdmin.ts'
 import { buscarConfiguracaoDoTenant } from '../services/configuracaoAdmin.ts'
 import { paraMembroAdminDto } from '../services/mapeadores.ts'
@@ -22,6 +23,7 @@ export const consultarEquipe: ExecutorDeRota = async (contexto) => {
 export const incluirMembro: ExecutorDeRota = async (contexto) => {
   const { membro, repositorios } = await autorizarPagina(contexto, 'equipe')
   const pedido = lerMembroNovo(await lerCorpoJson(contexto.requisicao))
+  await exigirVagaDeFuncionario(repositorios, membro.tenant, pedido)
   return respostaJson(paraMembroAdminDto(await criarMembro(repositorios.equipe, membro.tenant, pedido, await funcionamentoDoTenant(repositorios, membro.tenant))), 201)
 }
 
@@ -29,6 +31,7 @@ export const incluirMembro: ExecutorDeRota = async (contexto) => {
 export const editarMembro: ExecutorDeRota = async (contexto) => {
   const { membro, repositorios } = await autorizarPagina(contexto, 'equipe')
   const pedido = lerMembroEdicao(await lerCorpoJson(contexto.requisicao))
+  await exigirVagaDeFuncionario(repositorios, membro.tenant, pedido, (await repositorios.equipe.buscarPorId(membro.tenant, contexto.parametros.id ?? '')) ?? undefined)
   return respostaJson(paraMembroAdminDto(await atualizarMembro(repositorios.equipe, membro, contexto.parametros.id ?? '', pedido, await funcionamentoDoTenant(repositorios, membro.tenant))))
 }
 

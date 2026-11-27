@@ -2,6 +2,7 @@ import type { ObjectId } from 'mongodb'
 import { STATUS_QUE_OCUPAM_AGENDA, type StatusAgendamento } from '../../../shared/contracts.ts'
 import type { AgendamentoDoc, BarbeariaDoc, CategoriaDoc, ClienteDoc, ConfiguracaoDoc, EstatisticaMensalDoc, InscricaoPushDoc, MembroEquipeDoc, ServicoDoc } from '../models/documentos.ts'
 import type {
+  DadosDeCobrancaDoSistema,
   JanelaDaAgenda,
   Ocupacao,
   RepositorioAgenda,
@@ -12,6 +13,7 @@ import type {
   RepositorioEquipe,
   RepositorioEstatisticas,
   RepositorioInscricoesPush,
+  RepositorioSistema,
   Repositorios,
   ResultadoDaCriacao,
 } from './contratos.ts'
@@ -38,6 +40,20 @@ export class FakeRepositorioBarbearias implements RepositorioBarbearias {
 
   async criar(barbearia: BarbeariaDoc): Promise<void> {
     this.itens.push(barbearia)
+  }
+
+  async solicitarPlano(tenant: string, funcionarios: number, em: Date): Promise<boolean> {
+    const barbearia = this.itens.find((item) => item.tenant === tenant)
+    if (!barbearia) return false
+    barbearia.solicitacaoDePlano = { funcionarios, em }
+    return true
+  }
+
+  async cancelarSolicitacaoDePlano(tenant: string): Promise<boolean> {
+    const barbearia = this.itens.find((item) => item.tenant === tenant)
+    if (!barbearia) return false
+    delete barbearia.solicitacaoDePlano
+    return true
   }
 
   async adicionarDominio(tenant: string, dominio: string): Promise<boolean> {
@@ -263,6 +279,15 @@ export class FakeRepositorioInscricoesPush implements RepositorioInscricoesPush 
   }
 }
 
+export class FakeRepositorioSistema implements RepositorioSistema {
+  chavePix = ''
+  valoresPadrao: DadosDeCobrancaDoSistema['valoresPadrao'] = {}
+
+  async lerCobranca(): Promise<DadosDeCobrancaDoSistema> {
+    return { chavePix: this.chavePix, valoresPadrao: this.valoresPadrao }
+  }
+}
+
 export class FakeRepositorios implements Repositorios {
   readonly barbearias = new FakeRepositorioBarbearias()
   readonly configuracoes = new FakeRepositorioConfiguracoes()
@@ -272,4 +297,5 @@ export class FakeRepositorios implements Repositorios {
   readonly clientes = new FakeRepositorioClientes()
   readonly estatisticas = new FakeRepositorioEstatisticas()
   readonly inscricoesPush = new FakeRepositorioInscricoesPush()
+  readonly sistema = new FakeRepositorioSistema()
 }

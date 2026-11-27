@@ -534,3 +534,35 @@ export interface DiaDeHorariosDto {
 export interface HorariosLivresDto {
   dias: DiaDeHorariosDto[]
 }
+
+/** Assinatura da barbearia como o admin a vê (página Assinatura). Valores em centavos; datas em ISO. */
+export interface AssinaturaDto {
+  periodo: 'gratis' | 'mensal' | 'trimestral' | 'semestral' | 'anual'
+  inicio: string
+  /** Último dia em que a assinatura vale. */
+  validaAte: string
+  valores: { adminCentavos: number; funcionarioCentavos: number }
+  /** Funcionários (fora o admin) que a assinatura libera. `null`: o dono ainda não definiu e não há trava. */
+  funcionariosPermitidos: number | null
+  /** Funcionários ativos agora (fora o admin): o que já ocupa das vagas. */
+  funcionariosAtivos: number
+  /** Admin + funcionários liberados (ou, sem trava, os ativos). `0` no período grátis só no total do período. */
+  mensalidadeCentavos: number
+  totalDoPeriodoCentavos: number
+}
+
+export interface AssinaturaDoPainelDto {
+  /** `null` enquanto o dono não definiu a assinatura desta barbearia. */
+  assinatura: AssinaturaDto | null
+  /** Usuários ativos agora, contando o admin: o "1" de "1/1". Vem mesmo sem assinatura definida. */
+  usuariosEmUso: number
+  /** Plano que o admin pediu para subir (funcionários liberados), à espera do dono; `null` sem pedido. */
+  planoSolicitado: number | null
+  /** Chave Pix do dono do sistema; vazia até ele cadastrar. */
+  chavePix: string
+}
+
+/** POST /painel/assinatura/solicitacao: o plano que o admin quer, pelos funcionários que ele libera (1 a 3; tem que ser maior que o atual). */
+export interface SolicitacaoDePlanoPedidoDto {
+  funcionarios: number
+}

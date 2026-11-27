@@ -11,6 +11,7 @@ import { Horario } from '@/pages/cliente/Horario.tsx'
 import { MeusAgendamentos } from '@/pages/cliente/MeusAgendamentos.tsx'
 import { Kit } from '@/pages/dev/Kit.tsx'
 import { Agenda } from '@/pages/painel/Agenda.tsx'
+import { Assinatura } from '@/pages/painel/Assinatura.tsx'
 import { Clientes } from '@/pages/painel/Clientes.tsx'
 import { Configuracao } from '@/pages/painel/Configuracao.tsx'
 import { EntrarPainel } from '@/pages/painel/EntrarPainel.tsx'
@@ -43,6 +44,7 @@ const rotasDoPainel: RouteObject[] = [
   { path: 'equipe', element: protegida('equipe', <Equipe />) },
   { path: 'equipe/:id', element: protegida('equipe', <PerfilDoMembro />) },
   { path: 'configuracao', element: protegida('configuracao', <Configuracao />) },
+  { path: 'assinatura', element: protegida('assinatura', <Assinatura />) },
   { path: 'perfil', element: protegida('perfil', <PerfilPainel />) },
   { path: '*', element: <NaoEncontrada /> },
 ]

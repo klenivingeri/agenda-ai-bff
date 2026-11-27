@@ -5,7 +5,7 @@ const rotas = (papel: Parameters<typeof itensVisiveisParaPapel>[0]): string[] =>
 
 describe('itensVisiveisParaPapel', () => {
   it('admin vê o menu completo', () => {
-    expect(rotas('ADMIN')).toEqual(['/painel', '/painel/clientes', '/painel/servicos', '/painel/equipe', '/painel/configuracao', '/painel/perfil'])
+    expect(rotas('ADMIN')).toEqual(['/painel', '/painel/clientes', '/painel/servicos', '/painel/equipe', '/painel/configuracao', '/painel/assinatura', '/painel/perfil'])
   })
 
   it('gerente vê Agenda, Clientes e Perfil', () => {

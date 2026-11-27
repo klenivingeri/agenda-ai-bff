@@ -1,6 +1,6 @@
 import type { Papel } from '../../shared/contracts.ts'
 import { papelPodeAcessar, type PaginaDoPainel } from '../../shared/permissoes.ts'
-import { CalendarDays, Contact, Scissors, Settings, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Contact, CreditCard, Scissors, Settings, UserRound, Users, type LucideIcon } from 'lucide-react'
 
 export interface ItemDoPainel {
   pagina: PaginaDoPainel
@@ -16,6 +16,7 @@ export const ITENS_PAINEL: readonly ItemDoPainel[] = [
   { pagina: 'servicos', rota: '/painel/servicos', rotulo: 'Serviços', icone: Scissors },
   { pagina: 'equipe', rota: '/painel/equipe', rotulo: 'Equipe', icone: Users },
   { pagina: 'configuracao', rota: '/painel/configuracao', rotulo: 'Configuração', icone: Settings },
+  { pagina: 'assinatura', rota: '/painel/assinatura', rotulo: 'Assinatura', icone: CreditCard },
   { pagina: 'perfil', rota: '/painel/perfil', rotulo: 'Perfil', icone: UserRound },
 ]
 

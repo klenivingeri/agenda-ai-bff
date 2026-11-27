@@ -13,6 +13,7 @@ import type {
   StatusAgendamento,
   TipoAviso,
 } from '../../../shared/contracts.ts'
+import type { PeriodoDaAssinatura, ValoresDaAssinatura } from '../../../shared/assinatura.ts'
 
 /** Documentos como ficam no Mongo. Toda coleção tem `tenant`, e toda consulta o filtra (GUIDELINES.md, 6). */
 
@@ -30,6 +31,20 @@ export interface BarbeariaDoc {
   vapidPublicKey?: string
   /** Chave privada VAPID cifrada (`cifrar`, com `DATA_ENCRYPTION_KEY`). Só o envio de push a lê; nunca vai ao front. */
   vapidPrivadaCifrada?: string
+  /** Gravada pelo painel do dono (agenda-ai-painel). Ausente: a barbearia ainda não tem assinatura definida. */
+  assinatura?: AssinaturaDoc
+  /** Pedido do admin para subir de plano. Fica fora de `assinatura` porque a barbearia pode ainda não ter uma; o painel do dono apaga ao salvar a assinatura. */
+  solicitacaoDePlano?: { funcionarios: number; em: Date }
+}
+
+export interface AssinaturaDoc {
+  periodo: PeriodoDaAssinatura
+  inicio: Date
+  validaAte: Date
+  /** Valores próprios da barbearia (centavos); o que faltar vale o do sistema. */
+  valores?: Partial<ValoresDaAssinatura>
+  /** Funcionários (fora o admin) que podem estar ativos. Ausente: sem trava (registros anteriores a esta regra). */
+  funcionariosPermitidos?: number
 }
 
 export interface AvisoDoc {

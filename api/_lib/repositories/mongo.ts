@@ -12,6 +12,7 @@ import type {
   RepositorioEquipe,
   RepositorioEstatisticas,
   RepositorioInscricoesPush,
+  RepositorioSistema,
   Repositorios,
   ResultadoDaCriacao,
 } from './contratos.ts'
@@ -42,10 +43,37 @@ class MongoRepositorioBarbearias implements RepositorioBarbearias {
     return resultado.matchedCount === 1
   }
 
+  async solicitarPlano(tenant: string, funcionarios: number, em: Date): Promise<boolean> {
+    const resultado = await this.db.collection<BarbeariaDoc>('barbearias').updateOne({ tenant }, { $set: { solicitacaoDePlano: { funcionarios, em } } })
+    return resultado.matchedCount === 1
+  }
+
+  async cancelarSolicitacaoDePlano(tenant: string): Promise<boolean> {
+    const resultado = await this.db.collection<BarbeariaDoc>('barbearias').updateOne({ tenant }, { $unset: { solicitacaoDePlano: '' } })
+    return resultado.matchedCount === 1
+  }
+
   async gravarChavesVapidSeAusentes(tenant: string, publica: string, privadaCifrada: string): Promise<boolean> {
     const filtro = { tenant, vapidPublicKey: { $exists: false } }
     const resultado = await this.db.collection<BarbeariaDoc>('barbearias').updateOne(filtro, { $set: { vapidPublicKey: publica, vapidPrivadaCifrada: privadaCifrada } })
     return resultado.modifiedCount === 1
+  }
+}
+
+/** Lê os documentos `sistema/pix` e `sistema/valores` que o agenda-ai-painel grava; sem eles, chave vazia e valores padrão. */
+class MongoRepositorioSistema implements RepositorioSistema {
+  private readonly db: Db
+  constructor(db: Db) {
+    this.db = db
+  }
+
+  async lerCobranca() {
+    const colecao = this.db.collection<{ _id: string; chave?: string; adminCentavos?: number; funcionarioCentavos?: number }>('sistema')
+    const [pix, valores] = await Promise.all([colecao.findOne({ _id: 'pix' }), colecao.findOne({ _id: 'valores' })])
+    return {
+      chavePix: typeof pix?.chave === 'string' ? pix.chave : '',
+      valoresPadrao: { adminCentavos: valores?.adminCentavos, funcionarioCentavos: valores?.funcionarioCentavos },
+    }
   }
 }
 
@@ -313,5 +341,6 @@ export function criarRepositoriosMongo(db: Db): Repositorios {
     clientes: new MongoRepositorioClientes(db),
     estatisticas: new MongoRepositorioEstatisticas(db),
     inscricoesPush: new MongoRepositorioInscricoesPush(db),
+    sistema: new MongoRepositorioSistema(db),
   }
 }

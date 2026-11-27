@@ -8,6 +8,7 @@ import {
   STATUS_AGENDAMENTO,
   TIPOS_AVISO,
 } from '../../../shared/contracts.ts'
+import { MAXIMO_DE_FUNCIONARIOS } from '../../../shared/assinatura.ts'
 
 /** Esquemas de validação do Mongo ($jsonSchema). Rejeitam, no banco, documento que fuja do contrato. */
 
@@ -56,11 +57,18 @@ const assinatura: EsquemaBson = {
     inicio: data,
     validaAte: data,
     valores: { bsonType: 'object', additionalProperties: false, properties: { adminCentavos: centavos, funcionarioCentavos: centavos } },
+    funcionariosPermitidos: { bsonType: 'int', minimum: 0, maximum: MAXIMO_DE_FUNCIONARIOS },
   },
+}
+const solicitacaoDePlano: EsquemaBson = {
+  bsonType: 'object',
+  required: ['funcionarios', 'em'],
+  additionalProperties: false,
+  properties: { funcionarios: { bsonType: 'int', minimum: 0, maximum: MAXIMO_DE_FUNCIONARIOS }, em: data },
 }
 const barbearias: EsquemaBson = {
   ...objeto(camposObrigatoriosDaBarbearia),
-  properties: { ...camposObrigatoriosDaBarbearia, dominios: lista(textoNaoVazio), googleClientId: texto, vapidPublicKey: texto, vapidPrivadaCifrada: texto, assinatura },
+  properties: { ...camposObrigatoriosDaBarbearia, dominios: lista(textoNaoVazio), googleClientId: texto, vapidPublicKey: texto, vapidPrivadaCifrada: texto, assinatura, solicitacaoDePlano },
 }
 
 const configuracoes = objeto({

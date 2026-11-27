@@ -10,7 +10,15 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-    // Em dev, /api vai para o servidor local do BFF (etapa 1).
-    server: { proxy: { '/api': `http://localhost:${env.API_PORT || '3001'}` } },
+    // Em dev, /api vai para o servidor local do BFF (etapa 1). O proxy já manda o tenant: <img> e <link> (ícones, manifest) não enviam
+    // cabeçalho, e em localhost o host não identifica a barbearia; sem isto eles caem no ícone padrão.
+    server: {
+      proxy: {
+        '/api': {
+          target: `http://localhost:${env.API_PORT || '3001'}`,
+          headers: env.VITE_TENANT_ID ? { 'x-tenant-id': env.VITE_TENANT_ID } : {},
+        },
+      },
+    },
   }
 })

@@ -45,9 +45,22 @@ const horarioSemanal = (): EsquemaBson =>
 
 /** `dominios`, `googleClientId` e as chaves VAPID são opcionais: os registros anteriores ao host por tenant não os têm. */
 const camposObrigatoriosDaBarbearia = { _id: idDoMongo, tenant: textoNaoVazio, nome: textoNaoVazio, ativa: booleano, criadoEm: data }
+/** Assinatura gravada pelo painel do dono (agenda-ai-painel). `valores` são centavos próprios da barbearia; cada campo é opcional (ausente = vale o padrão). */
+const centavos: EsquemaBson = { bsonType: ['int', 'long', 'double'], minimum: 0 }
+const assinatura: EsquemaBson = {
+  bsonType: 'object',
+  required: ['periodo', 'inicio', 'validaAte'],
+  additionalProperties: false,
+  properties: {
+    periodo: textoNaoVazio,
+    inicio: data,
+    validaAte: data,
+    valores: { bsonType: 'object', additionalProperties: false, properties: { adminCentavos: centavos, funcionarioCentavos: centavos } },
+  },
+}
 const barbearias: EsquemaBson = {
   ...objeto(camposObrigatoriosDaBarbearia),
-  properties: { ...camposObrigatoriosDaBarbearia, dominios: lista(textoNaoVazio), googleClientId: texto, vapidPublicKey: texto, vapidPrivadaCifrada: texto },
+  properties: { ...camposObrigatoriosDaBarbearia, dominios: lista(textoNaoVazio), googleClientId: texto, vapidPublicKey: texto, vapidPrivadaCifrada: texto, assinatura },
 }
 
 const configuracoes = objeto({

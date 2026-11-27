@@ -13,6 +13,8 @@ export interface DependenciasDaAgenda {
   repositorios: Repositorios
   chaveDeDados: string | undefined
   agora: Date
+  /** Chamado depois que a ação deixa o agendamento confirmado (para avisar o cliente). Não pode falhar a ação. */
+  aoConfirmar?: (agendamento: AgendamentoDoc) => Promise<void>
 }
 
 type NomesDaEquipe = ReadonlyMap<string, string>
@@ -97,7 +99,7 @@ function acaoNaoPermitida(acao: AcaoDoAgendamento, agendamento: AgendamentoDoc):
  * de status é condicional ao status lido, então duas pessoas agindo ao mesmo tempo não se atropelam.
  */
 export async function executarAcaoDoPainel(membro: MembroEquipeDoc, codigo: string, acao: AcaoDoAgendamento, dependencias: DependenciasDaAgenda): Promise<AgendamentoPainelDto> {
-  const { repositorios, chaveDeDados, agora } = dependencias
+  const { repositorios, chaveDeDados, agora, aoConfirmar } = dependencias
   const agendamento = await repositorios.agenda.buscarPorCodigo(membro.tenant, codigo.toUpperCase())
   if (!agendamento) throw new ErroHttp(404, 'AGENDAMENTO_NAO_ENCONTRADO', `Agendamento ${JSON.stringify(codigo)} não encontrado.`)
   const cliente = await repositorios.clientes.buscarPorClienteId(membro.tenant, agendamento.clienteId)
@@ -108,6 +110,7 @@ export async function executarAcaoDoPainel(membro: MembroEquipeDoc, codigo: stri
   const trocou = await repositorios.agenda.atualizarStatus(membro.tenant, agendamento._id, [agendamento.status], destino.para)
   if (!trocou) throw new ErroHttp(409, 'STATUS_MUDOU', 'O agendamento mudou enquanto você agia. Atualize a agenda e tente de novo.')
   if (destino.confirmaContato) await confirmarContatoDoCliente(membro, agendamento.clienteId, agora, repositorios)
+  if (destino.para === 'CONFIRMED') await aoConfirmar?.(agendamento)
   const [atualizado, equipe] = await Promise.all([repositorios.agenda.buscarPorCodigo(membro.tenant, agendamento.codigo), repositorios.equipe.listar(membro.tenant)])
   const clienteAtual = await repositorios.clientes.buscarPorClienteId(membro.tenant, agendamento.clienteId)
   return dtoDoPainel(atualizado ?? agendamento, clienteAtual ?? undefined, membro, nomesDaEquipe(equipe), chaveDeDados)

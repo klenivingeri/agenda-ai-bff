@@ -5,6 +5,7 @@ import { respostaJson } from '../http/respostas.ts'
 import type { ExecutorDeRota } from '../http/roteador.ts'
 import { identificarCliente } from '../services/cliente/identidade.ts'
 import { resolverTenantPublico } from '../services/tenant.ts'
+import { autorizarPagina } from './autorizacao.ts'
 
 const agoraEmSegundos = (): number => Math.floor(Date.now() / 1000)
 const TAMANHO_MAXIMO_DO_ENDERECO = 2048
@@ -24,14 +25,35 @@ function lerChaves(corpo: Record<string, unknown>): { p256dh: string; auth: stri
   return { p256dh: exigirTexto(objeto, 'p256dh'), auth: exigirTexto(objeto, 'auth') }
 }
 
+interface AparelhoInscrito {
+  endpoint: string
+  chaveP256dh: string
+  chaveAuth: string
+}
+
+async function lerAparelho(requisicao: Request): Promise<AparelhoInscrito> {
+  const corpo = await lerCorpoJson(requisicao)
+  const { p256dh, auth } = lerChaves(corpo)
+  return { endpoint: exigirEnderecoHttps(corpo), chaveP256dh: p256dh, chaveAuth: auth }
+}
+
 /** POST /push/inscricoes: o aparelho do cliente aceitou notificações. Reinscrever o mesmo aparelho só atualiza o registro. */
 export const inscreverClienteNoPush: ExecutorDeRota = async ({ requisicao, ambiente, obterRepositorios }) => {
-  const corpo = await lerCorpoJson(requisicao)
   const repositorios = await obterRepositorios()
   const tenant = await resolverTenantPublico(requisicao, repositorios.barbearias)
   const donoId = identificarCliente(requisicao, ambiente.sessionSecret, tenant, agoraEmSegundos())
-  const endpoint = exigirEnderecoHttps(corpo)
-  const { p256dh, auth } = lerChaves(corpo)
-  await repositorios.inscricoesPush.salvar({ _id: new ObjectId(), tenant, tipo: 'CLIENTE', donoId, endpoint, chaveP256dh: p256dh, chaveAuth: auth, criadoEm: new Date() })
+  const aparelho = await lerAparelho(requisicao)
+  await repositorios.inscricoesPush.salvar({ _id: new ObjectId(), tenant, tipo: 'CLIENTE', donoId, ...aparelho, criadoEm: new Date() })
+  return respostaJson({ ok: true }, 201)
+}
+
+/**
+ * POST /painel/push/inscricoes: o aparelho de quem está logado no painel aceitou receber os avisos de agendamento.
+ * O tenant e o dono vêm da sessão. Se o aparelho já estava inscrito por outra pessoa, passa a ser desta.
+ */
+export const inscreverEquipeNoPush: ExecutorDeRota = async (contexto) => {
+  const { membro, repositorios } = await autorizarPagina(contexto, 'agenda')
+  const aparelho = await lerAparelho(contexto.requisicao)
+  await repositorios.inscricoesPush.salvar({ _id: new ObjectId(), tenant: membro.tenant, tipo: 'EQUIPE', donoId: membro._id.toHexString(), ...aparelho, criadoEm: new Date() })
   return respostaJson({ ok: true }, 201)
 }

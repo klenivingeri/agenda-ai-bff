@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { AgendaDoPainelDto, AgendamentoPainelDto } from '../../../shared/contracts.ts'
-import { papelPodeAcessar } from '../../../shared/permissoes.ts'
+import { papelPodeAcessar, recebeAvisosDeAgendamento } from '../../../shared/permissoes.ts'
+import { AvisoDeNotificacoes } from '@/components/AvisoDeNotificacoes.tsx'
 import { ErrorState } from '@/components/ui/ErrorState.tsx'
 import { PageHeader } from '@/components/ui/PageHeader.tsx'
 import { Skeleton } from '@/components/ui/Skeleton.tsx'
@@ -70,13 +71,14 @@ function ControlesDaAgenda({ agenda, dados }: { agenda: ReturnType<typeof useAge
 
 /** Agenda do painel (docs/explore.md, 8.3): Dia, Semana e Mês, filtro por barbeiro, pendências destacadas e o detalhe com as ações. */
 export function Agenda() {
-  const { papel } = useUsuarioLogado()
+  const { papel, permissoes } = useUsuarioLogado()
   const agenda = useAgenda()
   const dados = agenda.estado.situacao === 'pronto' ? agenda.estado.dados : null
 
   return (
     <div className="space-y-4">
       {papelPodeAcessar(papel, 'configuracao') && <ChecklistDePrimeirosPassos />}
+      {recebeAvisosDeAgendamento(papel, permissoes.recebeAvisos) && <AvisoDeNotificacoes para="equipe" />}
       <PageHeader titulo="Agenda" acoes={<SeletorDeVisao visao={agenda.visao} aoMudar={agenda.definirVisao} />} />
       <ControlesDaAgenda agenda={agenda} dados={dados} />
       <EstadoDaCarga estado={agenda.estado} aoTentarDeNovo={() => void agenda.tentarDeNovo()} />

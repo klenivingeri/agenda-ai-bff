@@ -1,6 +1,7 @@
 import type { Ambiente } from '../ambiente.ts'
 import type { Repositorios } from '../repositories/contratos.ts'
 import type { VerificadorGoogle } from '../services/googleVerificador.ts'
+import type { TransportePush } from '../services/push/envio.ts'
 import { ErroHttp } from './ErroHttp.ts'
 
 /** O que cada rota recebe: a requisição, o caminho sem o prefixo `/api`, parâmetros do caminho (`:id`) e as dependências injetadas. */
@@ -12,6 +13,8 @@ export interface ContextoDaRota {
   obterRepositorios: () => Promise<Repositorios>
   /** Ausente quando `GOOGLE_CLIENT_ID` não está configurado. */
   verificarGoogle?: VerificadorGoogle
+  /** Ausente nos testes: sem transporte, nenhum push é enviado. */
+  transportarPush?: TransportePush
 }
 
 export type ExecutorDeRota = (contexto: ContextoDaRota) => Promise<Response>

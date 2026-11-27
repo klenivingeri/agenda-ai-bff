@@ -11,7 +11,7 @@ import { consultarEstatisticasDoMembro, consultarMinhasEstatisticas } from './es
 import { consultarEquipe, editarMembro, incluirMembro, redefinirSenhaDoMembro } from './equipeAdmin.ts'
 import { consultarHorariosLivres } from './horariosLivres.ts'
 import { consultarArquivoDeMarca, consultarManifestDoSite, consultarPaginaDoSite } from './marca.ts'
-import { inscreverClienteNoPush } from './push.ts'
+import { inscreverClienteNoPush, inscreverEquipeNoPush } from './push.ts'
 import { consultarSaude } from './saude.ts'
 import { consultarSitePublico } from './sitePublico.ts'
 
@@ -36,6 +36,7 @@ export const ROTAS: TabelaDeRotas = {
   'POST /auth/senha': trocarSenha,
   'PUT /auth/tema': trocarTema,
   'GET /painel/agenda': consultarAgendaDoPainel,
+  'POST /painel/push/inscricoes': inscreverEquipeNoPush,
   'POST /painel/agendamentos': agendarPelaEquipe,
   'POST /painel/agendamentos/:codigo/acao': agirNoAgendamento,
   'GET /painel/clientes': consultarClientes,

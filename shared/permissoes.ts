@@ -19,6 +19,9 @@ const PAPEIS_POR_PAGINA: Record<PaginaDoPainel, readonly Papel[]> = {
 /** Agendar pelo painel, em qualquer dia e horário (evento, grupo), é do admin e do gerente; barbeiro só opera a agenda. */
 export const papelPodeAgendarPeloPainel = (papel: Papel): boolean => papel === 'ADMIN' || papel === 'MANAGER'
 
+/** Quem recebe os avisos de agendamento: admin e gerente por cargo; o barbeiro só com a permissão `recebeAvisos` (docs/explore.md, 2.6). */
+export const recebeAvisosDeAgendamento = (papel: Papel, permissaoRecebeAvisos: boolean): boolean => papel !== 'BARBER' || permissaoRecebeAvisos
+
 /** `papelPodeAcessar('BARBER', 'equipe')` é `false`. */
 export function papelPodeAcessar(papel: Papel, pagina: PaginaDoPainel): boolean {
   return PAPEIS_POR_PAGINA[pagina].includes(papel)

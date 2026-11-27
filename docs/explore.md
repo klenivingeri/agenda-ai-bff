@@ -156,7 +156,9 @@ O dono configura o modo de confirmação da barbearia:
   4. Ao tocar na notificação no celular, o PWA abre direto na tela de status do agendamento.
 * **Web Push [Decidido]:** entra em etapas, sem servidor fixo (a função do BFF chama o serviço de push do navegador no momento do evento, com `await` antes de responder, no runtime Node).
   * **Feito:** chaves VAPID (um par por barbearia; o painel de barbearias gera e mostra ao criar, `npm run vapid:gerar` gera à mão), `sw.js` com `push` e `notificationclick`, coleção `inscricoesPush`, `POST /push/inscricoes` e o aviso "Ativar notificações" na tela do agendamento do cliente (só com agendamento ativo e `VITE_VAPID_PUBLIC_KEY` configurada; em desenvolvimento o service worker não é registrado, então o aviso só aparece no build de produção).
-  * **Falta:** instalar `web-push` e disparar: ao aceitar (`CONFIRMED`) para o cliente e, ao criar o pedido, para a equipe (com a inscrição da equipe no painel).
+  * **Feito também:** `web-push` instalado e o envio no BFF (`api/_lib/services/push`), sempre com `await` antes de responder e sem nunca derrubar a operação que o disparou. **Cliente:** ao aceitar (o agendamento vira `CONFIRMED`), o aviso vai aos aparelhos do ID do navegador dele e abre `/agendamento/:codigo`. **Equipe:** ao criar o pedido, conforme a configuração "Avisos de agendamento para a equipe" (`TODOS`: sempre; `PRECISA_CONFIRMAR_CONTATO`: só se o contato do cliente ainda não foi confirmado, a mesma regra da pendência), para os aparelhos de quem recebe avisos (admin e gerente; barbeiro só com a permissão). Cada pessoa inscreve o próprio aparelho no convite "Ativar notificações" no topo da Agenda (`POST /painel/push/inscricoes`). Inscrição recusada com `410`/`404` é apagada.
+  * **Chaves no envio:** o par VAPID da barbearia (privada cifrada no banco); na falta dele, `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` do ambiente. `VAPID_SUBJECT` (`mailto:...`) é obrigatório: sem ele nenhum push sai.
+  * **Falta:** avisar o cliente de recusa/cancelamento pela equipe e lembretes antes do horário.
   * Enquanto isso o cliente acompanha o status na tela de consulta e pela conversa no WhatsApp.
 
 ### 2.6. Autenticação & Proteção Anti-Flood
@@ -204,7 +206,7 @@ Para impedir que alguém lote a agenda falsa ou trave horários de propósito:
       * **Todos os agendamentos.**
       * **Só quando precisa confirmar contato** (número ainda não verificado). **[Assumido]** padrão.
       * Não existe opção "só novos clientes": na prática é o mesmo caso de "precisa confirmar contato", porque todo cliente novo chega com número não verificado. A única diferença seria um cliente antigo cujo número nunca foi confirmado, e esse também deve ser avisado.
-      * **Primeiro corte:** o aviso é um **indicador dentro do painel** (contador e destaque na agenda), atualizado por consulta ao BFF. Push para a equipe fica para depois.
+      * **Aviso:** um **indicador dentro do painel** (contador e destaque na agenda), atualizado por consulta ao BFF, e o **push** para os aparelhos inscritos da equipe (2.5).
       * **Quem recebe [Decidido: configurável]:** o padrão é **por cargo: admin e gerente recebem**; o barbeiro **vê** a pendência na agenda (contador e destaque), mas não recebe aviso. O admin pode ligar a permissão **"recebe avisos de agendamento"** para um usuário específico, como exceção. Funciona também sem barbeiro definido (2.4).
     * **WhatsApp da barbearia [Decidido]:** um **número único**, configurado no painel. Todas as mensagens de confirmação chegam nele, independente do barbeiro.
     * **Cliente com Google [Decidido]:** informa o WhatsApp (telefone obrigatório). **[Assumido]** O Google não verifica telefone, então o contato dele também é confirmado manualmente na primeira vez, como no acesso direto.
@@ -456,7 +458,7 @@ Projeto vizinho, em `C:\Projetos\vite\h365` (rastreador de hábitos). Foi lido s
 * O código é **JavaScript** e tem arquivos grandes (`HabitDetailsModal` com 487 linhas, `App` com 309, `StatsPage` com 286), contra os limites do `AGENTS.md`. É **portar para TypeScript e dividir**, não copiar.
 * O `App.jsx` usa `localStorage` direto. Aqui tudo passa pelo `StorageService`.
 * As estatísticas dele são calculadas **no navegador**. No BarberHouse devem ser calculadas **no BFF**, a partir do banco, porque o ranking é só do admin e os pontos não podem ser forjados no cliente.
-* O `sw.js` **não trata Web Push**: falta o evento `push` e o `notificationclick`. Ele precisa ganhar esses eventos para as notificações da seção 2.5.
+* O `sw.js` já trata Web Push (eventos `push` e `notificationclick`, seção 2.5).
 * O domínio dele é "hábito". As conquistas aqui seriam outras (ex.: primeiro atendimento, sete dias seguidos com atendimento, cem atendimentos).
 * Dependências dele (`clsx`, `tailwind-merge`, `lucide-react`) seriam **novas** aqui e precisam de aprovação. O `GUIDELINES.md` já prevê um helper `clsx`/`cn` "quando aprovado".
 

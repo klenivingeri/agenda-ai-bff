@@ -8,6 +8,10 @@ export interface Ambiente {
   googleClientId?: string
   /** Chave pública VAPID usada quando a barbearia não tem a sua. Opcional: sem ela o aviso de notificações não aparece. */
   vapidPublicKey?: string
+  /** Chave privada VAPID usada quando a barbearia não tem o seu par no banco. Segredo: nunca vai ao front. */
+  vapidPrivateKey?: string
+  /** Contato do padrão VAPID (`mailto:...`). Sem ele nenhum push é enviado. */
+  vapidSubject?: string
 }
 
 type VariaveisDeAmbiente = Record<string, string | undefined>
@@ -48,5 +52,7 @@ export function lerAmbiente(variaveis: VariaveisDeAmbiente): Ambiente {
     dataEncryptionKey: lerChaveDeDados(variaveis),
     googleClientId: variaveis.GOOGLE_CLIENT_ID?.trim() || undefined,
     vapidPublicKey: variaveis.VAPID_PUBLIC_KEY?.trim() || undefined,
+    vapidPrivateKey: variaveis.VAPID_PRIVATE_KEY?.trim() || undefined,
+    vapidSubject: variaveis.VAPID_SUBJECT?.trim() || undefined,
   }
 }

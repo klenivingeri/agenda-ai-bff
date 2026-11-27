@@ -25,4 +25,8 @@ export function chaveVapidParaBytes(chave: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(texto, (caractere) => caractere.charCodeAt(0))
 }
 
-export const CHAVE_PUSH_DISPENSADO = 'app:aviso-push-dispensado'
+/** Quem vai receber: o cliente (confirmação do horário dele) ou a equipe (agendamento novo). */
+export type DestinoDoPush = 'cliente' | 'equipe'
+
+/** Cada destino dispensa o convite por conta própria: dispensar no painel não cala o do cliente no mesmo aparelho. */
+export const chaveDePushDispensado = (destino: DestinoDoPush): string => (destino === 'cliente' ? 'app:aviso-push-dispensado' : 'app:aviso-push-equipe-dispensado')

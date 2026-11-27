@@ -6,24 +6,26 @@ import type { Repositorios } from './repositories/contratos.ts'
 import { criarRepositoriosMongo } from './repositories/mongo.ts'
 import { ROTAS } from './routes/index.ts'
 import { criarVerificadorGoogle, type VerificadorGoogle } from './services/googleVerificador.ts'
+import { transportarPorWebPush, type TransportePush } from './services/push/envio.ts'
 
 export interface DependenciasDaAplicacao {
   ambiente: Ambiente
   obterRepositorios: () => Promise<Repositorios>
   rotas: TabelaDeRotas
   verificarGoogle?: VerificadorGoogle
+  transportarPush?: TransportePush
 }
 
 export type AplicacaoFetch = (requisicao: Request) => Promise<Response>
 
 /** Monta o `fetch` da API com as dependências injetadas. Qualquer erro vira resposta padronizada. */
 export function criarAplicacao(dependencias: DependenciasDaAplicacao): AplicacaoFetch {
-  const { ambiente, obterRepositorios, rotas, verificarGoogle } = dependencias
+  const { ambiente, obterRepositorios, rotas, verificarGoogle, transportarPush } = dependencias
   return async (requisicao) => {
     try {
       const caminho = extrairCaminho(requisicao.url)
       const { executar, parametros } = localizarRota(rotas, requisicao.method, caminho)
-      return await executar({ requisicao, caminho, parametros, ambiente, obterRepositorios, verificarGoogle })
+      return await executar({ requisicao, caminho, parametros, ambiente, obterRepositorios, verificarGoogle, transportarPush })
     } catch (erro) {
       return respostaDeErro(erro)
     }
@@ -35,5 +37,5 @@ export function criarAplicacaoPadrao(): AplicacaoFetch {
   const ambiente = lerAmbiente(process.env)
   const obterBanco = criarProvedorDeBanco(ambiente)
   const obterRepositorios = async () => criarRepositoriosMongo(await obterBanco())
-  return criarAplicacao({ ambiente, obterRepositorios, rotas: ROTAS, verificarGoogle: criarVerificadorGoogle() })
+  return criarAplicacao({ ambiente, obterRepositorios, rotas: ROTAS, verificarGoogle: criarVerificadorGoogle(), transportarPush: transportarPorWebPush })
 }

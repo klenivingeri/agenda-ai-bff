@@ -1,5 +1,6 @@
 import { ACOES_DO_AGENDAMENTO, DIAS_MAXIMOS_DA_AGENDA } from '../../../shared/contracts.ts'
 import { lerCorpoJson } from '../http/corpo.ts'
+import type { AgendamentoDoc } from '../models/documentos.ts'
 import { respostaJson } from '../http/respostas.ts'
 import type { ExecutorDeRota } from '../http/roteador.ts'
 import { executarAcaoDoPainel, listarAgendaDoPainel, type PeriodoDaAgenda } from '../services/agendamento/agendaDoPainel.ts'
@@ -7,6 +8,7 @@ import { sortearCodigo } from '../services/agendamento/codigoCurto.ts'
 import { criarAgendamentosDaEquipe } from '../services/agendamento/criarAgendamentosDaEquipe.ts'
 import { lerPedidoDaEquipe } from '../services/agendamento/validacaoPedidoDaEquipe.ts'
 import { exigirPapelQueAgenda } from '../services/autenticacao.ts'
+import { avisarClienteDaConfirmacao } from '../services/push/avisos.ts'
 import { lerEnumerado, lerNumero, lerTextoNoFormato } from '../services/leituraDeCampos.ts'
 import { autorizarPagina } from './autorizacao.ts'
 
@@ -41,6 +43,7 @@ export const agirNoAgendamento: ExecutorDeRota = async (contexto) => {
   const { membro, repositorios } = await autorizarPagina(contexto, 'agenda')
   const corpo = await lerCorpoJson(contexto.requisicao)
   const acao = lerEnumerado(corpo.acao, 'acao', ACOES_DO_AGENDAMENTO)
-  const dependencias = { repositorios, chaveDeDados: contexto.ambiente.dataEncryptionKey, agora: new Date() }
+  const push = { repositorios, ambiente: contexto.ambiente, transporte: contexto.transportarPush }
+  const dependencias = { repositorios, chaveDeDados: contexto.ambiente.dataEncryptionKey, agora: new Date(), aoConfirmar: (agendamento: AgendamentoDoc) => avisarClienteDaConfirmacao(agendamento, push) }
   return respostaJson(await executarAcaoDoPainel(membro, contexto.parametros.codigo ?? '', acao, dependencias))
 }

@@ -7,6 +7,7 @@ import { criarAgendamento } from '../services/agendamento/criarAgendamento.ts'
 import { sortearCodigo } from '../services/agendamento/codigoCurto.ts'
 import { lerPedidoDeAgendamento } from '../services/agendamento/validacaoPedido.ts'
 import { identificarCliente } from '../services/cliente/identidade.ts'
+import { avisarEquipeDoNovoAgendamento } from '../services/push/avisos.ts'
 import { resolverTenantPublico } from '../services/tenant.ts'
 
 const agoraEmSegundos = (): number => Math.floor(Date.now() / 1000)
@@ -15,14 +16,17 @@ const agoraEmSegundos = (): number => Math.floor(Date.now() / 1000)
  * POST /agendamentos: o cliente agenda sem login. Público (tenant do cabeçalho), mas o agendamento só volta a ser lido
  * por quem tem o ID do navegador (`x-cliente-id`).
  */
-export const incluirAgendamento: ExecutorDeRota = async ({ requisicao, ambiente, obterRepositorios }) => {
+export const incluirAgendamento: ExecutorDeRota = async ({ requisicao, ambiente, obterRepositorios, transportarPush }) => {
   const corpo = await lerCorpoJson(requisicao)
   const repositorios = await obterRepositorios()
   const tenant = await resolverTenantPublico(requisicao, repositorios.barbearias)
   const clienteId = identificarCliente(requisicao, ambiente.sessionSecret, tenant, agoraEmSegundos())
   const pedido = lerPedidoDeAgendamento(corpo)
   const dependencias = { repositorios, chaveDeDados: ambiente.dataEncryptionKey, agora: new Date(), sortearCodigo }
-  return respostaJson(await criarAgendamento(tenant, clienteId, pedido, dependencias), 201)
+  const agendamento = await criarAgendamento(tenant, clienteId, pedido, dependencias)
+  // Com `await`: na função serverless, o que fica pendente depois da resposta pode nem rodar.
+  await avisarEquipeDoNovoAgendamento({ tenant, nomeDoCliente: pedido.nome, inicio: agendamento.inicio, contatoConfirmado: agendamento.contatoConfirmado }, { repositorios, ambiente, transporte: transportarPush })
+  return respostaJson(agendamento, 201)
 }
 
 /** GET /agendamentos: os agendamentos do navegador (Meus agendamentos). */

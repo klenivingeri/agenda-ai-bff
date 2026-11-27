@@ -10,7 +10,7 @@ import { consultarEstatisticasDeServicos } from './estatisticasDeServicos.ts'
 import { consultarEstatisticasDoMembro, consultarMinhasEstatisticas } from './estatisticasDoMembro.ts'
 import { consultarEquipe, editarMembro, incluirMembro, redefinirSenhaDoMembro } from './equipeAdmin.ts'
 import { consultarHorariosLivres } from './horariosLivres.ts'
-import { consultarArquivoDeMarca, consultarManifestDoSite } from './marca.ts'
+import { consultarArquivoDeMarca, consultarManifestDoSite, consultarPaginaDoSite } from './marca.ts'
 import { inscreverClienteNoPush } from './push.ts'
 import { consultarSaude } from './saude.ts'
 import { consultarSitePublico } from './sitePublico.ts'
@@ -19,6 +19,7 @@ export const ROTAS: TabelaDeRotas = {
   'GET /saude': consultarSaude,
   'GET /site': consultarSitePublico,
   'GET /site/manifest.webmanifest': consultarManifestDoSite,
+  'GET /site/pagina': consultarPaginaDoSite,
   'GET /site/marca/:arquivo': consultarArquivoDeMarca,
   'GET /horarios': consultarHorariosLivres,
   'POST /agendamentos': incluirAgendamento,

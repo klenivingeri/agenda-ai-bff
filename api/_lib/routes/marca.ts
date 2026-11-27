@@ -4,7 +4,8 @@ import type { ExecutorDeRota } from '../http/roteador.ts'
 import type { RepositorioBarbearias } from '../repositories/contratos.ts'
 import { lerArquivoDeMarca, PASTA_PADRAO_DE_MARCA } from '../services/marca/arquivosDeMarca.ts'
 import { montarManifest } from '../services/marca/manifest.ts'
-import { resolverBarbeariaPublica } from '../services/tenant.ts'
+import { injetarMarcaNoHtml, lerHtmlDoApp } from '../services/marca/paginaInicial.ts'
+import { lerHostDaRequisicao, resolverBarbeariaPublica } from '../services/tenant.ts'
 
 /** Curto o bastante para um ícone novo aparecer no dia do deploy; longo o bastante para o navegador e o CDN não baterem na função toda hora. */
 const CACHE_DA_MARCA = 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400'
@@ -46,4 +47,15 @@ export const consultarArquivoDeMarca: ExecutorDeRota = async ({ requisicao, para
   const encontrado = await lerArquivoDeMarca(marca.pasta, arquivo)
   if (!encontrado) throw new ErroHttp(404, 'ARQUIVO_DE_MARCA_INEXISTENTE', `Arquivo de marca ${JSON.stringify(arquivo)} não existe. Esperado: icon-192.png, icon-512.png, icon-maskable-512.png, icon.svg, favicon.ico ou apple-touch-icon.png.`)
   return new Response(new Uint8Array(encontrado.bytes), { headers: cabecalhosDaMarca(encontrado.tipo) })
+}
+
+/** GET /site/pagina: o HTML do app com o nome e a imagem da barbearia deste host, para a prévia ao compartilhar o link. */
+export const consultarPaginaDoSite: ExecutorDeRota = async ({ requisicao, obterRepositorios }) => {
+  const html = await lerHtmlDoApp()
+  if (!html) throw new ErroHttp(404, 'HTML_DO_APP_INEXISTENTE', 'dist/app.html não existe. Esperado: rodar npm run build antes de servir a página.')
+  const { barbearias } = await obterRepositorios()
+  const marca = await marcaDoHost(requisicao, barbearias)
+  const origem = `https://${lerHostDaRequisicao(requisicao)}`
+  const cabecalhos = { ...cabecalhosDaMarca('text/html; charset=utf-8'), 'cache-control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600' }
+  return new Response(injetarMarcaNoHtml(html, marca.nome, origem), { headers: cabecalhos })
 }

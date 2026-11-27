@@ -8,7 +8,8 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!-- Um só HTML para todas as barbearias: o manifest e os ícones abaixo são resolvidos pelo host no servidor (/api/site/...), e o título
-         vem do site da barbearia assim que o app abre. O iOS usa o <title> como nome do ícone, por isso não há apple-mobile-web-app-title. -->
+         vem do site da barbearia assim que o app abre. O iOS usa o <title> como nome do ícone, por isso não há apple-mobile-web-app-title.
+         Nome, descrição e imagem de compartilhamento (og:*) entram neste HTML pela função api/pagina.ts, que serve `/`. -->
     <link rel="manifest" href="/api/site/manifest.webmanifest" />
     <link rel="icon" href="/api/site/marca/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/api/site/marca/apple-touch-icon.png" />

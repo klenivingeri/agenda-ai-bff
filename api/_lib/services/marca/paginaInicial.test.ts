@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest'
+import { injetarMarcaNoHtml } from './paginaInicial.ts'
+
+const HTML = '<head><meta name="description" content="x" /><title>Agendamento</title></head>'
+
+describe('injetarMarcaNoHtml', () => {
+  it('coloca nome, descrição e imagem da barbearia', () => {
+    const saida = injetarMarcaNoHtml(HTML, 'Barber House', 'https://b.com')
+    expect(saida).toContain('<title>Barber House</title>')
+    expect(saida).toContain('og:title" content="Barber House"')
+    expect(saida).toContain('Agende o seu horário na Barber House')
+    expect(saida).toContain('og:image" content="https://b.com/api/site/marca/icon-512.png"')
+  })
+
+  it('escapa o nome para não quebrar o HTML', () => {
+    expect(injetarMarcaNoHtml(HTML, 'A "B" <i>', 'https://b.com')).toContain('A &quot;B&quot; &lt;i&gt;')
+  })
+
+  it('sem barbearia mantém o nome neutro', () => {
+    expect(injetarMarcaNoHtml(HTML, null, 'https://b.com')).toContain('<title>Agendamento</title>')
+  })
+})

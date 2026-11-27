@@ -11,6 +11,7 @@
          vem do site da barbearia assim que o app abre. O iOS usa o <title> como nome do ícone, por isso não há apple-mobile-web-app-title.
          Nome, descrição e imagem de compartilhamento (og:*) entram neste HTML pela função api/pagina.ts, que serve `/`. -->
     <link rel="manifest" href="/api/site/manifest.webmanifest" />
+    <link rel="preload" href="/api/site/marca/icon-192.png" as="image" />
     <link rel="icon" href="/api/site/marca/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/api/site/marca/apple-touch-icon.png" />
     <title>Agendamento</title>

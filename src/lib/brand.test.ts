@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { corDeContraste, luminancia, variaveisDaMarca } from './brand.ts'
+import { corDeContraste, cssDaMarca, luminancia, variaveisDaMarca } from './brand.ts'
 
 describe('corDeContraste', () => {
   it('usa texto branco sobre cores escuras e escuro sobre cores claras', () => {
@@ -26,5 +26,14 @@ describe('variaveisDaMarca', () => {
     expect(Object.keys(variaveis)).toEqual(
       expect.arrayContaining(['--brand-hover', '--brand-focus', '--brand-pressed', '--brand-disabled', '--brand-contrast']),
     )
+  })
+})
+
+describe('cssDaMarca', () => {
+  it('usa o tom do escuro no tema escuro: o preto vira quase branco, com texto escuro por cima', () => {
+    const css = cssDaMarca('#171717')
+    expect(css).toContain(':root{--brand-default:#171717')
+    expect(css).toMatch(/\.dark\{--brand-default:#f5f5f5/i)
+    expect(css).toMatch(/\.dark\{[^}]*--brand-contrast:#0A0A0A/)
   })
 })

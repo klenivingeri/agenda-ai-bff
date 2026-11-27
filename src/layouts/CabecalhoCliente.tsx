@@ -20,7 +20,7 @@ function Marca() {
 
   return (
     <Link to="/" className="flex min-w-0 items-center gap-2 text-lg font-bold text-text-default">
-      <img src="/api/site/marca/icon-192.png" alt="" className="h-12 w-12 flex-none" />
+      <img src="/api/site/marca/icon-192.png" alt="" className="h-12 w-12 flex-none rounded-xl" />
       <span className="truncate">{site.nome}</span>
     </Link>
   )

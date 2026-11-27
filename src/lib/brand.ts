@@ -42,12 +42,25 @@ export function variaveisDaMarca(hex: string): Record<string, string> {
   }
 }
 
+const ID_DO_ESTILO_DA_MARCA = 'estilo-da-marca'
+
+const bloco = (seletor: string, hex: string): string =>
+  `${seletor}{${Object.entries(variaveisDaMarca(hex)).map(([nome, valor]) => `${nome}:${valor}`).join(';')}}`
+
+/** CSS da marca: o tom do tema claro em `:root` e o `corNoEscuro` em `.dark`. Cor fora da lista fixa cai na padrão. */
+export function cssDaMarca(cor: string | undefined): string {
+  const marca = marcaDaCor(cor) ?? marcaDaCor(COR_PADRAO)!
+  return `${bloco(':root', marca.cor)}
+${bloco('.dark', marca.corNoEscuro)}`
+}
+
 /**
- * Aplica a marca na página. O tom é o mesmo nos temas claro e escuro (não usa `corNoEscuro`).
+ * Aplica a marca na página (ver `cssDaMarca`): o tom do tema claro em `:root` e o `corNoEscuro` em `.dark` (o preto vira quase branco, para o botão
+ * não sumir no fundo escuro). As duas regras ficam num `<style>`, então trocar de tema não precisa reaplicar nada.
  * Cor fora da lista fixa cai na padrão. Devolve uma função de limpeza (sem efeito, mantida pela API).
  */
-export function aplicarCorPrincipal(cor: string | undefined, raiz: HTMLElement = document.documentElement): () => void {
-  const marca = marcaDaCor(cor) ?? marcaDaCor(COR_PADRAO)!
-  for (const [nome, valor] of Object.entries(variaveisDaMarca(marca.cor))) raiz.style.setProperty(nome, valor)
+export function aplicarCorPrincipal(cor: string | undefined, documento: Document = document): () => void {
+  const estilo = documento.getElementById(ID_DO_ESTILO_DA_MARCA) ?? documento.head.appendChild(Object.assign(documento.createElement('style'), { id: ID_DO_ESTILO_DA_MARCA }))
+  estilo.textContent = cssDaMarca(cor)
   return () => {}
 }

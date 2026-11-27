@@ -30,14 +30,14 @@ export function ConviteDeInstalacao() {
   if (convite === 'nenhum') return null
 
   return (
-    <Card className="flex items-start gap-3" role="region" aria-label="Instalar o aplicativo">
-      <div className="min-w-0 flex-1 space-y-3">
-        <p className="text-sm text-text-default">Instale o app na tela inicial para agendar e acompanhar seus horários com um toque.</p>
-        <AcaoDeInstalar convite={convite} />
+    <Card className="space-y-3" role="region" aria-label="Instalar o aplicativo">
+      <div className="flex items-start gap-3">
+        <p className="min-w-0 flex-1 text-sm text-text-default">Instale o app na tela inicial para agendar e acompanhar seus horários com um toque.</p>
+        <button type="button" aria-label="Dispensar convite para instalar" onClick={dispensar} className="-mr-2 -mt-2 flex h-11 w-11 flex-none items-center justify-center rounded-lg text-neutro-600 hover:bg-neutro-100">
+          <X aria-hidden="true" className="h-5 w-5" />
+        </button>
       </div>
-      <button type="button" aria-label="Dispensar convite para instalar" onClick={dispensar} className="-mr-2 -mt-2 flex h-11 w-11 flex-none items-center justify-center rounded-lg text-neutro-600 hover:bg-neutro-100">
-        <X aria-hidden="true" className="h-5 w-5" />
-      </button>
+      <AcaoDeInstalar convite={convite} />
     </Card>
   )
 }

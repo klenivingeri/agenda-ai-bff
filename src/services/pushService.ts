@@ -1,3 +1,4 @@
+import { FORCAR_AVISOS } from '@/lib/avisosForcados.ts'
 import { obterIdDoNavegador } from '@/lib/clienteDoNavegador.ts'
 import { CHAVE_PUSH_DISPENSADO, chaveVapidParaBytes, decidirAvisoDePush, type AvisoDePush } from '@/lib/push.ts'
 import { clienteApi } from './apiClient.ts'
@@ -13,6 +14,7 @@ async function lerRegistro(): Promise<ServiceWorkerRegistration | null> {
 
 /** Olha o navegador e decide se vale mostrar o aviso de notificações. Nunca rejeita: na dúvida, não mostra nada. */
 export async function consultarAvisoDePush(chaveVapid: string): Promise<AvisoDePush> {
+  if (FORCAR_AVISOS) return 'ativar'
   try {
     const registro = await lerRegistro()
     const inscricao = registro ? await registro.pushManager.getSubscription() : null

@@ -16,6 +16,8 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': {
           target: `http://localhost:${env.API_PORT || '3001'}`,
+          // Abrindo pelo IP da rede (celular), o Host seria o IP e o backend só aceita o x-tenant-id em localhost.
+          changeOrigin: true,
           headers: env.VITE_TENANT_ID ? { 'x-tenant-id': env.VITE_TENANT_ID } : {},
         },
       },

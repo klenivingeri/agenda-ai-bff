@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { FORCAR_AVISOS } from '@/lib/avisosForcados.ts'
 import { conviteFoiDispensado, decidirConvite, dispensarConvite, ehIos, type ConviteDeInstalacao } from '@/lib/instalacao.ts'
 import { storage } from './storageService.ts'
 
@@ -18,6 +19,7 @@ const ouvintes = new Set<() => void>()
 const estaEmModoApp = (): boolean => window.matchMedia('(display-mode: standalone)').matches || (navigator as SafariComStandalone).standalone === true
 
 function calcular(): ConviteDeInstalacao {
+  if (FORCAR_AVISOS) return 'nativo'
   const entrada = { jaInstalado: jaInstalado || estaEmModoApp(), dialogoNativoDisponivel: eventoGuardado !== null, dispensado }
   return decidirConvite(entrada, ehIos(navigator.userAgent, navigator.maxTouchPoints))
 }

@@ -29,7 +29,7 @@ function useAtivacao(chaveVapid: string, aoAtivar: () => Promise<void>) {
 function ConviteParaAtivar({ ativando, aoAtivar }: { ativando: boolean; aoAtivar: () => void }) {
   return (
     <>
-      <p className="text-sm text-text-default">Ative as notificações para saber na hora quando a barbearia confirmar o seu horário.</p>
+      <p className="pr-9 text-sm text-text-default">Ative as notificações para saber na hora quando a barbearia confirmar o seu horário.</p>
       <Button className="w-full" carregando={ativando} onClick={aoAtivar}>
         <Bell aria-hidden="true" className="h-5 w-5" />
         Ativar notificações
@@ -40,7 +40,7 @@ function ConviteParaAtivar({ ativando, aoAtivar }: { ativando: boolean; aoAtivar
 
 function ExplicacaoDoBloqueio() {
   return (
-    <p className="flex items-center gap-2 text-sm text-neutro-600">
+    <p className="flex items-center gap-2 pr-9 text-sm text-neutro-600">
       <BellOff aria-hidden="true" className="h-5 w-5 flex-none" />
       <span>As notificações estão bloqueadas neste navegador. Libere nas configurações do site para receber os avisos.</span>
     </p>
@@ -70,13 +70,11 @@ export function AvisoDeNotificacoes() {
   }
 
   return (
-    <Card className="flex items-start gap-3" role="region" aria-label="Notificações do agendamento">
-      <div className="min-w-0 flex-1 space-y-3">
-        {estado.dados === 'ativar' ? <ConviteParaAtivar ativando={ativando} aoAtivar={() => void ativar()} /> : <ExplicacaoDoBloqueio />}
-      </div>
-      <button type="button" aria-label="Dispensar aviso de notificações" onClick={dispensar} className="-mr-2 -mt-2 flex h-11 w-11 flex-none items-center justify-center rounded-lg text-neutro-600 hover:bg-neutro-100">
+    <Card className="relative space-y-3" role="region" aria-label="Notificações do agendamento">
+      <button type="button" aria-label="Dispensar aviso de notificações" onClick={dispensar} className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-lg text-neutro-600 hover:bg-neutro-100">
         <X aria-hidden="true" className="h-5 w-5" />
       </button>
+      {estado.dados === 'ativar' ? <ConviteParaAtivar ativando={ativando} aoAtivar={() => void ativar()} /> : <ExplicacaoDoBloqueio />}
     </Card>
   )
 }

@@ -14,7 +14,7 @@ import { buscarPerfil } from '@/services/contaService.ts'
 import { useSite } from '@/site/siteContext.ts'
 import { CartaoDoAgendamento } from './agendamento/CartaoDoAgendamento.tsx'
 import { separarAgendamentos } from './agendamento/statusDoAgendamento.ts'
-import { DadosDoPerfil } from './meus/DadosDoPerfil.tsx'
+import { DadosDoPerfil, SeloDeContato } from './meus/DadosDoPerfil.tsx'
 import { RodapeDaConta } from './meus/RodapeDaConta.tsx'
 
 const ABAS = [
@@ -62,7 +62,7 @@ export function MeusAgendamentos() {
 
   return (
     <>
-      <PageHeader titulo="Meus agendamentos" />
+      <PageHeader titulo="Meus agendamentos" acoes={perfil?.contatoConfirmado ? <SeloDeContato /> : undefined} />
       <div className="mx-auto max-w-xl space-y-4">
         <TopoDoPerfil carregando={estadoDoPerfil.situacao === 'carregando'} perfil={perfil} />
         <PillTabs abas={ABAS} ativa={aba} aoMudar={definirAba} rotulo="Agendamentos" />

@@ -1,0 +1,141 @@
+import type { ObjectId } from 'mongodb'
+import type { StatusAgendamento } from '../../../shared/contracts.ts'
+import type {
+  AgendamentoDoc,
+  BarbeariaDoc,
+  CategoriaDoc,
+  ClienteDoc,
+  ConfiguracaoDoc,
+  EstatisticaMensalDoc,
+  InscricaoPushDoc,
+  MembroEquipeDoc,
+  ServicoDoc,
+} from '../models/documentos.ts'
+
+/**
+ * Interfaces dos repositórios. Services dependem destas interfaces, não do driver do Mongo,
+ * para os testes usarem as classes fake de `repositories/fakes.ts`.
+ */
+
+export interface RepositorioBarbearias {
+  buscarAtiva(tenant: string): Promise<BarbeariaDoc | null>
+  /** Barbearia ativa que lista este host em `dominios` (já em minúsculas e sem porta). */
+  buscarAtivaPorDominio(dominio: string): Promise<BarbeariaDoc | null>
+  criar(barbearia: BarbeariaDoc): Promise<void>
+  /** Acrescenta um host à barbearia. Devolve `false` se o tenant não existe. */
+  adicionarDominio(tenant: string, dominio: string): Promise<boolean>
+  /** Grava o par VAPID só se a barbearia ainda não tem um (trocar a chave pública invalida as inscrições de push). Devolve `false` se já tinha ou não existe. */
+  gravarChavesVapidSeAusentes(tenant: string, publica: string, privadaCifrada: string): Promise<boolean>
+}
+
+export interface RepositorioConfiguracoes {
+  buscar(tenant: string): Promise<ConfiguracaoDoc | null>
+  criar(configuracao: ConfiguracaoDoc): Promise<void>
+  /** Substitui pelo _id (dentro do tenant). */
+  salvar(configuracao: ConfiguracaoDoc): Promise<void>
+}
+
+export interface RepositorioCatalogo {
+  listarCategoriasAtivas(tenant: string): Promise<CategoriaDoc[]>
+  listarServicosAtivos(tenant: string): Promise<ServicoDoc[]>
+  /** Painel: inclui as inativas. */
+  listarCategorias(tenant: string): Promise<CategoriaDoc[]>
+  listarServicos(tenant: string): Promise<ServicoDoc[]>
+  buscarCategoria(tenant: string, id: string): Promise<CategoriaDoc | null>
+  buscarServico(tenant: string, id: string): Promise<ServicoDoc | null>
+  /** Cria ou substitui pelo _id (dentro do tenant). */
+  salvarCategoria(categoria: CategoriaDoc): Promise<void>
+  salvarServico(servico: ServicoDoc): Promise<void>
+}
+
+export interface RepositorioEquipe {
+  listarBarbeirosAtivos(tenant: string): Promise<MembroEquipeDoc[]>
+  /** Painel: todos, ativos ou não. */
+  listar(tenant: string): Promise<MembroEquipeDoc[]>
+  buscarPorEmail(tenant: string, email: string): Promise<MembroEquipeDoc | null>
+  buscarPorId(tenant: string, id: string): Promise<MembroEquipeDoc | null>
+  atualizarSenha(tenant: string, id: string, senhaHash: string): Promise<void>
+  atualizarCorDoPainel(tenant: string, id: string, cor: string): Promise<void>
+  criar(membro: MembroEquipeDoc): Promise<void>
+  /** Substitui pelo _id (dentro do tenant). */
+  salvar(membro: MembroEquipeDoc): Promise<void>
+}
+
+
+/** Faixa ocupada na agenda por um agendamento ativo. `barbeiroId` nulo: ainda sem barbeiro. */
+export interface Ocupacao {
+  barbeiroId: string | null
+  inicio: Date
+  fim: Date
+}
+
+/** Trecho da agenda que a decisão de agendar precisa enxergar (o dia inteiro do início escolhido). */
+export interface JanelaDaAgenda {
+  de: Date
+  ate: Date
+}
+
+/** `OCUPADO`: o horário já não cabe. `CODIGO_REPETIDO`: o código curto sorteado já existe; quem chamou sorteia outro. */
+export type ResultadoDaCriacao = 'CRIADO' | 'OCUPADO' | 'CODIGO_REPETIDO'
+
+export interface RepositorioAgenda {
+  /** Faixas de agendamentos ativos (`STATUS_QUE_OCUPAM_AGENDA`) que tocam `[de, ate)`. */
+  listarOcupacoes(tenant: string, de: Date, ate: Date): Promise<Ocupacao[]>
+  /**
+   * Cria o agendamento só se ele ainda cabe. `montar` recebe as ocupações **atuais** da janela e devolve o
+   * documento (com o barbeiro já escolhido) ou `null` se não cabe mais. No Mongo roda numa transação com
+   * uma escrita na trava do tenant, para dois pedidos simultâneos não levarem o mesmo horário.
+   */
+  criarSeLivre(tenant: string, janela: JanelaDaAgenda, montar: (ocupacoes: Ocupacao[]) => AgendamentoDoc | null): Promise<ResultadoDaCriacao>
+  buscarPorCodigo(tenant: string, codigo: string): Promise<AgendamentoDoc | null>
+  /** Painel: todos os status, dos que têm algum bloco tocando `[de, ate)`, em ordem de início. */
+  listarNoPeriodo(tenant: string, de: Date, ate: Date): Promise<AgendamentoDoc[]>
+  /** Agendamentos que ainda ocupam a agenda e terminam depois de `aPartirDe`, de qualquer cliente. Base do contador de pendências. */
+  listarAtivosAPartirDe(tenant: string, aPartirDe: Date): Promise<AgendamentoDoc[]>
+  /** Cancela os `AWAITING_CONTACT` criados antes de `limite` (prazo de liberação sem contato). Devolve quantos. */
+  cancelarSemContatoCriadosAntes(tenant: string, limite: Date): Promise<number>
+  /** Do mais recente para o mais antigo. */
+  listarDoCliente(tenant: string, clienteId: string): Promise<AgendamentoDoc[]>
+  /** Troca o status só se o atual está em `de` (evita sobrescrever uma mudança concorrente). Devolve se trocou. */
+  atualizarStatus(tenant: string, id: ObjectId, de: readonly StatusAgendamento[], para: StatusAgendamento): Promise<boolean>
+  /** Passa todos os agendamentos de um ID de cliente para outro (o ID do navegador vira o e-mail da conta). */
+  transferirDoCliente(tenant: string, de: string, para: string): Promise<void>
+  /** Agendamentos que ainda ocupam a agenda e terminam depois de `aPartirDe`. Base do limite por cliente. */
+  contarAtivosDoCliente(tenant: string, clienteId: string, aPartirDe: Date): Promise<number>
+}
+
+export interface RepositorioClientes {
+  /** Painel: todos os clientes do tenant. */
+  listar(tenant: string): Promise<ClienteDoc[]>
+  buscarPorClienteId(tenant: string, clienteId: string): Promise<ClienteDoc | null>
+  listarPorClienteIds(tenant: string, clienteIds: readonly string[]): Promise<ClienteDoc[]>
+  /** Cria ou substitui pelo `clienteId` (dentro do tenant). */
+  salvar(cliente: ClienteDoc): Promise<void>
+  remover(tenant: string, clienteId: string): Promise<void>
+}
+
+export interface RepositorioEstatisticas {
+  /** Resumos dos meses já fechados, do mais antigo ao mais novo. */
+  listarMensais(tenant: string): Promise<EstatisticaMensalDoc[]>
+  /** Grava só os meses que ainda não existem: um mês fechado nunca é reescrito (o bruto dele pode já ter sido apagado). */
+  fecharMeses(meses: readonly EstatisticaMensalDoc[]): Promise<void>
+}
+
+export interface RepositorioInscricoesPush {
+  /** Cria ou atualiza pelo `endpoint` (dentro do tenant): o mesmo aparelho que troca de dono não duplica. */
+  salvar(inscricao: InscricaoPushDoc): Promise<void>
+  listarDoDono(tenant: string, tipo: InscricaoPushDoc['tipo'], donoId: string): Promise<InscricaoPushDoc[]>
+  /** Aparelho que o serviço de push recusou (`410 Gone`) ou que o usuário desligou. */
+  remover(tenant: string, endpoint: string): Promise<void>
+}
+
+export interface Repositorios {
+  barbearias: RepositorioBarbearias
+  configuracoes: RepositorioConfiguracoes
+  catalogo: RepositorioCatalogo
+  equipe: RepositorioEquipe
+  agenda: RepositorioAgenda
+  clientes: RepositorioClientes
+  estatisticas: RepositorioEstatisticas
+  inscricoesPush: RepositorioInscricoesPush
+}

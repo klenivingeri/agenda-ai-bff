@@ -1,0 +1,52 @@
+export interface Ambiente {
+  mongodbUri: string
+  mongodbDb: string
+  sessionSecret: string
+  /** 32 bytes em hex que cifram o telefone do cliente. Opcional para o resto da API subir sem ela; agendar exige. */
+  dataEncryptionKey?: string
+  /** ID do cliente OAuth do Google. Opcional: sem ele o login do cliente responde 503 e o resto segue. */
+  googleClientId?: string
+  /** Chave pública VAPID usada quando a barbearia não tem a sua. Opcional: sem ela o aviso de notificações não aparece. */
+  vapidPublicKey?: string
+}
+
+type VariaveisDeAmbiente = Record<string, string | undefined>
+
+const TAMANHO_MINIMO_SEGREDO = 32
+
+function exigir(variaveis: VariaveisDeAmbiente, nome: string, formato: string): string {
+  const valor = variaveis[nome]?.trim()
+  if (valor) return valor
+  throw new Error(`Variável de ambiente ${nome} ausente (recebido: ${JSON.stringify(variaveis[nome])}). Esperado: ${formato}.`)
+}
+
+function exigirSegredo(variaveis: VariaveisDeAmbiente, nome: string): string {
+  const valor = exigir(variaveis, nome, `texto com ao menos ${TAMANHO_MINIMO_SEGREDO} caracteres`)
+  if (valor.length >= TAMANHO_MINIMO_SEGREDO) return valor
+  throw new Error(`Variável de ambiente ${nome} curta demais (${valor.length} caracteres). Esperado: ao menos ${TAMANHO_MINIMO_SEGREDO}.`)
+}
+
+const FORMATO_CHAVE_DE_DADOS = /^[0-9a-f]{64}$/i
+
+/** Chave de cifra: ausente é aceito (só agendar a exige); presente tem de ser 32 bytes em hex. */
+function lerChaveDeDados(variaveis: VariaveisDeAmbiente): string | undefined {
+  const valor = variaveis.DATA_ENCRYPTION_KEY?.trim()
+  if (!valor) return undefined
+  if (FORMATO_CHAVE_DE_DADOS.test(valor)) return valor
+  throw new Error(`Variável de ambiente DATA_ENCRYPTION_KEY inválida (${valor.length} caracteres). Esperado: 64 caracteres hexadecimais (32 bytes).`)
+}
+
+/**
+ * Lê e valida as variáveis do BFF. Recebe o ambiente por parâmetro para os testes não tocarem em `process.env`.
+ * Exemplo: `const ambiente = lerAmbiente(process.env)`.
+ */
+export function lerAmbiente(variaveis: VariaveisDeAmbiente): Ambiente {
+  return {
+    mongodbUri: exigir(variaveis, 'MONGODB_URI', 'string de conexão do Mongo (mongodb+srv://...)'),
+    mongodbDb: exigir(variaveis, 'MONGODB_DB', 'nome do database da aplicação'),
+    sessionSecret: exigirSegredo(variaveis, 'SESSION_SECRET'),
+    dataEncryptionKey: lerChaveDeDados(variaveis),
+    googleClientId: variaveis.GOOGLE_CLIENT_ID?.trim() || undefined,
+    vapidPublicKey: variaveis.VAPID_PUBLIC_KEY?.trim() || undefined,
+  }
+}

@@ -1,0 +1,48 @@
+import {
+  LIMITES_AGENDAMENTO,
+  MAXIMO_DE_AGENDAMENTOS_DA_EQUIPE,
+  type AgendamentoDaEquipePedidoDto,
+  type AgendamentosDaEquipePedidoDto,
+} from '../../../../shared/contracts.ts'
+import { campoInvalido, lerLista, lerObjeto, lerTexto, lerTextoNoFormato, type Objeto } from '../leituraDeCampos.ts'
+import { FORMATO_ID, lerItem, lerTelefone } from './validacaoPedido.ts'
+
+const FORMATO_DATA = /^\d{4}-\d{2}-\d{2}$/
+const FORMATO_HORA = /^([01]\d|2[0-3]):[0-5]\d$/
+
+/** Sem telefone ainda é válido para a equipe (reserva para quem ela ainda não tem o contato); com telefone, o mesmo formato do site. */
+function lerTelefoneOpcional(valor: unknown): string {
+  return valor === undefined || valor === null || valor === '' ? '' : lerTelefone(valor)
+}
+
+/** Data real de calendário: rejeita 2026-02-30, que o formato sozinho deixaria passar. */
+function lerData(valor: unknown, campo: string): string {
+  const data = lerTextoNoFormato(valor, campo, FORMATO_DATA, 'data "AAAA-MM-DD" no fuso da barbearia')
+  if (new Date(`${data}T00:00:00Z`).toISOString().startsWith(data)) return data
+  throw campoInvalido(campo, valor, 'data que existe no calendário')
+}
+
+function lerItens(valor: unknown, campo: string): AgendamentoDaEquipePedidoDto['itens'] {
+  const itens = lerLista(valor, campo, LIMITES_AGENDAMENTO.itensPorPessoa)
+  if (itens.length === 0) throw campoInvalido(campo, 'lista vazia', 'ao menos um serviço')
+  return itens.map((item, i) => lerItem(item, `${campo}[${i}]`))
+}
+
+function lerAgendamento(valor: unknown, campo: string): AgendamentoDaEquipePedidoDto {
+  const pedido: Objeto = lerObjeto(valor, campo)
+  return {
+    nome: lerTexto(pedido.nome, `${campo}.nome`, LIMITES_AGENDAMENTO.nomeCliente),
+    telefone: lerTelefoneOpcional(pedido.telefone),
+    data: lerData(pedido.data, `${campo}.data`),
+    hora: lerTextoNoFormato(pedido.hora, `${campo}.hora`, FORMATO_HORA, 'hora "HH:mm" no fuso da barbearia'),
+    barbeiroId: lerTextoNoFormato(pedido.barbeiroId, `${campo}.barbeiroId`, FORMATO_ID, 'id do barbeiro (24 caracteres hexadecimais)').toLowerCase(),
+    itens: lerItens(pedido.itens, `${campo}.itens`),
+  }
+}
+
+/** Corpo de `POST /painel/agendamentos` já validado: data e hora no formato certo, ids em minúsculas, telefone vazio ou só dígitos. */
+export function lerPedidoDaEquipe(corpo: Objeto): AgendamentosDaEquipePedidoDto {
+  const lista = lerLista(corpo.agendamentos, 'agendamentos', MAXIMO_DE_AGENDAMENTOS_DA_EQUIPE)
+  if (lista.length === 0) throw campoInvalido('agendamentos', 'lista vazia', 'ao menos uma pessoa')
+  return { agendamentos: lista.map((item, i) => lerAgendamento(item, `agendamentos[${i}]`)) }
+}

@@ -1,0 +1,86 @@
+import { useCallback, useMemo, useState } from 'react'
+import type { AgendaDoPainelDto, AgendamentoPainelDto } from '../../../shared/contracts.ts'
+import { papelPodeAcessar } from '../../../shared/permissoes.ts'
+import { ErrorState } from '@/components/ui/ErrorState.tsx'
+import { PageHeader } from '@/components/ui/PageHeader.tsx'
+import { Skeleton } from '@/components/ui/Skeleton.tsx'
+import { useUsuarioLogado } from '@/sessao/sessaoContext.ts'
+import { buscarAgenda } from '@/services/agendaService.ts'
+import { storage } from '@/services/storageService.ts'
+import { BarraDaAgenda, SeletorDeVisao } from './agenda/BarraDaAgenda.tsx'
+import { lerForma, salvarForma } from './agenda/formaDaAgenda.ts'
+import { ModalDoAgendamento } from './agenda/ModalDoAgendamento.tsx'
+import { filtrarPorBarbeiro, moverData, periodoDaVisao, type FormaDaAgenda, type VisaoDaAgenda } from './agenda/periodoDaAgenda.ts'
+import { ConteudoDaAgenda } from './agenda/VisoesDaAgenda.tsx'
+import { ChecklistDePrimeirosPassos } from './primeirosPassos/ChecklistDePrimeirosPassos.tsx'
+import { useRecursoDoPainel } from './useRecursoDoPainel.ts'
+
+/** Data de hoje do aparelho só para a primeira busca; a tela passa a usar o `hoje` que o servidor devolve (fuso da barbearia). */
+const hojeDoAparelho = (): string => new Date().toLocaleDateString('en-CA')
+
+/** Visão, forma (lembrada neste aparelho), dia, filtro de barbeiro e agendamento aberto; e a carga da agenda do período escolhido. */
+function useAgenda() {
+  const [visao, definirVisao] = useState<VisaoDaAgenda>('dia')
+  const [forma, definirFormaNaTela] = useState<FormaDaAgenda>(() => lerForma(storage))
+  const [data, definirData] = useState(hojeDoAparelho)
+  const [barbeiroId, definirBarbeiroId] = useState<string | null>(null)
+  const [aberto, definirAberto] = useState<string | null>(null)
+  const periodo = periodoDaVisao(visao, data)
+  const buscar = useCallback(() => buscarAgenda(periodo.data, periodo.dias), [periodo.data, periodo.dias])
+  const recurso = useRecursoDoPainel(buscar)
+  const definirForma = (nova: FormaDaAgenda) => {
+    salvarForma(nova, storage)
+    definirFormaNaTela(nova)
+  }
+  const andar = (sentido: -1 | 1) => definirData((atual) => moverData(visao, atual, sentido))
+  return { visao, definirVisao, forma, definirForma, data, definirData, barbeiroId, definirBarbeiroId, aberto, definirAberto, periodo, andar, ...recurso }
+}
+
+function EstadoDaCarga({ estado, aoTentarDeNovo }: { estado: ReturnType<typeof useAgenda>['estado']; aoTentarDeNovo: () => void }) {
+  if (estado.situacao === 'carregando') return <Skeleton className="h-48" />
+  return estado.situacao === 'erro' ? <ErrorState mensagem={estado.mensagem} aoTentarDeNovo={aoTentarDeNovo} /> : null
+}
+
+function AgendaCarregada({ dados, agenda }: { dados: AgendaDoPainelDto; agenda: ReturnType<typeof useAgenda> }) {
+  const visiveis = useMemo(() => filtrarPorBarbeiro(dados.agendamentos, agenda.barbeiroId), [dados, agenda.barbeiroId])
+  const aberto: AgendamentoPainelDto | undefined = dados.agendamentos.find((item) => item.codigo === agenda.aberto)
+  const { fusoHorario: fuso, hoje, diasParaAgendar } = dados
+
+  return (
+    <>
+      <ConteudoDaAgenda visao={agenda.visao} forma={agenda.forma} aoMudarForma={agenda.definirForma} agendamentos={visiveis} periodo={agenda.periodo} fuso={fuso} hoje={hoje} diasParaAgendar={diasParaAgendar} pendentes={dados.pendentes} aoAbrir={agenda.definirAberto} aoAlterar={agenda.recarregar} />
+      {aberto && <ModalDoAgendamento agendamento={aberto} fuso={fuso} aoFechar={() => agenda.definirAberto(null)} aoAlterado={agenda.recarregar} />}
+    </>
+  )
+}
+
+function ControlesDaAgenda({ agenda, dados }: { agenda: ReturnType<typeof useAgenda>; dados: AgendaDoPainelDto | null }) {
+  return (
+    <BarraDaAgenda
+      visao={agenda.visao}
+      data={agenda.data}
+      aoAndar={agenda.andar}
+      aoIrParaHoje={() => agenda.definirData(dados?.hoje ?? hojeDoAparelho())}
+      barbeiros={dados?.barbeiros ?? []}
+      barbeiroId={agenda.barbeiroId}
+      aoMudarBarbeiro={agenda.definirBarbeiroId}
+    />
+  )
+}
+
+/** Agenda do painel (docs/explore.md, 8.3): Dia, Semana e Mês, filtro por barbeiro, pendências destacadas e o detalhe com as ações. */
+export function Agenda() {
+  const { papel } = useUsuarioLogado()
+  const agenda = useAgenda()
+  const dados = agenda.estado.situacao === 'pronto' ? agenda.estado.dados : null
+
+  return (
+    <div className="space-y-4">
+      {papelPodeAcessar(papel, 'configuracao') && <ChecklistDePrimeirosPassos />}
+      <PageHeader titulo="Agenda" acoes={<SeletorDeVisao visao={agenda.visao} aoMudar={agenda.definirVisao} />} />
+      <ControlesDaAgenda agenda={agenda} dados={dados} />
+      <EstadoDaCarga estado={agenda.estado} aoTentarDeNovo={() => void agenda.tentarDeNovo()} />
+      {dados && <AgendaCarregada dados={dados} agenda={agenda} />}
+    </div>
+  )
+}

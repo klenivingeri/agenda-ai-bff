@@ -1,0 +1,116 @@
+import { STATUS_QUE_OCUPAM_AGENDA } from '../../../shared/contracts.ts'
+import {
+  CLIENTES_POR_PAGINA,
+  primeiroDiaDoPeriodo,
+  type AgendamentoDoClienteDto,
+  type ClienteDetalheDto,
+  type ClientesPaginaDto,
+  type ClientePainelDto,
+  type ClientePedidoDto,
+  type ResumoDoClienteDto,
+} from '../../../shared/clientes.ts'
+import { ErroHttp } from '../http/ErroHttp.ts'
+import type { AgendamentoDoc, ClienteDoc } from '../models/documentos.ts'
+import type { Repositorios } from '../repositories/contratos.ts'
+import { cifrar, decifrar } from './cifra.ts'
+import { buscarConfiguracaoDoTenant } from './configuracaoAdmin.ts'
+import { dataLocalDe } from './disponibilidade/tempoLocal.ts'
+
+const apenasDigitos = (texto: string): string => texto.replace(/\D/g, '')
+
+/** Busca que parece telefone: só dígitos e os símbolos que se digitam num número, como "(11) 91111-2". */
+const PARECE_TELEFONE = /^[\d\s()+-]+$/
+
+function paraClienteDto(cliente: ClienteDoc, chave: string | undefined): ClientePainelDto {
+  return {
+    clienteId: cliente.clienteId,
+    nome: cliente.nome,
+    telefone: decifrar(cliente.telefoneCifrado, chave),
+    contatoConfirmado: cliente.contatoConfirmadoEm != null,
+    criadoEm: cliente.criadoEm.toISOString(),
+  }
+}
+
+/** Casa por parte do nome (sem diferenciar caixa); se a busca parece um telefone, também por parte do telefone (só pelos dígitos). */
+function combinaComBusca(cliente: ClientePainelDto, busca: string): boolean {
+  const termo = busca.trim().toLowerCase()
+  if (termo === '') return true
+  if (cliente.nome.toLowerCase().includes(termo)) return true
+  return PARECE_TELEFONE.test(termo) && cliente.telefone.includes(apenasDigitos(termo))
+}
+
+const porNome = (a: { nome: string }, b: { nome: string }): number => a.nome.localeCompare(b.nome, 'pt-BR')
+
+/**
+ * Uma página de clientes em ordem alfabética, filtrados pela busca. O telefone é cifrado no banco: com busca ele é
+ * decifrado de todos para comparar; sem busca, só dos da página. Página fora do alcance volta ajustada à última.
+ */
+export async function listarClientes(repositorios: Repositorios, tenant: string, busca: string, pagina: number, chave: string | undefined): Promise<ClientesPaginaDto> {
+  const docs = (await repositorios.clientes.listar(tenant)).sort(porNome)
+  const filtrados = busca.trim() === '' ? docs : docs.filter((doc) => combinaComBusca(paraClienteDto(doc, chave), busca))
+  const totalDePaginas = Math.max(1, Math.ceil(filtrados.length / CLIENTES_POR_PAGINA))
+  const atual = Math.min(Math.max(1, pagina), totalDePaginas)
+  const inicio = (atual - 1) * CLIENTES_POR_PAGINA
+  const clientes = filtrados.slice(inicio, inicio + CLIENTES_POR_PAGINA).map((doc) => paraClienteDto(doc, chave))
+  return { clientes, pagina: atual, totalDePaginas, total: filtrados.length }
+}
+
+async function exigirCliente(repositorios: Repositorios, tenant: string, clienteId: string): Promise<ClienteDoc> {
+  const cliente = await repositorios.clientes.buscarPorClienteId(tenant, clienteId)
+  if (cliente) return cliente
+  throw new ErroHttp(404, 'CLIENTE_NAO_ENCONTRADO', `Cliente não encontrado (recebido: ${JSON.stringify(clienteId)}). Esperado: um cliente desta barbearia.`)
+}
+
+const inicioDe = (agendamento: AgendamentoDoc): Date => new Date(Math.min(...agendamento.blocos.map((bloco) => bloco.inicio.getTime())))
+
+function resumir(agendamentos: readonly AgendamentoDoc[]): ResumoDoClienteDto {
+  const contar = (status: AgendamentoDoc['status']): number => agendamentos.filter((item) => item.status === status).length
+  return { total: agendamentos.length, concluidos: contar('COMPLETED'), faltas: contar('NO_SHOW'), cancelados: contar('CANCELLED') }
+}
+
+/**
+ * Agendamentos de qualquer status a partir do primeiro mês do calendário, do mais recente para o mais antigo.
+ * Sem limite no fim: agendamento futuro também é agendamento do mês dele.
+ */
+function agendamentosDoPeriodo(agendamentos: readonly AgendamentoDoc[], hoje: string, fuso: string): AgendamentoDoClienteDto[] {
+  const primeiroDia = primeiroDiaDoPeriodo(hoje)
+  const linhas = agendamentos.map((item) => ({ inicio: inicioDe(item), status: item.status }))
+  const noPeriodo = linhas.filter(({ inicio }) => dataLocalDe(inicio.getTime(), fuso) >= primeiroDia)
+  return noPeriodo.sort((a, b) => b.inicio.getTime() - a.inicio.getTime()).map(({ inicio, status }) => ({ inicio: inicio.toISOString(), status }))
+}
+
+/** O cliente com o resumo (todos os status) e os agendamentos dos últimos 6 meses em diante. */
+export async function detalharCliente(repositorios: Repositorios, tenant: string, clienteId: string, chave: string | undefined, agora: Date): Promise<ClienteDetalheDto> {
+  const cliente = await exigirCliente(repositorios, tenant, clienteId)
+  const { fusoHorario } = await buscarConfiguracaoDoTenant(repositorios.configuracoes, tenant)
+  const agendamentos = await repositorios.agenda.listarDoCliente(tenant, clienteId)
+  const hoje = dataLocalDe(agora.getTime(), fusoHorario)
+  return {
+    ...paraClienteDto(cliente, chave),
+    hoje,
+    fusoHorario,
+    resumo: resumir(agendamentos),
+    agendamentos: agendamentosDoPeriodo(agendamentos, hoje, fusoHorario),
+  }
+}
+
+/** Troca nome e telefone. Telefone novo volta a "contato não confirmado": o número precisa ser confirmado de novo pelo WhatsApp. */
+export async function editarCliente(repositorios: Repositorios, tenant: string, clienteId: string, pedido: ClientePedidoDto, chave: string | undefined): Promise<ClientePainelDto> {
+  const cliente = await exigirCliente(repositorios, tenant, clienteId)
+  const mudouTelefone = decifrar(cliente.telefoneCifrado, chave) !== pedido.telefone
+  const atualizado: ClienteDoc = { ...cliente, nome: pedido.nome }
+  if (mudouTelefone) Object.assign(atualizado, { telefoneCifrado: cifrar(pedido.telefone, chave), contatoConfirmadoEm: null, contatoConfirmadoPor: null })
+  await repositorios.clientes.salvar(atualizado)
+  return paraClienteDto(atualizado, chave)
+}
+
+/**
+ * Apaga o cadastro (nome e telefone). Com agendamento ainda ativo não apaga: cancele ou conclua antes.
+ * O histórico dos agendamentos antigos fica, e a agenda mostra "Cliente" no lugar do nome.
+ */
+export async function excluirCliente(repositorios: Repositorios, tenant: string, clienteId: string): Promise<void> {
+  await exigirCliente(repositorios, tenant, clienteId)
+  const ativos = (await repositorios.agenda.listarDoCliente(tenant, clienteId)).filter((item) => STATUS_QUE_OCUPAM_AGENDA.includes(item.status))
+  if (ativos.length === 0) return repositorios.clientes.remover(tenant, clienteId)
+  throw new ErroHttp(409, 'CLIENTE_COM_AGENDAMENTO_ATIVO', `Cliente com ${ativos.length} agendamento(s) ativo(s) (recebido: ${ativos.map((item) => item.codigo).join(', ')}). Esperado: nenhum. Cancele ou conclua antes de excluir.`)
+}

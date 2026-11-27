@@ -1,0 +1,19 @@
+# Segredos: connection string do Mongo e chaves ficam só na máquina (GUIDELINES.md, seção 6).
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
+coverage/
+.vercel/
+
+# Caches e arquivos gerados por ferramentas
+*.tsbuildinfo
+.eslintcache
+*.log
+npm-debug.log*
+
+# Arquivos do sistema operacional
+.DS_Store
+Thumbs.db

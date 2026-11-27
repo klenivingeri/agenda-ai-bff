@@ -1,0 +1,64 @@
+import type { ReactElement } from 'react'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
+import type { PaginaDoPainel } from '../shared/permissoes.ts'
+import { ClienteLayout } from '@/layouts/ClienteLayout.tsx'
+import { NaoEncontrada } from '@/pages/NaoEncontrada.tsx'
+import { Agendamento } from '@/pages/cliente/Agendamento.tsx'
+import { EntrarCliente } from '@/pages/cliente/EntrarCliente.tsx'
+import { Finalizar } from '@/pages/cliente/Finalizar.tsx'
+import { Home } from '@/pages/cliente/Home.tsx'
+import { Horario } from '@/pages/cliente/Horario.tsx'
+import { MeusAgendamentos } from '@/pages/cliente/MeusAgendamentos.tsx'
+import { Kit } from '@/pages/dev/Kit.tsx'
+import { Agenda } from '@/pages/painel/Agenda.tsx'
+import { Clientes } from '@/pages/painel/Clientes.tsx'
+import { Configuracao } from '@/pages/painel/Configuracao.tsx'
+import { EntrarPainel } from '@/pages/painel/EntrarPainel.tsx'
+import { Equipe } from '@/pages/painel/Equipe.tsx'
+import { PerfilDoMembro } from '@/pages/painel/PerfilDoMembro.tsx'
+import { PerfilPainel } from '@/pages/painel/PerfilPainel.tsx'
+import { Servicos } from '@/pages/painel/Servicos.tsx'
+import { ExigirAcesso } from '@/sessao/ExigirAcesso.tsx'
+import { ExigirSessao } from '@/sessao/ExigirSessao.tsx'
+import { RaizDoPainel } from '@/sessao/RaizDoPainel.tsx'
+
+const rotasDoCliente: RouteObject[] = [
+  { index: true, element: <Home /> },
+  { path: 'horario', element: <Horario /> },
+  { path: 'finalizar', element: <Finalizar /> },
+  { path: 'agendamento/:codigo', element: <Agendamento /> },
+  { path: 'meus-agendamentos', element: <MeusAgendamentos /> },
+  { path: 'entrar', element: <EntrarCliente /> },
+  { path: 'perfil', element: <Navigate to="/meus-agendamentos" replace /> },
+  { path: '*', element: <NaoEncontrada /> },
+]
+
+// Cada página do painel só abre para os papéis que a tabela de `shared/permissoes.ts` permite.
+const protegida = (pagina: PaginaDoPainel, elemento: ReactElement): ReactElement => <ExigirAcesso pagina={pagina}>{elemento}</ExigirAcesso>
+
+const rotasDoPainel: RouteObject[] = [
+  { index: true, element: protegida('agenda', <Agenda />) },
+  { path: 'clientes', element: protegida('clientes', <Clientes />) },
+  { path: 'servicos', element: protegida('servicos', <Servicos />) },
+  { path: 'equipe', element: protegida('equipe', <Equipe />) },
+  { path: 'equipe/:id', element: protegida('equipe', <PerfilDoMembro />) },
+  { path: 'configuracao', element: protegida('configuracao', <Configuracao />) },
+  { path: 'perfil', element: protegida('perfil', <PerfilPainel />) },
+  { path: '*', element: <NaoEncontrada /> },
+]
+
+// O kit de interface só existe em desenvolvimento.
+const rotasDeDesenvolvimento: RouteObject[] = import.meta.env.DEV ? [{ path: '/kit', element: <Kit /> }] : []
+
+export const router = createBrowserRouter([
+  {
+    path: '/painel',
+    element: <RaizDoPainel />,
+    children: [
+      { path: 'entrar', element: <EntrarPainel /> },
+      { element: <ExigirSessao />, children: rotasDoPainel },
+    ],
+  },
+  ...rotasDeDesenvolvimento,
+  { path: '/', element: <ClienteLayout />, children: rotasDoCliente },
+])

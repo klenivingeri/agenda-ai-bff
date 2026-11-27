@@ -1,0 +1,46 @@
+import { ACOES_DO_AGENDAMENTO, DIAS_MAXIMOS_DA_AGENDA } from '../../../shared/contracts.ts'
+import { lerCorpoJson } from '../http/corpo.ts'
+import { respostaJson } from '../http/respostas.ts'
+import type { ExecutorDeRota } from '../http/roteador.ts'
+import { executarAcaoDoPainel, listarAgendaDoPainel, type PeriodoDaAgenda } from '../services/agendamento/agendaDoPainel.ts'
+import { sortearCodigo } from '../services/agendamento/codigoCurto.ts'
+import { criarAgendamentosDaEquipe } from '../services/agendamento/criarAgendamentosDaEquipe.ts'
+import { lerPedidoDaEquipe } from '../services/agendamento/validacaoPedidoDaEquipe.ts'
+import { exigirPapelQueAgenda } from '../services/autenticacao.ts'
+import { lerEnumerado, lerNumero, lerTextoNoFormato } from '../services/leituraDeCampos.ts'
+import { autorizarPagina } from './autorizacao.ts'
+
+const SO_DIGITOS = /^\d+$/
+
+function lerPeriodo(parametros: URLSearchParams): PeriodoDaAgenda {
+  const data = lerTextoNoFormato(parametros.get('data'), 'data', /^\d{4}-\d{2}-\d{2}$/, 'data "AAAA-MM-DD" no fuso da barbearia')
+  const texto = parametros.get('dias')
+  const dias = lerNumero(texto !== null && SO_DIGITOS.test(texto) ? Number(texto) : texto, 'dias', { minimo: 1, maximo: DIAS_MAXIMOS_DA_AGENDA, inteiro: true })
+  return { data, dias }
+}
+
+/** GET /painel/agenda?data=AAAA-MM-DD&dias=7: agendamentos do período, com as ações permitidas ao usuário logado. */
+export const consultarAgendaDoPainel: ExecutorDeRota = async (contexto) => {
+  const { membro, repositorios } = await autorizarPagina(contexto, 'agenda')
+  const periodo = lerPeriodo(new URL(contexto.requisicao.url).searchParams)
+  const dependencias = { repositorios, chaveDeDados: contexto.ambiente.dataEncryptionKey, agora: new Date() }
+  return respostaJson(await listarAgendaDoPainel(membro, periodo, dependencias))
+}
+
+/** POST /painel/agendamentos { agendamentos }: a equipe (admin e gerente) agenda pessoas em qualquer dia e horário, já confirmadas. */
+export const agendarPelaEquipe: ExecutorDeRota = async (contexto) => {
+  const { membro, repositorios } = await autorizarPagina(contexto, 'agenda')
+  exigirPapelQueAgenda(membro)
+  const pedido = lerPedidoDaEquipe(await lerCorpoJson(contexto.requisicao))
+  const dependencias = { repositorios, chaveDeDados: contexto.ambiente.dataEncryptionKey, agora: new Date(), sortearCodigo }
+  return respostaJson(await criarAgendamentosDaEquipe(membro, pedido, dependencias), 201)
+}
+
+/** POST /painel/agendamentos/:codigo/acao { acao }: confirmar contato, aceitar, recusar, concluir, faltou ou cancelar. */
+export const agirNoAgendamento: ExecutorDeRota = async (contexto) => {
+  const { membro, repositorios } = await autorizarPagina(contexto, 'agenda')
+  const corpo = await lerCorpoJson(contexto.requisicao)
+  const acao = lerEnumerado(corpo.acao, 'acao', ACOES_DO_AGENDAMENTO)
+  const dependencias = { repositorios, chaveDeDados: contexto.ambiente.dataEncryptionKey, agora: new Date() }
+  return respostaJson(await executarAcaoDoPainel(membro, contexto.parametros.codigo ?? '', acao, dependencias))
+}

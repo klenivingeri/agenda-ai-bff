@@ -1,0 +1,113 @@
+import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
+import { horaNoFuso } from '@/lib/dias.ts'
+import { dataNoFuso, ehCancelado } from './periodoDaAgenda.ts'
+
+/** Altura de uma hora na grade, em px. */
+export const ALTURA_DA_HORA = 88
+
+const MIN_POR_DIA = 24 * 60
+/** Um agendamento muito curto ainda precisa de espaço para ser lido e tocado. */
+const DURACAO_MINIMA_VISUAL = 30
+/** A grade mostra ao menos o expediente comum; horário fora dele estica a grade. */
+const EXPEDIENTE = { inicio: 8 * 60, fim: 19 * 60 }
+
+export interface Intervalo {
+  inicio: number
+  fim: number
+}
+
+export interface Coluna {
+  coluna: number
+  colunas: number
+}
+
+export interface BlocoDaGrade extends Intervalo, Coluna {
+  agendamento: AgendamentoPainelDto
+}
+
+/** Minutos desde 00:00 de `data`, no fuso da barbearia. Quem começou antes do dia vale 0; quem termina depois vale 24h. */
+export function minutosNoDia(iso: string, fuso: string, data: string): number {
+  const dia = dataNoFuso(iso, fuso)
+  if (dia < data) return 0
+  if (dia > data) return MIN_POR_DIA
+  const [hora = 0, minuto = 0] = horaNoFuso(iso, fuso).split(':').map(Number)
+  return hora * 60 + minuto
+}
+
+function colunaLivre(grupo: readonly (Intervalo & Coluna)[], inicio: number): number {
+  const ocupadas = grupo.filter((outro) => outro.fim > inicio).map((outro) => outro.coluna)
+  let coluna = 0
+  while (ocupadas.includes(coluna)) coluna++
+  return coluna
+}
+
+/** Separa em grupos de quem se encadeia no tempo: um grupo termina quando o próximo começa depois de todos os fins. Entrada em ordem de início. */
+function agruparPorSobreposicao<T extends Intervalo>(itens: readonly T[]): T[][] {
+  const grupos: T[][] = []
+  let fimDoGrupo = -Infinity
+  for (const item of itens) {
+    const atual = item.inicio >= fimDoGrupo ? undefined : grupos.at(-1)
+    if (atual) atual.push(item)
+    else grupos.push([item])
+    fimDoGrupo = atual ? Math.max(fimDoGrupo, item.fim) : item.fim
+  }
+  return grupos
+}
+
+/** Primeira coluna livre de cada item (na ordem recebida) e quantas colunas o conjunto usa. */
+function alocarColunas(itens: readonly Intervalo[]): { colunas: number[]; usadas: number } {
+  const postos: (Intervalo & Coluna)[] = []
+  for (const item of itens) postos.push({ ...item, coluna: colunaLivre(postos, item.inicio), colunas: 1 })
+  return { colunas: postos.map((posto) => posto.coluna), usadas: Math.max(0, ...postos.map((posto) => posto.coluna + 1)) }
+}
+
+/**
+ * Quem se sobrepõe no tempo divide a largura: cada um recebe a primeira coluna livre e o grupo todo usa o mesmo total
+ * de colunas. Os itens que `aEsquerda` marca ficam sempre nas colunas da esquerda do grupo, antes dos demais.
+ * Entrada em ordem de início.
+ */
+export function distribuirEmColunas<T extends Intervalo>(itens: readonly T[], aEsquerda: (item: T) => boolean = () => false): (T & Coluna)[] {
+  const saida: (T & Coluna)[] = []
+  for (const grupo of agruparPorSobreposicao(itens)) {
+    const esquerda = alocarColunas(grupo.filter(aEsquerda))
+    const resto = alocarColunas(grupo.filter((item) => !aEsquerda(item)))
+    const proximas = { esquerda: esquerda.colunas.values(), resto: resto.colunas.values() }
+    for (const item of grupo) {
+      const coluna = aEsquerda(item) ? (proximas.esquerda.next().value ?? 0) : esquerda.usadas + (proximas.resto.next().value ?? 0)
+      saida.push({ ...item, coluna, colunas: esquerda.usadas + resto.usadas })
+    }
+  }
+  return saida
+}
+
+/** Hora cheia (em minutos desde 00:00) em que o agendamento começa neste dia: a linha da grade sob a qual ele fica. */
+export const horaCheiaDoInicio = (agendamento: AgendamentoPainelDto, fuso: string, data: string): number =>
+  Math.floor(minutosNoDia(agendamento.inicio, fuso, data) / 60) * 60
+
+/** Quantos cancelados começam em cada hora cheia do dia. */
+export function canceladosPorHora(agendamentos: readonly AgendamentoPainelDto[], fuso: string, data: string): Map<number, number> {
+  const porHora = new Map<number, number>()
+  for (const agendamento of agendamentos.filter(ehCancelado)) {
+    const hora = horaCheiaDoInicio(agendamento, fuso, data)
+    porHora.set(hora, (porHora.get(hora) ?? 0) + 1)
+  }
+  return porHora
+}
+
+/** Agendamentos de um dia já com horário em minutos e coluna, prontos para desenhar na grade. */
+export function blocosDoDia(agendamentos: readonly AgendamentoPainelDto[], fuso: string, data: string): BlocoDaGrade[] {
+  const intervalos = [...agendamentos]
+    .sort((a, b) => a.inicio.localeCompare(b.inicio))
+    .map((agendamento) => {
+      const inicio = minutosNoDia(agendamento.inicio, fuso, data)
+      return { agendamento, inicio, fim: Math.max(minutosNoDia(agendamento.fim, fuso, data), inicio + DURACAO_MINIMA_VISUAL) }
+    })
+  return distribuirEmColunas(intervalos, (intervalo) => ehCancelado(intervalo.agendamento))
+}
+
+/** Faixa de horas da grade, em minutos e em horas cheias: o expediente comum, esticado se algum agendamento sair dele. */
+export function faixaDaGrade(blocos: readonly Intervalo[]): Intervalo {
+  const inicio = Math.min(EXPEDIENTE.inicio, ...blocos.map((bloco) => bloco.inicio))
+  const fim = Math.min(MIN_POR_DIA, Math.max(EXPEDIENTE.fim, ...blocos.map((bloco) => bloco.fim)))
+  return { inicio: Math.floor(inicio / 60) * 60, fim: Math.ceil(fim / 60) * 60 }
+}

@@ -1,0 +1,128 @@
+import { useState, type CSSProperties } from 'react'
+import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
+import { cn } from '@/lib/cn.ts'
+import { horaNoFuso } from '@/lib/dias.ts'
+import { ALTURA_DA_HORA, blocosDoDia, canceladosPorHora, faixaDaGrade, horaCheiaDoInicio, type BlocoDaGrade } from './gradeDaAgenda.ts'
+import { ehCancelado, estaPendente } from './periodoDaAgenda.ts'
+
+interface GradeDoDiaProps {
+  data: string
+  /** Todos do dia, cancelados inclusive: a grade os esconde e mostra por hora, pela bolinha. */
+  itens: AgendamentoPainelDto[]
+  fuso: string
+  aoAbrir: (codigo: string) => void
+}
+
+const pixels = (minutos: number): number => (minutos / 60) * ALTURA_DA_HORA
+
+function estiloDoBloco(bloco: BlocoDaGrade, inicioDaGrade: number): CSSProperties {
+  return {
+    top: pixels(bloco.inicio - inicioDaGrade),
+    height: pixels(bloco.fim - bloco.inicio) - 2,
+    left: `${(bloco.coluna / bloco.colunas) * 100}%`,
+    width: `calc(${100 / bloco.colunas}% - 2px)`,
+  }
+}
+
+interface BlocoDoAgendamentoProps {
+  bloco: BlocoDaGrade
+  inicioDaGrade: number
+  fuso: string
+  aoAbrir: () => void
+}
+
+/** Cancelado ganha borda vermelha; pendente, laranja; o resto, cinza. */
+const corDoAnel = (agendamento: AgendamentoPainelDto): string => {
+  if (ehCancelado(agendamento)) return 'ring-1 ring-danger'
+  return estaPendente(agendamento) ? 'ring-1 ring-warning' : 'ring-1 ring-neutro-300'
+}
+
+function BlocoDoAgendamento({ bloco, inicioDaGrade, fuso, aoAbrir }: BlocoDoAgendamentoProps) {
+  const { agendamento } = bloco
+  const servicos = agendamento.blocos.flatMap((b) => b.servicos.map((servico) => servico.nome)).join(', ')
+  const destaque = corDoAnel(agendamento)
+
+  return (
+    <button type="button" onClick={aoAbrir} style={estiloDoBloco(bloco, inicioDaGrade)} className={cn('absolute flex flex-col overflow-hidden rounded-lg bg-bg-component px-2 py-1 text-left transition hover:bg-neutro-100', destaque, ehCancelado(agendamento) && 'opacity-70')}>
+      <span className="truncate text-xs font-bold text-text-default">{agendamento.cliente.nome}</span>
+      <span className="truncate text-[11px] text-neutro-500">{horaNoFuso(agendamento.inicio, fuso)}–{horaNoFuso(agendamento.fim, fuso)} · {servicos}</span>
+    </button>
+  )
+}
+
+/** As horas cheias da faixa, uma por risco da grade. */
+function horasDaFaixa(inicio: number, fim: number): number[] {
+  return Array.from({ length: (fim - inicio) / 60 }, (_, i) => inicio + i * 60)
+}
+
+const rotuloDaHora = (minutos: number): string => `${String(minutos / 60).padStart(2, '0')}:00`
+
+/** Horas cheias em que o usuário abriu os cancelados pela bolinha. */
+function useHorasAbertas(): [ReadonlySet<number>, (minutos: number) => void] {
+  const [abertas, definir] = useState<ReadonlySet<number>>(new Set())
+  const alternar = (minutos: number) =>
+    definir((atual) => {
+      const novas = new Set(atual)
+      if (!novas.delete(minutos)) novas.add(minutos)
+      return novas
+    })
+  return [abertas, alternar]
+}
+
+interface BolinhaDeCanceladosProps {
+  minutos: number
+  quantidade: number
+  aberta: boolean
+  aoAlternar: () => void
+}
+
+/** Fica sob a hora: diz quantos cancelados começam nela, e toca para mostrar ou esconder. */
+function BolinhaDeCancelados({ minutos, quantidade, aberta, aoAlternar }: BolinhaDeCanceladosProps) {
+  const hora = rotuloDaHora(minutos)
+  const cor = aberta ? 'bg-danger text-white' : 'bg-bg-component text-danger ring-1 ring-danger'
+  return (
+    <button type="button" aria-pressed={aberta} aria-label={`${aberta ? 'Esconder' : 'Ver'} ${quantidade} cancelado(s) das ${hora}`} onClick={aoAlternar} className={cn('mt-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold', cor)}>
+      {quantidade}
+    </button>
+  )
+}
+
+interface RiscoDaHoraProps {
+  minutos: number
+  topo: number
+  /** Cancelados que começam nesta hora; zero esconde a bolinha. */
+  cancelados: number
+  aberta: boolean
+  aoAlternar: () => void
+}
+
+/** O risco de uma hora cheia, com o rótulo e, se houver cancelados nela, a bolinha logo abaixo. */
+function RiscoDaHora({ minutos, topo, cancelados, aberta, aoAlternar }: RiscoDaHoraProps) {
+  return (
+    <div className="absolute inset-x-0 border-t border-neutro-200" style={{ top: topo }}>
+      <span className="-mt-2 block w-10 bg-background text-left text-[11px] text-neutro-500">{rotuloDaHora(minutos)}</span>
+      {cancelados > 0 && <BolinhaDeCancelados minutos={minutos} quantidade={cancelados} aberta={aberta} aoAlternar={aoAlternar} />}
+    </div>
+  )
+}
+
+/** Dia em grade de horas, como o Google Agenda: régua de horas à esquerda, riscos a cada hora e cada agendamento no seu horário. */
+export function GradeDoDia({ data, itens, fuso, aoAbrir }: GradeDoDiaProps) {
+  const [abertas, alternar] = useHorasAbertas()
+  const porHora = canceladosPorHora(itens, fuso, data)
+  const faixa = faixaDaGrade(blocosDoDia(itens, fuso, data)) // conta os escondidos: a altura não muda ao abrir a bolinha
+  const mostrados = itens.filter((item) => !ehCancelado(item) || abertas.has(horaCheiaDoInicio(item, fuso, data)))
+
+  return (
+    <div className="relative" style={{ height: pixels(faixa.fim - faixa.inicio) }}>
+      {horasDaFaixa(faixa.inicio, faixa.fim).map((minutos) => (
+        <RiscoDaHora key={minutos} minutos={minutos} topo={pixels(minutos - faixa.inicio)} cancelados={porHora.get(minutos) ?? 0} aberta={abertas.has(minutos)} aoAlternar={() => alternar(minutos)} />
+      ))}
+      <div className="absolute inset-y-0 left-11 right-0">
+        {blocosDoDia(mostrados, fuso, data).map((bloco) => (
+          <BlocoDoAgendamento key={bloco.agendamento.codigo} bloco={bloco} inicioDaGrade={faixa.inicio} fuso={fuso} aoAbrir={() => aoAbrir(bloco.agendamento.codigo)} />
+        ))}
+      </div>
+    </div>
+  )
+}

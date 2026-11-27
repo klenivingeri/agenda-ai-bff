@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Escolha os serviços e agende o seu horário na barbearia." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- Um só HTML para todas as barbearias: o manifest e os ícones abaixo são resolvidos pelo host no servidor (/api/site/...), e o título
+         vem do site da barbearia assim que o app abre. O iOS usa o <title> como nome do ícone, por isso não há apple-mobile-web-app-title. -->
+    <link rel="manifest" href="/api/site/manifest.webmanifest" />
+    <link rel="icon" href="/api/site/marca/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/api/site/marca/apple-touch-icon.png" />
+    <title>Agendamento</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

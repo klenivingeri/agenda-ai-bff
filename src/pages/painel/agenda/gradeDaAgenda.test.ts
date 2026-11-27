@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { distribuirEmColunas, faixaDaGrade, minutosNoDia } from './gradeDaAgenda.ts'
+
+const FUSO = 'America/Sao_Paulo'
+
+describe('minutosNoDia', () => {
+  it('lê o horário no fuso da barbearia', () => {
+    expect(minutosNoDia('2026-11-23T13:30:00.000Z', FUSO, '2026-11-23')).toBe(10 * 60 + 30)
+  })
+
+  it('limita ao dia: antes vale 0 e depois vale 24h', () => {
+    expect(minutosNoDia('2026-11-22T15:00:00.000Z', FUSO, '2026-11-23')).toBe(0)
+    expect(minutosNoDia('2026-11-24T15:00:00.000Z', FUSO, '2026-11-23')).toBe(24 * 60)
+  })
+})
+
+describe('distribuirEmColunas', () => {
+  it('quem não se sobrepõe fica sozinho na largura', () => {
+    const [a, b] = distribuirEmColunas([{ inicio: 540, fim: 600 }, { inicio: 600, fim: 660 }])
+    expect([a?.colunas, b?.colunas, b?.coluna]).toEqual([1, 1, 0])
+  })
+
+  it('quem se sobrepõe divide em colunas e reaproveita a coluna livre', () => {
+    const r = distribuirEmColunas([{ inicio: 540, fim: 660 }, { inicio: 570, fim: 600 }, { inicio: 610, fim: 640 }])
+    expect(r.map((item) => item.coluna)).toEqual([0, 1, 1])
+    expect(r.map((item) => item.colunas)).toEqual([2, 2, 2])
+  })
+})
+
+describe('distribuirEmColunas com itens à esquerda', () => {
+  it('o marcado fica na primeira coluna mesmo começando depois dos outros', () => {
+    const itens = [{ inicio: 540, fim: 600, nome: 'a' }, { inicio: 550, fim: 610, nome: 'b' }, { inicio: 560, fim: 620, nome: 'cancelado' }]
+    const r = distribuirEmColunas(itens, (item) => item.nome === 'cancelado')
+    expect(r.map((item) => [item.nome, item.coluna])).toEqual([['a', 1], ['b', 2], ['cancelado', 0]])
+    expect(r.every((item) => item.colunas === 3)).toBe(true)
+  })
+
+  it('marcados que se sobrepõem entre si ocupam as primeiras colunas, e os outros reaproveitam as seguintes', () => {
+    const itens = [{ inicio: 540, fim: 660, c: true }, { inicio: 545, fim: 600, c: true }, { inicio: 550, fim: 570, c: false }, { inicio: 580, fim: 640, c: false }]
+    const r = distribuirEmColunas(itens, (item) => item.c)
+    expect(r.map((item) => item.coluna)).toEqual([0, 1, 2, 2])
+  })
+
+  it('só desloca dentro do grupo: quem não se sobrepõe a ninguém continua na largura toda', () => {
+    const r = distribuirEmColunas([{ inicio: 540, fim: 600, c: true }, { inicio: 600, fim: 660, c: false }], (item) => item.c)
+    expect(r.map((item) => [item.coluna, item.colunas])).toEqual([[0, 1], [0, 1]])
+  })
+})
+
+describe('faixaDaGrade', () => {
+  it('mantém o expediente comum quando tudo cabe nele', () => {
+    expect(faixaDaGrade([{ inicio: 600, fim: 660 }])).toEqual({ inicio: 480, fim: 1140 })
+  })
+
+  it('estica para horas cheias quando algo sai do expediente', () => {
+    expect(faixaDaGrade([{ inicio: 390, fim: 1230 }])).toEqual({ inicio: 360, fim: 1260 })
+  })
+})

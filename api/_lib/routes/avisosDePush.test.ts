@@ -13,7 +13,7 @@ import { ROTAS } from './index.ts'
 const SENHA = 'senha-longa-1'
 const CLIENTE = '11111111-1111-4111-8111-111111111111'
 const par = gerarChavesVapid()
-const ambientePadrao: Ambiente = { mongodbUri: 'x', mongodbDb: 'y', sessionSecret: 'z'.repeat(32), dataEncryptionKey: 'ab'.repeat(32), vapidPublicKey: par.publica, vapidPrivateKey: par.privada, vapidSubject: 'mailto:contato@casa.com' }
+const ambientePadrao: Ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32), dataEncryptionKey: 'ab'.repeat(32), vapidPublicKey: par.publica, vapidPrivateKey: par.privada, vapidSubject: 'mailto:contato@casa.com' }
 const semana = Array.from({ length: 7 }, (_, diaSemana) => ({ diaSemana, expediente: { inicio: '09:00', fim: '18:00' }, almoco: null }))
 const aparelho = (endpoint: string) => ({ endpoint, keys: { p256dh: 'chave', auth: 'segredo' } })
 

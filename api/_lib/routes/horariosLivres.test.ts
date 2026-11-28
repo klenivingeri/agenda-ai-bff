@@ -5,7 +5,7 @@ import { FakeRepositorios } from '../repositories/fakes.ts'
 import { criarTenant } from '../services/provisionamento.ts'
 import { ROTAS } from './index.ts'
 
-const ambiente = { mongodbUri: 'x', mongodbDb: 'y', sessionSecret: 'z'.repeat(32) }
+const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32) }
 
 async function montar() {
   const repositorios = new FakeRepositorios()

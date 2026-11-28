@@ -25,7 +25,7 @@ function substituirOuAdicionar<Documento extends { _id: { equals(outro: unknown)
   else lista[posicao] = novo
 }
 
-/** Repositórios em memória para os testes. Respeitam as mesmas regras de filtro por tenant dos de Mongo. */
+/** Repositórios em memória para os testes. Respeitam as mesmas regras de filtro por tenant dos do PostgreSQL. */
 
 export class FakeRepositorioBarbearias implements RepositorioBarbearias {
   readonly itens: BarbeariaDoc[] = []

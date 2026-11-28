@@ -40,7 +40,7 @@ export function injetarMarcaNoHtml(html: string, nome: string | null, origem: st
     .replace('</head>', () => `    ${etiquetasDeCompartilhamento(nomeDoApp, descricao, origem)}\n  </head>`)
 }
 
-/** Na Vercel o arquivo entra na função por `includeFiles` (vercel.json) e fica sob o diretório de trabalho. */
+/** O HTML do build fica em `dist/`, sob o diretório de trabalho do servidor. */
 export async function lerHtmlDoApp(raiz = join(process.cwd(), 'dist')): Promise<string | null> {
   return readFile(join(raiz, ARQUIVO_HTML_DO_APP), 'utf8').catch(() => null)
 }

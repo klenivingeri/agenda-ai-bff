@@ -5,7 +5,7 @@ import { FakeRepositorios } from '../repositories/fakes.ts'
 import { criarTenant } from '../services/provisionamento.ts'
 import { ROTAS } from './index.ts'
 
-const ambiente = { mongodbUri: 'x', mongodbDb: 'y', sessionSecret: 'z'.repeat(32) }
+const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32) }
 const NAVEGADOR = '11111111-1111-4111-8111-111111111111'
 const ENDERECO = 'https://fcm.googleapis.com/fcm/send/abc'
 const INSCRICAO = { endpoint: ENDERECO, keys: { p256dh: 'chave-publica', auth: 'segredo' } }

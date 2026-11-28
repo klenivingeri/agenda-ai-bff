@@ -1,6 +1,7 @@
 export interface Ambiente {
-  /** String de conexão do PostgreSQL. Quando presente, é o banco da aplicação; sem ela vale o Mongo (transição da migração). */
-  databaseUrl?: string
+  /** String de conexão do PostgreSQL: o banco da aplicação. */
+  databaseUrl: string
+  /** Origem antiga (Mongo). Só `npm run db:migrar` lê; a aplicação não usa. Sai junto com a migração, depois da cópia final. */
   mongodbUri?: string
   mongodbDb?: string
   sessionSecret: string
@@ -42,35 +43,15 @@ function lerChaveDeDados(variaveis: VariaveisDeAmbiente): string | undefined {
   throw new Error(`Variável de ambiente DATA_ENCRYPTION_KEY inválida (${valor.length} caracteres). Esperado: 64 caracteres hexadecimais (32 bytes).`)
 }
 
-/** Banco da aplicação: `DATABASE_URL` (Postgres) tem prioridade; sem ela o Mongo continua exigindo as duas variáveis dele. */
-function lerBanco(variaveis: VariaveisDeAmbiente): Pick<Ambiente, 'databaseUrl' | 'mongodbUri' | 'mongodbDb'> {
-  const databaseUrl = variaveis.DATABASE_URL?.trim()
-  // Com as duas configuradas o Mongo segue lido: a migração (`npm run db:migrar`) precisa da origem e do destino ao mesmo tempo.
-  if (databaseUrl) return { databaseUrl, mongodbUri: variaveis.MONGODB_URI?.trim() || undefined, mongodbDb: variaveis.MONGODB_DB?.trim() || undefined }
-  return {
-    mongodbUri: exigir(variaveis, 'MONGODB_URI', 'string de conexão do Mongo (mongodb+srv://...), ou DATABASE_URL do PostgreSQL'),
-    mongodbDb: exigir(variaveis, 'MONGODB_DB', 'nome do database da aplicação'),
-  }
-}
-
-export type BancoDoAmbiente = { tipo: 'postgres'; url: string } | { tipo: 'mongo'; uri: string; db: string }
-
-/** Qual banco usar, já com as variáveis do tipo certo. Falha se nenhum estiver configurado (só acontece com um `Ambiente` montado à mão). */
-export function bancoDoAmbiente(ambiente: Pick<Ambiente, 'databaseUrl' | 'mongodbUri' | 'mongodbDb'>): BancoDoAmbiente {
-  if (ambiente.databaseUrl) return { tipo: 'postgres', url: ambiente.databaseUrl }
-  if (ambiente.mongodbUri && ambiente.mongodbDb) return { tipo: 'mongo', uri: ambiente.mongodbUri, db: ambiente.mongodbDb }
-  // Só diz o que falta: o ambiente carrega segredos (URL com senha), que não podem ir parar num log.
-  const ausentes = [ambiente.databaseUrl ? '' : 'databaseUrl', ambiente.mongodbUri ? '' : 'mongodbUri', ambiente.mongodbDb ? '' : 'mongodbDb'].filter(Boolean)
-  throw new Error(`Nenhum banco configurado (ausentes: ${ausentes.join(', ')}). Esperado: databaseUrl (PostgreSQL) ou mongodbUri e mongodbDb (Mongo).`)
-}
-
 /**
  * Lê e valida as variáveis do BFF. Recebe o ambiente por parâmetro para os testes não tocarem em `process.env`.
  * Exemplo: `const ambiente = lerAmbiente(process.env)`.
  */
 export function lerAmbiente(variaveis: VariaveisDeAmbiente): Ambiente {
   return {
-    ...lerBanco(variaveis),
+    databaseUrl: exigir(variaveis, 'DATABASE_URL', 'string de conexão do PostgreSQL (postgres://usuario:senha@host:5432/banco)'),
+    mongodbUri: variaveis.MONGODB_URI?.trim() || undefined,
+    mongodbDb: variaveis.MONGODB_DB?.trim() || undefined,
     sessionSecret: exigirSegredo(variaveis, 'SESSION_SECRET'),
     dataEncryptionKey: lerChaveDeDados(variaveis),
     googleClientId: variaveis.GOOGLE_CLIENT_ID?.trim() || undefined,

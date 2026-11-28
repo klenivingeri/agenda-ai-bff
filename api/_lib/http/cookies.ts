@@ -14,7 +14,7 @@ export function lerCookie(requisicao: Request, nome: string): string | null {
   return null
 }
 
-/** Atrás do proxy da Vercel a requisição chega como http; o `x-forwarded-proto` diz o que o navegador usou. */
+/** Atrás do Caddy a requisição chega como http; o `x-forwarded-proto` diz o que o navegador usou. */
 export function requisicaoEhSegura(requisicao: Request): boolean {
   return requisicao.headers.get('x-forwarded-proto') === 'https' || new URL(requisicao.url).protocol === 'https:'
 }

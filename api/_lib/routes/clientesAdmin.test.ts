@@ -10,7 +10,7 @@ import { criarAdmin, criarTenant } from '../services/provisionamento.ts'
 import { ROTAS } from './index.ts'
 
 const CHAVE = 'ab'.repeat(32)
-const ambiente = { mongodbUri: 'x', mongodbDb: 'y', sessionSecret: 'z'.repeat(32), dataEncryptionKey: CHAVE }
+const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32), dataEncryptionKey: CHAVE }
 const SENHA = 'senha-longa-1'
 
 interface Cenario {

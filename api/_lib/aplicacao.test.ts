@@ -4,7 +4,7 @@ import { FakeRepositorios } from './repositories/fakes.ts'
 import { ROTAS } from './routes/index.ts'
 import { criarTenant } from './services/provisionamento.ts'
 
-const ambiente = { mongodbUri: 'x', mongodbDb: 'y', sessionSecret: 'z'.repeat(32) }
+const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32) }
 
 async function aplicacaoDeTeste() {
   const repositorios = new FakeRepositorios()

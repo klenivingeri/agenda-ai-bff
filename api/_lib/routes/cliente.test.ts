@@ -11,7 +11,7 @@ import { criarTenant } from '../services/provisionamento.ts'
 import { ROTAS } from './index.ts'
 
 const CHAVE = 'ab'.repeat(32)
-const ambiente = { mongodbUri: 'x', mongodbDb: 'y', sessionSecret: 'z'.repeat(32), dataEncryptionKey: CHAVE, googleClientId: 'cliente-do-ambiente' }
+const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32), dataEncryptionKey: CHAVE, googleClientId: 'cliente-do-ambiente' }
 const NAVEGADOR = '11111111-1111-4111-8111-111111111111'
 const OUTRO_NAVEGADOR = '22222222-2222-4222-8222-222222222222'
 

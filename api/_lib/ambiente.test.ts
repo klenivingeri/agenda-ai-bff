@@ -1,39 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { bancoDoAmbiente, lerAmbiente } from './ambiente.ts'
+import { lerAmbiente } from './ambiente.ts'
 
 const SEGREDO = 'a'.repeat(32)
-const valido = { MONGODB_URI: 'mongodb://localhost', MONGODB_DB: 'barber', SESSION_SECRET: SEGREDO }
+const valido = { DATABASE_URL: 'postgres://u:p@10.0.0.5:5432/app', SESSION_SECRET: SEGREDO }
 
 describe('lerAmbiente', () => {
-  it('lê as variáveis válidas', () => {
-    expect(lerAmbiente(valido)).toEqual({ mongodbUri: 'mongodb://localhost', mongodbDb: 'barber', sessionSecret: SEGREDO })
+  it('lê as variáveis válidas e apara os espaços', () => {
+    expect(lerAmbiente({ ...valido, DATABASE_URL: ' postgres://u:p@10.0.0.5:5432/app ' })).toMatchObject({ databaseUrl: 'postgres://u:p@10.0.0.5:5432/app', sessionSecret: SEGREDO })
   })
 
-  it('diz qual variável falta', () => {
-    expect(() => lerAmbiente({ ...valido, MONGODB_URI: undefined })).toThrow(/MONGODB_URI ausente/)
-    expect(() => lerAmbiente({ ...valido, MONGODB_DB: '  ' })).toThrow(/MONGODB_DB ausente/)
+  it('diz qual variável falta, sem imprimir segredos', () => {
+    expect(() => lerAmbiente({ SESSION_SECRET: SEGREDO })).toThrow(/DATABASE_URL ausente/)
+    expect(() => lerAmbiente({ ...valido, DATABASE_URL: '  ' })).toThrow(/DATABASE_URL ausente/)
+    expect(() => lerAmbiente({ DATABASE_URL: valido.DATABASE_URL })).toThrow(/SESSION_SECRET ausente/)
   })
 
-  it('com DATABASE_URL usa o PostgreSQL e dispensa as variáveis do Mongo', () => {
-    const ambiente = lerAmbiente({ DATABASE_URL: ' postgres://u:p@10.0.0.5:5432/app ', SESSION_SECRET: SEGREDO })
-    expect(ambiente).toEqual({ databaseUrl: 'postgres://u:p@10.0.0.5:5432/app', sessionSecret: SEGREDO })
-    expect(bancoDoAmbiente(ambiente)).toEqual({ tipo: 'postgres', url: 'postgres://u:p@10.0.0.5:5432/app' })
-  })
-
-  it('com as duas, o PostgreSQL tem prioridade (durante a migração o Mongo segue configurado)', () => {
-    const ambiente = lerAmbiente({ ...valido, DATABASE_URL: 'postgres://localhost/app' })
-    expect(bancoDoAmbiente(ambiente)).toEqual({ tipo: 'postgres', url: 'postgres://localhost/app' })
-    // A migração lê o Mongo (origem) e escreve no Postgres (destino) com o mesmo ambiente.
-    expect(ambiente).toMatchObject({ mongodbUri: 'mongodb://localhost', mongodbDb: 'barber' })
-  })
-
-  it('sem DATABASE_URL usa o Mongo, e a falta é explicada pelas duas opções', () => {
-    expect(bancoDoAmbiente(lerAmbiente(valido))).toEqual({ tipo: 'mongo', uri: 'mongodb://localhost', db: 'barber' })
-    expect(() => lerAmbiente({ SESSION_SECRET: SEGREDO })).toThrow(/MONGODB_URI ausente.*ou DATABASE_URL/)
-  })
-
-  it('não imprime segredos quando nenhum banco está configurado', () => {
-    expect(() => bancoDoAmbiente({ mongodbUri: undefined, mongodbDb: undefined, databaseUrl: undefined })).toThrow(/ausentes: databaseUrl, mongodbUri, mongodbDb/)
+  it('as variáveis do Mongo são opcionais: só a migração dos dados as usa', () => {
+    expect(lerAmbiente(valido)).toMatchObject({ mongodbUri: undefined, mongodbDb: undefined })
+    expect(lerAmbiente({ ...valido, MONGODB_URI: 'mongodb://localhost', MONGODB_DB: 'barber' })).toMatchObject({ mongodbUri: 'mongodb://localhost', mongodbDb: 'barber' })
   })
 
   it('aceita a chave de dados ausente e lê a presente', () => {

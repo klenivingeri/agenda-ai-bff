@@ -22,8 +22,7 @@
     "tenant:dominio": "node --env-file=.env scripts/adicionarDominio.ts",
     "vapid:tenant": "node --env-file=.env scripts/gerarVapidDoTenant.ts",
     "vapid:gerar": "node scripts/gerarChavesVapid.ts",
-    "admin:criar": "node --env-file=.env scripts/criarAdmin.ts",
-    "agendamentos:demo": "node --env-file=.env scripts/semearAgendamentos.ts"
+    "admin:criar": "node --env-file=.env scripts/criarAdmin.ts"
   },
   "dependencies": {
     "@fontsource/poppins": "^5.3.0",

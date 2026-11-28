@@ -29,7 +29,7 @@ export interface RotaLocalizada {
 
 const PREFIXO_DA_API = '/api'
 
-/** `/api/site/` -> `/site`. Funciona com ou sem o prefixo, para a Vercel e para o servidor local. */
+/** `/api/site/` -> `/site`. Funciona com ou sem o prefixo, para o servidor da VM e para o local. */
 export function extrairCaminho(url: string): string {
   const { pathname } = new URL(url)
   const semPrefixo = pathname.startsWith(PREFIXO_DA_API) ? pathname.slice(PREFIXO_DA_API.length) : pathname

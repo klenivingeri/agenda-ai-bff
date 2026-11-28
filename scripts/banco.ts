@@ -1,12 +1,11 @@
 import { MongoClient, type Db } from 'mongodb'
 import type { Pool } from 'pg'
-import { bancoDoAmbiente, lerAmbiente } from '../api/_lib/ambiente.ts'
+import { lerAmbiente } from '../api/_lib/ambiente.ts'
 import { criarPool } from '../api/_lib/db/pool.ts'
 import type { Repositorios } from '../api/_lib/repositories/contratos.ts'
-import { criarRepositoriosMongo } from '../api/_lib/repositories/mongo.ts'
 import { criarRepositoriosPostgres } from '../api/_lib/repositories/postgres/index.ts'
 
-/** Abre o Mongo, executa a tarefa e sempre fecha a conexão, senão o script não termina. */
+/** Abre o Mongo (origem antiga), executa a tarefa e sempre fecha a conexão. Só `db:migrar` usa; sai junto com ele. */
 export async function comBanco<Resultado>(tarefa: (db: Db) => Promise<Resultado>): Promise<Resultado> {
   const { mongodbUri, mongodbDb } = lerAmbiente(process.env)
   if (!mongodbUri || !mongodbDb) {
@@ -22,9 +21,7 @@ export async function comBanco<Resultado>(tarefa: (db: Db) => Promise<Resultado>
 
 /** Abre o pool do PostgreSQL (`DATABASE_URL`), executa a tarefa e sempre o encerra, senão o script não termina. */
 export async function comPool<Resultado>(tarefa: (pool: Pool) => Promise<Resultado>): Promise<Resultado> {
-  const banco = bancoDoAmbiente(lerAmbiente(process.env))
-  if (banco.tipo !== 'postgres') throw new Error(`Este script usa o PostgreSQL (recebido: DATABASE_URL ausente). Esperado: DATABASE_URL definida.`)
-  const pool = criarPool(banco.url)
+  const pool = criarPool(lerAmbiente(process.env).databaseUrl)
   try {
     return await tarefa(pool)
   } finally {
@@ -32,11 +29,9 @@ export async function comPool<Resultado>(tarefa: (pool: Pool) => Promise<Resulta
   }
 }
 
-/** Repositórios do banco configurado (PostgreSQL com `DATABASE_URL`, senão Mongo), fechando a conexão ao terminar. */
+/** Repositórios do PostgreSQL (`DATABASE_URL`), fechando a conexão ao terminar. */
 export function comRepositorios<Resultado>(tarefa: (repositorios: Repositorios) => Promise<Resultado>): Promise<Resultado> {
-  const banco = bancoDoAmbiente(lerAmbiente(process.env))
-  if (banco.tipo === 'postgres') return comPool((pool) => tarefa(criarRepositoriosPostgres(pool)))
-  return comBanco((db) => tarefa(criarRepositoriosMongo(db)))
+  return comPool((pool) => tarefa(criarRepositoriosPostgres(pool)))
 }
 
 /** Mostra a mensagem do erro (sem stack) e sai com código 1. */

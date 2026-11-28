@@ -14,7 +14,7 @@ import type {
 } from '../models/documentos.ts'
 
 /**
- * Interfaces dos repositórios. Services dependem destas interfaces, não do driver do Mongo,
+ * Interfaces dos repositórios. Services dependem destas interfaces, não do driver do banco,
  * para os testes usarem as classes fake de `repositories/fakes.ts`.
  */
 
@@ -99,8 +99,8 @@ export interface RepositorioAgenda {
   listarOcupacoes(tenant: string, de: Date, ate: Date): Promise<Ocupacao[]>
   /**
    * Cria o agendamento só se ele ainda cabe. `montar` recebe as ocupações **atuais** da janela e devolve o
-   * documento (com o barbeiro já escolhido) ou `null` se não cabe mais. No Mongo roda numa transação com
-   * uma escrita na trava do tenant, para dois pedidos simultâneos não levarem o mesmo horário.
+   * documento (com o barbeiro já escolhido) ou `null` se não cabe mais. No PostgreSQL roda numa transação com
+   * a trava de aviso (advisory lock) do tenant, para dois pedidos simultâneos não levarem o mesmo horário.
    */
   criarSeLivre(tenant: string, janela: JanelaDaAgenda, montar: (ocupacoes: Ocupacao[]) => AgendamentoDoc | null): Promise<ResultadoDaCriacao>
   buscarPorCodigo(tenant: string, codigo: string): Promise<AgendamentoDoc | null>

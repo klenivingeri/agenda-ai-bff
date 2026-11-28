@@ -1,4 +1,4 @@
-# Segredos: connection string do Mongo e chaves ficam só na máquina (GUIDELINES.md, seção 6).
+# Segredos: connection string do banco e chaves ficam só na máquina (GUIDELINES.md, seção 6).
 .env
 .env.*
 !.env.example
@@ -6,7 +6,6 @@
 node_modules/
 dist/
 coverage/
-.vercel/
 
 # Caches e arquivos gerados por ferramentas
 *.tsbuildinfo

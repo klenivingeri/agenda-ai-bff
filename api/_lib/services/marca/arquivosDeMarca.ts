@@ -20,7 +20,7 @@ export interface ArquivoDeMarca {
   tipo: string
 }
 
-/** Na Vercel os arquivos entram na função por `includeFiles` (vercel.json) e ficam sob o diretório de trabalho; no dev também. */
+/** Os arquivos de marca ficam em `branding/`, sob o diretório de trabalho do servidor (na VM, `/opt/agenda-ai`) e do dev. */
 const raizDeMarca = (): string => join(process.cwd(), 'branding')
 
 async function lerSeExistir(caminho: string): Promise<Uint8Array | null> {

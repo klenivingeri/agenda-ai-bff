@@ -2,7 +2,7 @@ import { STATUS_QUE_OCUPAM_AGENDA } from '../../../shared/contracts.ts'
 import type { AgendamentoDoc } from '../models/documentos.ts'
 import type { Ocupacao } from './contratos.ts'
 
-/** Blocos de agendamentos ativos que tocam `[de, ate)`. Compartilhado pelo repositório de Mongo e pelo fake, para os dois filtrarem igual. */
+/** Blocos de agendamentos ativos que tocam `[de, ate)`. Compartilhado pelo repositório do PostgreSQL e pelo fake, para os dois filtrarem igual. */
 export function ocupacoesDosAgendamentos(agendamentos: AgendamentoDoc[], de: Date, ate: Date): Ocupacao[] {
   return agendamentos
     .filter((agendamento) => STATUS_QUE_OCUPAM_AGENDA.includes(agendamento.status))

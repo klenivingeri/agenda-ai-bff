@@ -17,7 +17,6 @@
     "api:dev": "node --env-file=.env server/dev.ts",
     "servidor": "node --env-file-if-exists=.env server/producao.ts",
     "db:aplicar": "node --env-file=.env scripts/aplicarEstrutura.ts",
-    "db:migrar": "node --env-file=.env scripts/migrarMongoParaPostgres.ts",
     "tenant:criar": "node --env-file=.env scripts/criarTenant.ts",
     "tenant:dominio": "node --env-file=.env scripts/adicionarDominio.ts",
     "vapid:tenant": "node --env-file=.env scripts/gerarVapidDoTenant.ts",

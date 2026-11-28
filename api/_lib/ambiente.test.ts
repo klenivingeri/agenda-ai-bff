@@ -15,11 +15,6 @@ describe('lerAmbiente', () => {
     expect(() => lerAmbiente({ DATABASE_URL: valido.DATABASE_URL })).toThrow(/SESSION_SECRET ausente/)
   })
 
-  it('as variáveis do Mongo são opcionais: só a migração dos dados as usa', () => {
-    expect(lerAmbiente(valido)).toMatchObject({ mongodbUri: undefined, mongodbDb: undefined })
-    expect(lerAmbiente({ ...valido, MONGODB_URI: 'mongodb://localhost', MONGODB_DB: 'barber' })).toMatchObject({ mongodbUri: 'mongodb://localhost', mongodbDb: 'barber' })
-  })
-
   it('aceita a chave de dados ausente e lê a presente', () => {
     const chave = 'ab'.repeat(32)
     expect(lerAmbiente(valido).dataEncryptionKey).toBeUndefined()

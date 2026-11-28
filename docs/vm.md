@@ -108,13 +108,9 @@ Da sua máquina, na raiz do projeto: `bash scripts/implantar.sh` (envia o códig
 `bash scripts/implantar.sh --esquema` aplica o esquema antes de reiniciar (é idempotente). A VM não tem o `.git`: o código vai por
 `tar` sobre SSH e os segredos ficam só em `/etc/agenda-ai.env`. O endereço e a chave saem de `VM_DESTINO` e `VM_CHAVE`.
 
-## 8. Migrar os dados do Mongo (uma vez, na virada)
+## 8. Histórico: migração dos dados do Mongo
 
-Com `MONGODB_URI`, `MONGODB_DB` **e** `DATABASE_URL` no ambiente: `npm run db:migrar`. Ele copia tudo mantendo os ids, confere a
-contagem de cada coleção e só diz "concluída" se baterem. O Mongo é só lido. O PostgreSQL precisa estar vazio (use `--limpar sim`
-para repetir uma tentativa que falhou no meio).
-
-Antes da virada, pare o app antigo (ou ponha-o em manutenção): o que for gravado no Mongo depois da cópia não chega ao Postgres.
+Os dados saíram do Mongo (Atlas) para o PostgreSQL em 2026-11-28, com o app antigo parado e as contagens conferidas. O migrador (`db:migrar`) foi removido do código; está no commit `057a430`, caso um dia precise repetir a cópia. O Mongo antigo continua intacto no Atlas como cópia de segurança; apague-o quando tiver certeza de que não precisa mais.
 
 ## Backup
 

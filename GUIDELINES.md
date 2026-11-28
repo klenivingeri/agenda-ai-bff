@@ -59,7 +59,7 @@
 - **Testes**: A lógica é testada com Vitest. Testes de componentes (Testing Library) estão fora do primeiro corte.
 
 ## 9. Persistência
-- **PostgreSQL**: os dados do negócio (catálogo, equipe, clientes, agendamentos) vivem no PostgreSQL, acessado só pelo BFF (seção 6). Os ids continuam sendo o texto hexadecimal de 24 caracteres do antigo `ObjectId` (o pacote `mongodb` segue só por esse tipo e pela migração dos dados). O front os consome por `/src/services/` (seção 10).
+- **PostgreSQL**: os dados do negócio (catálogo, equipe, clientes, agendamentos) vivem no PostgreSQL, acessado só pelo BFF (seção 6). Os ids continuam sendo o texto hexadecimal de 24 caracteres do antigo `ObjectId` (o pacote `mongodb` segue só por esse tipo). O front os consome por `/src/services/` (seção 10).
 - **`localStorage` só para o cliente sem cadastro**: guarda o ID do navegador e o rascunho do agendamento, sempre via `StorageService` (ver `AGENTS.md`); componentes e hooks nunca acessam `localStorage` direto.
 
 ## 10. Comunicação Front ↔ BFF

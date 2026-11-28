@@ -1,9 +1,6 @@
 export interface Ambiente {
   /** String de conexão do PostgreSQL: o banco da aplicação. */
   databaseUrl: string
-  /** Origem antiga (Mongo). Só `npm run db:migrar` lê; a aplicação não usa. Sai junto com a migração, depois da cópia final. */
-  mongodbUri?: string
-  mongodbDb?: string
   sessionSecret: string
   /** 32 bytes em hex que cifram o telefone do cliente. Opcional para o resto da API subir sem ela; agendar exige. */
   dataEncryptionKey?: string
@@ -50,8 +47,6 @@ function lerChaveDeDados(variaveis: VariaveisDeAmbiente): string | undefined {
 export function lerAmbiente(variaveis: VariaveisDeAmbiente): Ambiente {
   return {
     databaseUrl: exigir(variaveis, 'DATABASE_URL', 'string de conexão do PostgreSQL (postgres://usuario:senha@host:5432/banco)'),
-    mongodbUri: variaveis.MONGODB_URI?.trim() || undefined,
-    mongodbDb: variaveis.MONGODB_DB?.trim() || undefined,
     sessionSecret: exigirSegredo(variaveis, 'SESSION_SECRET'),
     dataEncryptionKey: lerChaveDeDados(variaveis),
     googleClientId: variaveis.GOOGLE_CLIENT_ID?.trim() || undefined,

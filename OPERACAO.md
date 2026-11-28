@@ -227,7 +227,7 @@ Limite do Let's Encrypt: 50 certificados **novos** por semana para o mesmo domí
 | `Permission denied (publickey)` no SSH | Está usando outra chave. Use `-i ~/.ssh/id_rsa_magalu`. Sem a chave você precisa criar outra no console da Magalu |
 | Mudei o esquema e deu erro de tabela ou coluna | Faltou `bash scripts/implantar.sh --esquema` (ou `npm run db:aplicar` local) |
 | Meu IP mudou (caiu a energia, etc.) | Não precisa fazer nada: o SSH da VM não depende do seu IP (só aceita a sua chave, sem senha) |
-| Mudei algo no painel e o app não refletiu | O app guarda o site público em cache por pouco tempo; recarregue. Se persistir, confira se o painel e o app apontam para o mesmo banco |
+| Mudei algo no painel e o app não refletiu | Confira se o `DATABASE_URL` do `.env` aponta para o mesmo banco que a VM usa (`/agenda`). Se estava em `/agenda_teste`, você mexeu no banco de teste |
 
 ## 11. Regras que valem sempre
 

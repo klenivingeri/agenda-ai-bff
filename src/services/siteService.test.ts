@@ -8,7 +8,7 @@ const site = (versao: string): SitePublicoDto => ({
   nome: 'Casa',
   aparencia: { subtitulo: '', corPrincipal: '#F97316' },
   aviso: { ativo: false, mensagem: '', tipo: 'INFO', inicio: null, fim: null },
-  configuracao: { estiloHorarios: 'REDONDO', grade: 15, clienteEscolheBarbeiro: false, whatsappBarbearia: '', enderecoBarbearia: '', fusoHorario: 'America/Sao_Paulo', funcionamento: [] },
+  configuracao: { estiloHorarios: 'REDONDO', grade: 15, clienteEscolheBarbeiro: false, exigeLoginParaAgendar: false, whatsappBarbearia: '', enderecoBarbearia: '', fusoHorario: 'America/Sao_Paulo', funcionamento: [] },
   integracoes: { googleClientId: '', vapidPublicKey: '' },
   categorias: [],
   barbeiros: [],

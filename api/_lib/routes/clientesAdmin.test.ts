@@ -157,7 +157,9 @@ describe('clientes do painel: editar', () => {
     const cenario = await montar()
     semear(cenario, 'a', 'Ana', '5511933334444')
     const resposta = await pedir(cenario, 'PUT', '/painel/clientes/a', { nome: 'Ana Maria', telefone: '5511933334444' })
-    expect(await resposta.json()).toMatchObject({ nome: 'Ana Maria', telefone: '5511933334444', contatoConfirmado: true })
+    // Cliente sem e-mail não tem o selo, mas a confirmação da barbearia é preservada.
+    expect(await resposta.json()).toMatchObject({ nome: 'Ana Maria', telefone: '5511933334444', contatoConfirmado: false })
+    expect(cenario.repositorios.clientes.itens[0]!.contatoConfirmadoEm).not.toBeNull()
   })
 
   it('telefone novo é gravado cifrado e volta a "contato não confirmado"', async () => {

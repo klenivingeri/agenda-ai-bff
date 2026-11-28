@@ -5,7 +5,7 @@ import type { MembroEquipeDoc, ServicoDoc } from '../../models/documentos.ts'
 import { FakeRepositorios } from '../../repositories/fakes.ts'
 import { decifrar } from '../cifra.ts'
 import { criarTenant } from '../provisionamento.ts'
-import { criarAgendamento, type DependenciasDaReserva } from './criarAgendamento.ts'
+import { criarAgendamento, type DependenciasDoPedidoDoCliente } from './criarAgendamento.ts'
 
 const CHAVE = 'ab'.repeat(32)
 const CLIENTE = '11111111-1111-4111-8111-111111111111'
@@ -41,7 +41,7 @@ async function cenario() {
   if (!configuracao) throw new Error('configuração ausente')
   configuracao.limiteAgendamentosAtivos = 5
   let sorteio = 0
-  const dependencias: DependenciasDaReserva = { repositorios, chaveDeDados: CHAVE, agora: AGORA, sortearCodigo: () => `COD${(sorteio += 1).toString().padStart(3, '0')}`.slice(0, 6) }
+  const dependencias: DependenciasDoPedidoDoCliente = { repositorios, chaveDeDados: CHAVE, agora: AGORA, login: { disponivel: true, contaLogada: false }, sortearCodigo: () => `COD${(sorteio += 1).toString().padStart(3, '0')}`.slice(0, 6) }
   return { repositorios, tenant, joao, pedro, cabelo, barba, configuracao, dependencias }
 }
 
@@ -53,6 +53,12 @@ function pedido(servicos: ServicoDoc[], extra: Partial<PedidoAgendamentoDto> = {
 }
 
 describe('criarAgendamento', () => {
+  it('conta Google já é cliente verificado: no modo automático nasce confirmado, sem esperar o contato', async () => {
+    const { tenant, cabelo, dependencias } = await cenario()
+    const criado = await criarAgendamento(tenant, 'ana@x.com', pedido([cabelo]), dependencias)
+    expect(criado).toMatchObject({ status: 'CONFIRMED', contatoConfirmado: true })
+  })
+
   it('cria o agendamento com preço e duração recalculados no servidor e contato aguardando', async () => {
     const { tenant, cabelo, barba, dependencias } = await cenario()
     const criado = await criarAgendamento(tenant, CLIENTE, pedido([cabelo, barba]), dependencias)

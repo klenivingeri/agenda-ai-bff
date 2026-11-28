@@ -86,11 +86,12 @@ function SecaoDaDisponibilidade(props: PropsDaAba) {
   )
 }
 
-/** O que o cliente pode fazer ao agendar: escolher o barbeiro e quantos agendamentos manter. */
+/** O que o cliente pode fazer ao agendar: escolher o barbeiro, se precisa entrar com o Google e quantos agendamentos manter. */
 function SecaoDoCliente({ campos, mudar }: PropsDaAba) {
   return (
     <Secao titulo="Regras para o cliente">
       <Interruptor rotulo="Cliente escolhe o barbeiro" descricao="Ligado: o cliente pode escolher o barbeiro ao agendar. Desligado: o horário é sempre com o barbeiro disponível." marcado={campos.clienteEscolheBarbeiro} aoMudar={(clienteEscolheBarbeiro) => mudar({ clienteEscolheBarbeiro })} />
+      <Interruptor rotulo="Exigir login para agendar" descricao="Ligado: o cliente só agenda depois de entrar com a conta Google. Desligado: ele pode agendar sem entrar, e o login fica como opção na Home. Só vale se o login com Google estiver configurado para esta barbearia." marcado={campos.exigeLoginParaAgendar} aoMudar={(exigeLoginParaAgendar) => mudar({ exigeLoginParaAgendar })} />
       <CampoDeTexto rotulo="Limite de agendamentos ativos por cliente" dica={`1 a ${LIMITES_CONFIGURACAO.limiteAgendamentosAtivosMax}.`} inputMode="numeric" value={campos.limiteAgendamentosAtivos} onChange={(e) => mudar({ limiteAgendamentosAtivos: e.target.value })} />
     </Secao>
   )

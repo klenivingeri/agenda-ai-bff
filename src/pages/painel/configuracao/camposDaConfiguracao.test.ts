@@ -13,6 +13,7 @@ const configuracao: ConfiguracaoAdminDto = {
   janelaSequencia: 3,
   modoConfirmacao: 'MANUAL',
   clienteEscolheBarbeiro: false,
+  exigeLoginParaAgendar: true,
   diasParaAgendar: 14,
   limiteAgendamentosAtivos: 2,
   whatsappBarbearia: '5511999998888',

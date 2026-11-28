@@ -3,6 +3,7 @@ import { ConviteDeInstalacao } from '@/components/ConviteDeInstalacao.tsx'
 import { Button, classesDoBotao } from '@/components/ui/Button.tsx'
 import { Card } from '@/components/ui/Card.tsx'
 import { useToast } from '@/components/ui/toastContext.ts'
+import { useConta } from '@/conta/contaContext.ts'
 import { sairDaConta } from '@/services/contaService.ts'
 import { loginGoogleDisponivel } from '@/services/googleIdentity.ts'
 import { useSite } from '@/site/siteContext.ts'
@@ -21,8 +22,10 @@ function ConviteParaEntrar() {
 function Saida() {
   const { mostrar } = useToast()
   const navegar = useNavigate()
+  const { recarregar } = useConta()
   const sair = async (): Promise<void> => {
     await sairDaConta()
+    await recarregar()
     mostrar('sucesso', 'Você saiu da conta.')
     navegar('/', { replace: true })
   }

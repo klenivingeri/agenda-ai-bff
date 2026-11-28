@@ -2,12 +2,14 @@ import { ObjectId } from '../models/objectId.ts'
 import { describe, expect, it } from 'vitest'
 import type { AgendamentoDto, ErroApiDto, HorariosLivresDto } from '../../../shared/contracts.ts'
 import { criarAplicacao } from '../aplicacao.ts'
+import { NOME_DO_COOKIE_DE_CLIENTE } from '../http/cookies.ts'
 import type { MembroEquipeDoc, ServicoDoc } from '../models/documentos.ts'
 import { FakeRepositorios } from '../repositories/fakes.ts'
 import { criarTenant } from '../services/provisionamento.ts'
+import { criarTokenDoCliente } from '../services/sessaoCliente.ts'
 import { ROTAS } from './index.ts'
 
-const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32), dataEncryptionKey: 'ab'.repeat(32) }
+const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32), dataEncryptionKey: 'ab'.repeat(32), googleClientId: 'cliente-do-ambiente' }
 const CLIENTE = '11111111-1111-4111-8111-111111111111'
 const semana = Array.from({ length: 7 }, (_, diaSemana) => ({ diaSemana, expediente: { inicio: '09:00', fim: '18:00' }, almoco: null }))
 
@@ -28,7 +30,7 @@ async function montar() {
       headers: { 'x-tenant-id': tenant, 'x-cliente-id': CLIENTE, ...(corpo === undefined ? {} : { 'content-type': 'application/json' }), ...cabecalhos },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
     }))
-  return { chamar, cabelo, tenant }
+  return { chamar, cabelo, tenant, repositorios }
 }
 
 async function primeiroHorarioDeAmanha(chamar: Awaited<ReturnType<typeof montar>>['chamar']): Promise<string> {
@@ -40,6 +42,23 @@ async function primeiroHorarioDeAmanha(chamar: Awaited<ReturnType<typeof montar>
 
 const corpoDoPedido = (servicoId: string, inicio: string, extra: Record<string, unknown> = {}) => ({
   nome: 'Carlos', telefone: '5511999998888', inicio, barbeiroId: null, pessoas: [{ nome: 'Eu', itens: [{ servicoId: servicoId.toString(), respostas: {} }] }], ...extra,
+})
+
+describe('POST /agendamentos com login exigido pelo admin', () => {
+  const cookieDaConta = (tenant: string): string => `${NOME_DO_COOKIE_DE_CLIENTE}=${criarTokenDoCliente({ email: 'ana@x.com', nome: 'Ana', tenant, expiraEm: Math.floor(Date.now() / 1000) + 3600 }, ambiente.sessionSecret)}`
+
+  it('recusa com 401 quem não entrou e agenda quem tem a conta Google', async () => {
+    const { chamar, cabelo, tenant, repositorios } = await montar()
+    const configuracao = repositorios.configuracoes.itens[0]
+    if (configuracao) configuracao.exigeLoginParaAgendar = true
+    const corpo = corpoDoPedido(cabelo._id.toHexString(), await primeiroHorarioDeAmanha(chamar))
+    const semConta = await chamar('POST', '/agendamentos', corpo)
+    expect(semConta.status).toBe(401)
+    expect(((await semConta.json()) as ErroApiDto).erro.codigo).toBe('LOGIN_OBRIGATORIO')
+    expect(repositorios.agenda.itens).toHaveLength(0)
+    const comConta = await chamar('POST', '/agendamentos', corpo, { cookie: cookieDaConta(tenant) })
+    expect(comConta.status).toBe(201)
+  })
 })
 
 describe('POST /agendamentos e GET /agendamentos/:codigo', () => {

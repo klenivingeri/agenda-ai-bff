@@ -59,6 +59,7 @@ export function paraConfiguracaoPublicaDto(configuracao: ConfiguracaoDoc): Confi
     estiloHorarios: configuracao.estiloHorarios,
     grade: configuracao.grade,
     clienteEscolheBarbeiro: configuracao.clienteEscolheBarbeiro,
+    exigeLoginParaAgendar: configuracao.exigeLoginParaAgendar,
     whatsappBarbearia: configuracao.whatsappBarbearia,
     enderecoBarbearia: configuracao.enderecoBarbearia,
     fusoHorario: configuracao.fusoHorario,
@@ -87,6 +88,7 @@ function paraAgendaAdminDto(configuracao: ConfiguracaoDoc) {
     modoAgenda: configuracao.modoAgenda,
     janelaSequencia: configuracao.janelaSequencia,
     clienteEscolheBarbeiro: configuracao.clienteEscolheBarbeiro,
+    exigeLoginParaAgendar: configuracao.exigeLoginParaAgendar,
     diasParaAgendar: configuracao.diasParaAgendar,
   }
 }

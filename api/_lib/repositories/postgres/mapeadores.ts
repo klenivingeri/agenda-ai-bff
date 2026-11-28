@@ -72,7 +72,8 @@ export function barbeariaDeLinha(linha: LinhaBarbearia): BarbeariaDoc {
 }
 
 type AvisoEmJson = EmJson<AvisoDoc, 'inicio' | 'fim', string | null>
-type ConteudoDaConfiguracao = Omit<ConfiguracaoDoc, '_id' | 'tenant' | 'aviso'> & { aviso: AvisoEmJson }
+/** `exigeLoginParaAgendar` é opcional aqui: configurações gravadas antes do campo existir não o têm. */
+type ConteudoDaConfiguracao = Omit<ConfiguracaoDoc, '_id' | 'tenant' | 'aviso' | 'exigeLoginParaAgendar'> & { aviso: AvisoEmJson; exigeLoginParaAgendar?: boolean }
 
 export interface LinhaConfiguracao {
   id: string
@@ -83,7 +84,8 @@ export interface LinhaConfiguracao {
 export function configuracaoDeLinha(linha: LinhaConfiguracao): ConfiguracaoDoc {
   const { aviso } = linha.conteudo
   const avisoRevivido = { ...aviso, inicio: paraDataOuNulo(aviso.inicio), fim: paraDataOuNulo(aviso.fim) }
-  return { ...linha.conteudo, _id: paraObjectId(linha.id), tenant: linha.tenant, aviso: avisoRevivido }
+  // Configurações gravadas antes do campo existir não o têm: o padrão é não exigir login.
+  return { ...linha.conteudo, exigeLoginParaAgendar: linha.conteudo.exigeLoginParaAgendar ?? false, _id: paraObjectId(linha.id), tenant: linha.tenant, aviso: avisoRevivido }
 }
 
 /** Tudo da configuração, menos o que já tem coluna própria (`_id` e `tenant`). */

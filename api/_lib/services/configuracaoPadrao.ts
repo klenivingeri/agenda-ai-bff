@@ -25,6 +25,7 @@ export function criarConfiguracaoPadrao(tenant: string, nomeDaBarbearia: string)
     ...AGENDA_PADRAO,
     modoConfirmacao: 'AUTO',
     clienteEscolheBarbeiro: true,
+    exigeLoginParaAgendar: false,
     diasParaAgendar: DIAS_PARA_AGENDAR_PADRAO,
     limiteAgendamentosAtivos: 1,
     whatsappBarbearia: '',

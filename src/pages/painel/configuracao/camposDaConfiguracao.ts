@@ -28,6 +28,7 @@ export interface CamposDaConfiguracao {
   modoAgenda: ModoAgenda
   janelaSequencia: string
   clienteEscolheBarbeiro: boolean
+  exigeLoginParaAgendar: boolean
   diasParaAgendar: string
   modoConfirmacao: ModoConfirmacao
   limiteAgendamentosAtivos: string
@@ -88,6 +89,7 @@ function camposDeAgenda(configuracao: ConfiguracaoAdminDto) {
     modoAgenda: configuracao.modoAgenda,
     janelaSequencia: String(configuracao.janelaSequencia),
     clienteEscolheBarbeiro: configuracao.clienteEscolheBarbeiro,
+    exigeLoginParaAgendar: configuracao.exigeLoginParaAgendar,
     diasParaAgendar: String(configuracao.diasParaAgendar),
   }
 }
@@ -149,6 +151,7 @@ export function paraConfiguracaoPedido(campos: CamposDaConfiguracao): Configurac
     modoAgenda: campos.modoAgenda,
     janelaSequencia: lerInteiroDigitado(campos.janelaSequencia, 'Janela do modo Sequência', 1, LIMITES_CONFIGURACAO.janelaSequenciaMaxHoras),
     clienteEscolheBarbeiro: campos.clienteEscolheBarbeiro,
+    exigeLoginParaAgendar: campos.exigeLoginParaAgendar,
     diasParaAgendar: lerInteiroDigitado(campos.diasParaAgendar, 'Dias para agendar', 1, LIMITES_CONFIGURACAO.diasParaAgendarMax),
     modoConfirmacao: campos.modoConfirmacao,
     limiteAgendamentosAtivos: lerInteiroDigitado(campos.limiteAgendamentosAtivos, 'Limite de agendamentos ativos', 1, LIMITES_CONFIGURACAO.limiteAgendamentosAtivosMax),

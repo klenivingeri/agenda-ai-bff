@@ -62,7 +62,7 @@ function ContatoDoCliente({ agendamento }: { agendamento: AgendamentoPainelDto }
         <p className="truncate text-sm font-semibold text-text-default">{agendamento.cliente.nome}</p>
         <p className="text-xs text-neutro-500">{agendamento.cliente.telefone}</p>
         <Badge variante={agendamento.contatoConfirmado ? 'sucesso' : 'neutro'} className="mt-1">
-          {agendamento.contatoConfirmado ? 'Contato verificado' : 'Contato não confirmado'}
+          {agendamento.contatoConfirmado ? 'Contato confirmado' : 'Contato não confirmado'}
         </Badge>
       </div>
       {link && (

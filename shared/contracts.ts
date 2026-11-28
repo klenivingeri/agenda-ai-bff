@@ -107,6 +107,8 @@ export interface ConfiguracaoPublicaDto {
   estiloHorarios: EstiloHorarios
   grade: GradeMinutos
   clienteEscolheBarbeiro: boolean
+  /** O admin decide: `true` = só agenda quem entrou com o Google. Só vale com o login disponível (`integracoes.googleClientId`). */
+  exigeLoginParaAgendar: boolean
   whatsappBarbearia: string
   /** Endereço em texto livre; vazio enquanto não configurado (o mapa não aparece). */
   enderecoBarbearia: string
@@ -160,7 +162,7 @@ export interface PerfilClienteDto {
   conta: { email: string; nome: string } | null
   nome: string | null
   telefone: string | null
-  /** O selo de verificado: a barbearia já confirmou o contato (docs/explore.md, 2.6). */
+  /** O selo de verificado: só quem tem conta Google, ou seja, e-mail no banco (docs/explore.md, 2.6). */
   contatoConfirmado: boolean
 }
 
@@ -313,6 +315,8 @@ export interface ConfiguracaoAdminDto {
   janelaSequencia: number
   modoConfirmacao: ModoConfirmacao
   clienteEscolheBarbeiro: boolean
+  /** `true` = o cliente precisa entrar com o Google para agendar (ignorado enquanto a barbearia não tem login Google configurado). */
+  exigeLoginParaAgendar: boolean
   /** Quantos dias o cliente pode marcar, contando hoje: 7 é hoje e os 6 dias seguintes. De 1 a `diasParaAgendarMax`. */
   diasParaAgendar: number
   limiteAgendamentosAtivos: number
@@ -474,7 +478,7 @@ export interface AgendamentoDto {
   fim: string
   duracaoMin: number
   preco: number
-  /** O número do cliente já foi confirmado pela barbearia (selo de verificado). */
+  /** O contato não precisa mais de confirmação: o cliente tem conta Google ou a barbearia já confirmou o número. */
   contatoConfirmado: boolean
   blocos: BlocoDoAgendamentoDto[]
   criadoEm: string

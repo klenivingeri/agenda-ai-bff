@@ -7,9 +7,10 @@ import { dataLocalDe, instanteDeHoraLocal, somarDias } from '../disponibilidade/
 import { calcularDia, regrasDaConfiguracao, selecionarBarbeiros } from '../horariosLivres.ts'
 import { cifrar } from '../cifra.ts'
 import { nomesDaEquipe, paraAgendamentoDto } from '../mapeadores.ts'
+import { contatoDispensaConfirmacao } from '../cliente/verificacao.ts'
 import { calcularReserva, type ReservaCalculada } from './calculoReserva.ts'
 import { liberarHorariosSemContato } from './prazoDeLiberacao.ts'
-import { escolherBarbeiro, statusInicial } from './regrasDaReserva.ts'
+import { escolherBarbeiro, exigirLoginParaAgendar, statusInicial, type LoginDoCliente } from './regrasDaReserva.ts'
 
 const MAXIMO_DE_TENTATIVAS_DO_CODIGO = 5
 const MS_POR_MINUTO = 60_000
@@ -19,6 +20,11 @@ export interface DependenciasDaReserva {
   chaveDeDados: string | undefined
   agora: Date
   sortearCodigo: () => string
+}
+
+/** O que o agendamento do cliente precisa além da reserva em si: a situação do login, porque o admin pode exigi-lo. */
+export interface DependenciasDoPedidoDoCliente extends DependenciasDaReserva {
+  login: LoginDoCliente
 }
 
 interface ContextoDaReserva {
@@ -147,14 +153,15 @@ async function gravarComCodigoNovo(inicioMs: number, contexto: ContextoDaReserva
  * Cria o agendamento (docs/explore.md, 2.2 a 2.6). Duração, preço e barbeiro são decididos aqui, nunca no
  * navegador: o pedido só diz *o quê* e *quando*. Exemplo: `criarAgendamento(tenant, idDoNavegador, pedido, dependencias)`.
  */
-export async function criarAgendamento(tenant: string, clienteId: string, pedido: PedidoAgendamentoDto, dependencias: DependenciasDaReserva): Promise<AgendamentoDto> {
+export async function criarAgendamento(tenant: string, clienteId: string, pedido: PedidoAgendamentoDto, dependencias: DependenciasDoPedidoDoCliente): Promise<AgendamentoDto> {
   const contexto = await carregarContexto(tenant, pedido, dependencias.repositorios)
+  exigirLoginParaAgendar(contexto.configuracao.exigeLoginParaAgendar, dependencias.login)
   await liberarHorariosSemContato(tenant, contexto.configuracao, dependencias.agora, dependencias.repositorios)
   const inicioMs = new Date(pedido.inicio).getTime()
   exigirHorarioOferecivel(inicioMs, dependencias.agora, contexto.configuracao.fusoHorario, contexto.configuracao.diasParaAgendar)
   await exigirDentroDoLimite(tenant, clienteId, contexto.configuracao, dependencias)
   const cliente = await gravarCliente(tenant, clienteId, pedido, dependencias)
-  const base = { tenant, clienteId, confirmadoAntes: cliente.contatoConfirmadoEm !== null, agora: dependencias.agora }
+  const base = { tenant, clienteId, confirmadoAntes: contatoDispensaConfirmacao(cliente), agora: dependencias.agora }
   const agendamento = await gravarComCodigoNovo(inicioMs, contexto, base, dependencias)
   return paraAgendamentoDto(agendamento, base.confirmadoAntes, nomesDaEquipe(contexto.candidatos))
 }

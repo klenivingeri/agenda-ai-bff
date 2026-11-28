@@ -107,10 +107,10 @@ describe('login Google do cliente', () => {
     expect(resposta.status).toBe(503)
   })
 
-  it('o perfil sem conta mostra o cadastro e o selo do navegador; sair apaga o cookie', async () => {
+  it('o perfil sem conta mostra o cadastro, mas sem selo: só e-mail verifica; sair apaga o cookie', async () => {
     const { chamar } = await montar()
     const perfil = (await (await chamar('GET', '/cliente/perfil', { 'x-cliente-id': NAVEGADOR })).json()) as PerfilClienteDto
-    expect(perfil).toEqual({ conta: null, nome: 'Ana', telefone: '5511999998888', contatoConfirmado: true })
+    expect(perfil).toEqual({ conta: null, nome: 'Ana', telefone: '5511999998888', contatoConfirmado: false })
     const saida = await chamar('POST', '/cliente/sair', {})
     expect(saida.headers.get('set-cookie')).toContain('Max-Age=0')
   })

@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react'
 import { Outlet } from 'react-router-dom'
+import { ContaProvider } from '@/conta/ContaProvider.tsx'
 import { PedidoProvider } from '@/pages/cliente/PedidoProvider.tsx'
 import { aplicarCorPrincipal } from '@/lib/brand.ts'
 import { guardarCor } from '@/lib/marcaGuardada.ts'
@@ -23,20 +24,22 @@ function AplicarMarcaDoSite() {
 /**
  * Casca do site do cliente: cabeçalho fixo e conteúdo centralizado. A largura máxima cresce no
  * computador para caber duas colunas (escolha à esquerda, resumo à direita). O `SiteProvider` busca
- * o site público uma vez para todas as páginas, e o `PedidoProvider` guarda o agendamento em andamento na memória.
+ * o site público uma vez para todas as páginas, o `ContaProvider` busca o perfil do cliente (há conta ou não), e o `PedidoProvider` guarda o agendamento em andamento na memória.
  */
 export function ClienteLayout() {
   return (
     <SiteProvider>
-      <PedidoProvider>
-        <AplicarMarcaDoSite />
-        <div className="flex min-h-dvh flex-col">
-          <CabecalhoCliente />
-          <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-4 lg:max-w-5xl">
-            <Outlet />
-          </main>
-        </div>
-      </PedidoProvider>
+      <ContaProvider>
+        <PedidoProvider>
+          <AplicarMarcaDoSite />
+          <div className="flex min-h-dvh flex-col">
+            <CabecalhoCliente />
+            <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-4 lg:max-w-5xl">
+              <Outlet />
+            </main>
+          </div>
+        </PedidoProvider>
+      </ContaProvider>
     </SiteProvider>
   )
 }

@@ -3,6 +3,7 @@ import type { ClienteDoc } from '../../models/documentos.ts'
 import type { Repositorios } from '../../repositories/contratos.ts'
 import { decifrar } from '../cifra.ts'
 import type { ContaGoogle } from '../googleVerificador.ts'
+import { ehContaGoogle } from './verificacao.ts'
 
 /** Se a conta já tinha cadastro, ele manda; só a confirmação de contato pode vir do navegador (vale o que já foi confirmado). */
 function unirCadastros(navegador: ClienteDoc | null, conta: ClienteDoc | null, email: string): ClienteDoc | null {
@@ -39,6 +40,7 @@ export async function montarPerfil(
     conta: conta ? { email: conta.email, nome: conta.nome } : null,
     nome: cliente?.nome ?? conta?.nome ?? null,
     telefone: cliente ? decifrar(cliente.telefoneCifrado, chaveDeDados) : null,
-    contatoConfirmado: cliente?.contatoConfirmadoEm != null,
+    // Selo só de quem tem e-mail no banco; vale mesmo antes do primeiro cadastro (nome e telefone), que a conta recém-criada ainda não tem.
+    contatoConfirmado: ehContaGoogle(clienteId),
   }
 }

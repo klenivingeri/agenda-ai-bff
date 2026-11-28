@@ -70,6 +70,7 @@ function lerAgenda(dados: Record<string, unknown>) {
     modoAgenda: lerEnumerado(dados.modoAgenda, 'modoAgenda', MODOS_AGENDA),
     janelaSequencia: lerNumero(dados.janelaSequencia, 'janelaSequencia', inteiro(1, LIMITES_CONFIGURACAO.janelaSequenciaMaxHoras)),
     clienteEscolheBarbeiro: lerBooleano(dados.clienteEscolheBarbeiro, 'clienteEscolheBarbeiro'),
+    exigeLoginParaAgendar: lerBooleano(dados.exigeLoginParaAgendar, 'exigeLoginParaAgendar'),
     diasParaAgendar: lerNumero(dados.diasParaAgendar, 'diasParaAgendar', inteiro(1, LIMITES_CONFIGURACAO.diasParaAgendarMax)),
   }
 }

@@ -5,6 +5,7 @@ import type { Repositorios } from '../../repositories/contratos.ts'
 import { decifrar } from '../cifra.ts'
 import { dataLocalDe, instanteDeHoraLocal, somarDias } from '../disponibilidade/tempoLocal.ts'
 import { nomesDaEquipe, paraAgendamentoPainelDto } from '../mapeadores.ts'
+import { contatoDispensaConfirmacao } from '../cliente/verificacao.ts'
 import { acoesDisponiveis, transicao } from './maquinaDeStatus.ts'
 import { contarPendencias, recebeAvisos } from './pendencias.ts'
 import { liberarHorariosSemContato } from './prazoDeLiberacao.ts'
@@ -20,7 +21,7 @@ export interface DependenciasDaAgenda {
 type NomesDaEquipe = ReadonlyMap<string, string>
 
 function dtoDoPainel(agendamento: AgendamentoDoc, cliente: ClienteDoc | undefined, membro: MembroEquipeDoc, nomes: NomesDaEquipe, chave: string | undefined): AgendamentoPainelDto {
-  const contatoConfirmado = cliente?.contatoConfirmadoEm != null
+  const contatoConfirmado = contatoDispensaConfirmacao(cliente)
   const telefone = cliente ? decifrar(cliente.telefoneCifrado, chave) : ''
   const acoes = acoesDisponiveis(membro, agendamento, contatoConfirmado)
   return paraAgendamentoPainelDto(agendamento, { nome: cliente?.nome ?? 'Cliente', telefone, contatoConfirmado }, nomes, acoes)
@@ -103,7 +104,7 @@ export async function executarAcaoDoPainel(membro: MembroEquipeDoc, codigo: stri
   const agendamento = await repositorios.agenda.buscarPorCodigo(membro.tenant, codigo.toUpperCase())
   if (!agendamento) throw new ErroHttp(404, 'AGENDAMENTO_NAO_ENCONTRADO', `Agendamento ${JSON.stringify(codigo)} não encontrado.`)
   const cliente = await repositorios.clientes.buscarPorClienteId(membro.tenant, agendamento.clienteId)
-  const contatoConfirmado = cliente?.contatoConfirmadoEm != null
+  const contatoConfirmado = contatoDispensaConfirmacao(cliente)
   const destino = transicao(acao, agendamento.status, contatoConfirmado)
   if (!destino || !acoesDisponiveis(membro, agendamento, contatoConfirmado).includes(acao)) throw acaoNaoPermitida(acao, agendamento)
   if (acao === 'CONCLUIR') await garantirMesAbertoParaConcluir(agendamento, agora, repositorios)

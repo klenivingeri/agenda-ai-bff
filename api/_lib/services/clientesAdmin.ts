@@ -13,6 +13,7 @@ import { ErroHttp } from '../http/ErroHttp.ts'
 import type { AgendamentoDoc, ClienteDoc } from '../models/documentos.ts'
 import type { Repositorios } from '../repositories/contratos.ts'
 import { cifrar, decifrar } from './cifra.ts'
+import { clienteVerificado } from './cliente/verificacao.ts'
 import { buscarConfiguracaoDoTenant } from './configuracaoAdmin.ts'
 import { dataLocalDe } from './disponibilidade/tempoLocal.ts'
 
@@ -26,7 +27,7 @@ function paraClienteDto(cliente: ClienteDoc, chave: string | undefined): Cliente
     clienteId: cliente.clienteId,
     nome: cliente.nome,
     telefone: decifrar(cliente.telefoneCifrado, chave),
-    contatoConfirmado: cliente.contatoConfirmadoEm != null,
+    contatoConfirmado: clienteVerificado(cliente),
     criadoEm: cliente.criadoEm.toISOString(),
   }
 }

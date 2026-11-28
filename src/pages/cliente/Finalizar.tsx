@@ -3,6 +3,8 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Card } from '@/components/ui/Card.tsx'
 import { classesDoBotao } from '@/components/ui/Button.tsx'
 import { PageHeader } from '@/components/ui/PageHeader.tsx'
+import { useConta } from '@/conta/contaContext.ts'
+import { useVinculoNecessario } from '@/conta/useVinculoNecessario.ts'
 import { gravarContato } from '@/lib/clienteDoNavegador.ts'
 import { descreverInstante } from '@/lib/dias.ts'
 import { motivoDeBloqueio } from '@/lib/pedido/calculo.ts'
@@ -13,6 +15,7 @@ import { criarAgendamento } from '@/services/agendamentoService.ts'
 import { storage } from '@/services/storageService.ts'
 import { useSite } from '@/site/siteContext.ts'
 import { FormularioDeContato } from './finalizar/FormularioDeContato.tsx'
+import { VinculoComGoogle } from './finalizar/VinculoComGoogle.tsx'
 import { ResumoDoPedido } from './pedido/ResumoDoPedido.tsx'
 import { usePedido, type PedidoEmAndamento } from './usePedido.ts'
 
@@ -65,6 +68,20 @@ export function Finalizar() {
   )
 }
 
+/** Nome e WhatsApp, preenchidos pela conta quando há login, e o vínculo com o Google acima do "Confirmar" quando o admin o exige. */
+function ContatoDoCliente({ aoConfirmar }: { aoConfirmar: (nome: string, telefone: string) => Promise<void> }) {
+  const clientIdDoVinculo = useVinculoNecessario()
+  const { estado } = useConta()
+  const perfil = estado.situacao === 'pronto' ? estado.dados : null
+  const vinculo = clientIdDoVinculo ? <VinculoComGoogle clientId={clientIdDoVinculo} /> : undefined
+
+  return (
+    <Card>
+      <FormularioDeContato aoConfirmar={aoConfirmar} perfil={perfil} vinculo={vinculo} />
+    </Card>
+  )
+}
+
 function ConteudoDeFinalizar({ pedido, horario, aoConcluir }: { pedido: PedidoEmAndamento; horario: HorarioEscolhido; aoConcluir: () => void }) {
   const { site } = useSite()
   const confirmar = useConfirmarAgendamento(pedido, aoConcluir)
@@ -78,9 +95,7 @@ function ConteudoDeFinalizar({ pedido, horario, aoConcluir }: { pedido: PedidoEm
       </aside>
       <div className="min-w-0 flex-1 space-y-4">
         <ResumoDoHorario inicio={horario.inicio} barbeiroNome={barbeiro?.nome ?? null} />
-        <Card>
-          <FormularioDeContato aoConfirmar={confirmar} />
-        </Card>
+        <ContatoDoCliente aoConfirmar={confirmar} />
       </div>
     </div>
   )

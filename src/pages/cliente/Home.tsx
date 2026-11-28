@@ -5,6 +5,7 @@ import { descreverFuncionamentoDeHoje } from '@/lib/dias.ts'
 import { useSite } from '@/site/siteContext.ts'
 import { Apresentacao } from './home/Apresentacao.tsx'
 import { AvisoDoSite } from './home/AvisoDoSite.tsx'
+import { EntradaDaConta } from './home/EntradaDaConta.tsx'
 import { EtapasDeServicos } from './home/EtapasDeServicos.tsx'
 import { ModalDePerguntas } from './home/ModalDePerguntas.tsx'
 import { SeletorDePessoas } from './home/SeletorDePessoas.tsx'
@@ -76,7 +77,7 @@ export function Home() {
   return (
     <>
       {confirmado && <AvisoDoSite key={site.aviso.mensagem} aviso={site.aviso} />}
-      <Apresentacao nome={site.nome} subtitulo={site.aparencia.subtitulo} funcionamentoDeHoje={funcionamentoDeHoje} aoAgendar={rolarAteOsServicos} />
+      <Apresentacao nome={site.nome} subtitulo={site.aparencia.subtitulo} funcionamentoDeHoje={funcionamentoDeHoje} aoAgendar={rolarAteOsServicos} conta={<EntradaDaConta />} />
       {site.categorias.length === 0 ? (
         <EmptyState icone={Store} titulo="Serviços indisponíveis no momento" descricao="Volte mais tarde." />
       ) : (

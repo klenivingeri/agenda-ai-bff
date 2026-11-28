@@ -67,6 +67,7 @@ export interface ConfiguracaoDoc {
   janelaSequencia: number
   modoConfirmacao: ModoConfirmacao
   clienteEscolheBarbeiro: boolean
+  exigeLoginParaAgendar: boolean
   diasParaAgendar: number
   limiteAgendamentosAtivos: number
   whatsappBarbearia: string

@@ -1,5 +1,21 @@
 import type { ModoConfirmacao, StatusAgendamento } from '../../../../shared/contracts.ts'
+import { ErroHttp } from '../../http/ErroHttp.ts'
 import type { Ocupacao } from '../../repositories/contratos.ts'
+
+/** Situação do login de quem agenda: se a barbearia tem login Google configurado e se a requisição traz uma conta válida. */
+export interface LoginDoCliente {
+  disponivel: boolean
+  contaLogada: boolean
+}
+
+/**
+ * O admin pode exigir login para agendar (`exigeLoginParaAgendar`). A exigência só vale com o login disponível: sem
+ * `googleClientId` ninguém conseguiria entrar, e a barbearia ficaria sem agendar por um erro de configuração.
+ */
+export function exigirLoginParaAgendar(exigeLogin: boolean, login: LoginDoCliente): void {
+  if (!exigeLogin || !login.disponivel || login.contaLogada) return
+  throw new ErroHttp(401, 'LOGIN_OBRIGATORIO', 'Esta barbearia só aceita agendamento de quem entrou com a conta Google (recebido: agendamento sem login). Entre com o Google e tente de novo.')
+}
 
 /**
  * Status de um agendamento recém-criado (docs/explore.md, seção 3):

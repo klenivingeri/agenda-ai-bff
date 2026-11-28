@@ -1,4 +1,4 @@
-import type { ObjectId } from 'mongodb'
+import type { ObjectId } from '../models/objectId.ts'
 import { STATUS_QUE_OCUPAM_AGENDA, type StatusAgendamento } from '../../../shared/contracts.ts'
 import type { AgendamentoDoc, BarbeariaDoc, CategoriaDoc, ClienteDoc, ConfiguracaoDoc, EstatisticaMensalDoc, InscricaoPushDoc, MembroEquipeDoc, ServicoDoc } from '../models/documentos.ts'
 import type {

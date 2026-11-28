@@ -1,4 +1,4 @@
-import type { ObjectId } from 'mongodb'
+import type { ObjectId } from '../models/objectId.ts'
 import type { ValoresDaAssinatura } from '../../../shared/assinatura.ts'
 import type { StatusAgendamento } from '../../../shared/contracts.ts'
 import type {

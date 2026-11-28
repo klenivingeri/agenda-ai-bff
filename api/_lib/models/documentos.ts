@@ -1,4 +1,4 @@
-import type { ObjectId } from 'mongodb'
+import type { ObjectId } from './objectId.ts'
 import type {
   AparenciaDto,
   EstiloHorarios,
@@ -15,7 +15,7 @@ import type {
 } from '../../../shared/contracts.ts'
 import type { PeriodoDaAssinatura, ValoresDaAssinatura } from '../../../shared/assinatura.ts'
 
-/** Documentos como ficam no Mongo. Toda coleção tem `tenant`, e toda consulta o filtra (GUIDELINES.md, 6). */
+/** Registros como os services os enxergam. Toda tabela tem `tenant`, e toda consulta o filtra (GUIDELINES.md, 6). */
 
 export interface BarbeariaDoc {
   _id: ObjectId

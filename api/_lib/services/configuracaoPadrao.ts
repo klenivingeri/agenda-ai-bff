@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../models/objectId.ts'
 import { DIAS_PARA_AGENDAR_PADRAO } from '../../../shared/contracts.ts'
 import { FUNCIONAMENTO_PADRAO } from '../../../shared/funcionamento.ts'
 import { COR_PADRAO } from '../../../shared/marcas.ts'

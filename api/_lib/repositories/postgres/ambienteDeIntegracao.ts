@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../../models/objectId.ts'
 import type { Pool } from 'pg'
 import { aplicarEstruturaPostgres } from '../../db/estruturaPostgres.ts'
 import { criarPool } from '../../db/pool.ts'

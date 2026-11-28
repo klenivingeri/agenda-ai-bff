@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../models/objectId.ts'
 import type { Repositorios } from '../repositories/contratos.ts'
 import { cifrar } from './cifra.ts'
 import { criarConfiguracaoPadrao } from './configuracaoPadrao.ts'

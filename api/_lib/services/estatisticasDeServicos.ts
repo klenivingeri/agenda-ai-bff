@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../models/objectId.ts'
 import { MESES_COM_DETALHE_POR_DIA, type AtendimentosDoDiaDto, type AtendimentosDoMesDto, type EstatisticasDeServicosDto, type NomeDoServicoDto } from '../../../shared/contracts.ts'
 import { ErroHttp } from '../http/ErroHttp.ts'
 import type { AgendamentoDoc, EstatisticaMensalDoc, ServicoDoMesDoc } from '../models/documentos.ts'

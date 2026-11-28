@@ -2,8 +2,8 @@
 -- Toda tabela de dados tem `tenant`, e toda consulta o filtra (GUIDELINES.md, 6). Os `UNIQUE` protegem regras de negócio;
 -- os demais índices aceleram as consultas filtradas por tenant.
 --
--- Os ids são o texto hexadecimal de 24 caracteres do ObjectId. Os services ainda usam ObjectId, e guardar o mesmo texto
--- permite migrar do Mongo sem trocar nenhuma referência (categoriaId, barbeiroId, clienteId...).
+-- Os ids são o texto hexadecimal de 24 caracteres da classe ObjectId do projeto (`models/objectId.ts`); os services usam a
+-- mesma classe, então as referências (categoriaId, barbeiroId, clienteId...) são o mesmo texto nas duas pontas.
 -- Estruturas aninhadas que nunca são consultadas por dentro (horários, folgas, perguntas, respostas) ficam em JSONB.
 
 -- Vários statements numa só chamada rodam numa única transação, então esta trava vale até o fim do script. Sem ela, duas

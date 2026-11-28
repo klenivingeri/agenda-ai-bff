@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../models/objectId.ts'
 import { describe, expect, it } from 'vitest'
 import { COR_PADRAO_DO_PAINEL } from '../../../shared/marcas.ts'
 import type { MembroEquipeDoc } from '../models/documentos.ts'

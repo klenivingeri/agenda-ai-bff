@@ -1,6 +1,6 @@
 /**
  * Contratos compartilhados entre o front (src/) e o BFF (api/). Só tipos e constantes: nada de I/O.
- * O BFF devolve estes DTOs, nunca o documento cru do Mongo (`_id` vira `id`, datas viram ISO).
+ * O BFF devolve estes DTOs, nunca o registro cru do banco (`_id` vira `id`, datas viram ISO).
  */
 
 export const PAPEIS = ['ADMIN', 'MANAGER', 'BARBER'] as const

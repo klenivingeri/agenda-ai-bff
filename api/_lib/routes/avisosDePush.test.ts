@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../models/objectId.ts'
 import { describe, expect, it } from 'vitest'
 import type { AgendamentoDto, HorariosLivresDto, NotificacaoEquipe } from '../../../shared/contracts.ts'
 import type { Ambiente } from '../ambiente.ts'

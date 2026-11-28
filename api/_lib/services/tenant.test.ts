@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../models/objectId.ts'
 import { describe, expect, it } from 'vitest'
 import { ErroHttp } from '../http/ErroHttp.ts'
 import { FakeRepositorioBarbearias } from '../repositories/fakes.ts'

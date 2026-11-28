@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../../models/objectId.ts'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { adicionarDominioAoTenant, criarTenant } from '../../services/provisionamento.ts'
 import type { CategoriaDoc, ClienteDoc, EstatisticaMensalDoc, InscricaoPushDoc, ServicoDoc } from '../../models/documentos.ts'

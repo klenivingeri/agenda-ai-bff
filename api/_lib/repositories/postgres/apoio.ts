@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../../models/objectId.ts'
 import type { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg'
 
 /**
@@ -24,8 +24,8 @@ export async function emTransacao<Resultado>(pool: Pool, trabalho: (conexao: Poo
 export const linhasAfetadas = (resultado: QueryResult<QueryResultRow>): number => resultado.rowCount ?? 0
 
 /**
- * Texto hexadecimal minúsculo do id, ou `null` se não é um id válido. O Mongo comparava o ObjectId, então maiúsculas e
- * minúsculas davam no mesmo; a coluna é texto, então normalizamos antes de consultar.
+ * Texto hexadecimal minúsculo do id, ou `null` se não é um id válido. Maiúsculas e minúsculas devem dar no
+ * mesmo registro; a coluna é texto, então normalizamos antes de consultar.
  */
 export function idNormalizado(id: string): string | null {
   return ObjectId.isValid(id) ? new ObjectId(id).toHexString() : null

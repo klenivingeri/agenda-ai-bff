@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../models/objectId.ts'
 import { ErroHttp } from '../http/ErroHttp.ts'
 import { exigirTexto, lerCorpoJson } from '../http/corpo.ts'
 import { respostaJson } from '../http/respostas.ts'

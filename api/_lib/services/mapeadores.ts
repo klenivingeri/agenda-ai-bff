@@ -17,7 +17,7 @@ import type {
 import { COR_PADRAO_DO_PAINEL, ehMarcaValida } from '../../../shared/marcas.ts'
 import type { AgendamentoDoc, AvisoDoc, BlocoAgendamentoDoc, CategoriaDoc, ConfiguracaoDoc, MembroEquipeDoc, ServicoDoc } from '../models/documentos.ts'
 
-/** Documento do Mongo -> DTO da tela: `_id` vira `id`, datas viram ISO, campos internos não saem. */
+/** Registro do banco -> DTO da tela: `_id` vira `id`, datas viram ISO, campos internos não saem. */
 
 export function paraAvisoDto(aviso: AvisoDoc): AvisoDto {
   return { ...aviso, inicio: aviso.inicio?.toISOString() ?? null, fim: aviso.fim?.toISOString() ?? null }

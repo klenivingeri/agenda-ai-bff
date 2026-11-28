@@ -68,7 +68,7 @@ function valoresDaBarbearia(barbearia: BarbeariaDoc): unknown[] {
   return [_id.toHexString(), tenant, nome, ativa, criadoEm, googleClientId ?? null, vapidPublicKey ?? null, vapidPrivadaCifrada ?? null, jsonOuNulo(assinatura), jsonOuNulo(solicitacaoDePlano)]
 }
 
-/** Repetir o host na mesma barbearia não faz nada (como o `$addToSet` do Mongo); em outra barbearia é erro. */
+/** Repetir o host na mesma barbearia não faz nada (idempotente); em outra barbearia é erro. */
 async function inserirDominioNovo(executor: ExecutorDeSql, tenant: string, dominio: string): Promise<void> {
   try {
     await executor.query('INSERT INTO barbearia_dominios (dominio, tenant) VALUES ($1, $2)', [dominio, tenant])

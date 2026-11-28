@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { ObjectId } from 'mongodb'
+import { ObjectId } from '../models/objectId.ts'
 import type { CategoriaPedidoDto, PerguntaPedidoDto, ServicoPedidoDto } from '../../../shared/contracts.ts'
 import { ErroHttp } from '../http/ErroHttp.ts'
 import type { CategoriaDoc, PerguntaServicoDoc, ServicoDoc } from '../models/documentos.ts'

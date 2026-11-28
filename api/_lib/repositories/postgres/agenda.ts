@@ -1,4 +1,4 @@
-import type { ObjectId } from 'mongodb'
+import type { ObjectId } from '../../models/objectId.ts'
 import type { Pool } from 'pg'
 import { STATUS_QUE_OCUPAM_AGENDA, type StatusAgendamento } from '../../../../shared/contracts.ts'
 import { foiChaveDuplicada, type ExecutorDeSql } from '../../db/pool.ts'

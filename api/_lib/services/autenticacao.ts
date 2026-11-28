@@ -4,36 +4,21 @@ import { ErroHttp } from '../http/ErroHttp.ts'
 import { lerCookie, NOME_DO_COOKIE_DE_SESSAO } from '../http/cookies.ts'
 import type { MembroEquipeDoc } from '../models/documentos.ts'
 import type { RepositorioEquipe } from '../repositories/contratos.ts'
-import { normalizarEmail } from './provisionamento.ts'
-import { conferirSenha, gerarHashDeSenha } from './senha.ts'
+import type { ContaGoogle } from './googleVerificador.ts'
 import { DURACAO_DA_SESSAO_SEGUNDOS, criarTokenDeSessao, lerTokenDeSessao } from './sessao.ts'
 
-const MENSAGEM_CREDENCIAIS = 'E-mail ou senha incorretos.'
+const MENSAGEM_ACESSO_NEGADO = 'Este e-mail não faz parte da equipe desta barbearia, ou o acesso dele está bloqueado. Peça a um admin para cadastrar ou liberar o seu e-mail.'
 
-// Hash de uma senha qualquer, para gastar o mesmo tempo quando o e-mail não existe e não revelar
-// pelo tempo de resposta quais e-mails estão cadastrados.
-let hashParaEqualizarTempo: Promise<string> | null = null
-const obterHashFalso = (): Promise<string> => (hashParaEqualizarTempo ??= gerarHashDeSenha('senha-falsa-para-equalizar'))
-
-function credenciaisInvalidas(): ErroHttp {
-  return new ErroHttp(401, 'CREDENCIAIS_INVALIDAS', MENSAGEM_CREDENCIAIS)
-}
-
-function emailOuNulo(email: string): string | null {
-  try {
-    return normalizarEmail(email)
-  } catch {
-    return null
-  }
-}
-
-/** Confere e-mail e senha da equipe. Qualquer falha dá a mesma resposta (não diz se o e-mail existe) e conta como erro de credenciais. */
-export async function entrar(equipe: RepositorioEquipe, tenant: string, email: string, senha: string): Promise<MembroEquipeDoc> {
-  const normalizado = emailOuNulo(email)
-  const membro = normalizado ? await equipe.buscarPorEmail(tenant, normalizado) : null
-  const senhaConfere = await conferirSenha(senha, membro?.senhaHash ?? (await obterHashFalso()))
-  if (!membro || !senhaConfere || !membro.ativo) throw credenciaisInvalidas()
-  return membro
+/**
+ * Entra com a conta Google já verificada. Só vale quem está na equipe do tenant e ativo (o admin cadastra o e-mail antes). No primeiro
+ * login grava o `sub` da conta; depois, só a mesma conta Google entra com aquele e-mail.
+ */
+export async function entrarMembroComGoogle(equipe: RepositorioEquipe, tenant: string, conta: ContaGoogle): Promise<MembroEquipeDoc> {
+  const membro = await equipe.buscarPorEmail(tenant, conta.email)
+  if (!membro?.ativo || (membro.googleSub && membro.googleSub !== conta.sub)) throw new ErroHttp(403, 'ACESSO_NEGADO', MENSAGEM_ACESSO_NEGADO)
+  if (membro.googleSub) return membro
+  await equipe.vincularGoogle(tenant, membro._id.toHexString(), conta.sub)
+  return { ...membro, googleSub: conta.sub }
 }
 
 /** Token assinado para o cookie. Exemplo: `abrirSessao(membro, segredo, agoraEmSegundos)`. */
@@ -66,17 +51,6 @@ export function exigirAcessoAPagina(membro: MembroEquipeDoc, pagina: PaginaDoPai
 export function exigirPapelQueAgenda(membro: MembroEquipeDoc): void {
   if (papelPodeAgendarPeloPainel(membro.papel)) return
   throw new ErroHttp(403, 'SEM_PERMISSAO', `Papel ${membro.papel} não agenda pelo painel. Peça a um administrador ou gerente.`)
-}
-
-/** Troca a senha de quem está logado, exigindo a atual. */
-export async function alterarSenha(equipe: RepositorioEquipe, membro: MembroEquipeDoc, senhaAtual: string, novaSenha: string): Promise<void> {
-  if (!(await conferirSenha(senhaAtual, membro.senhaHash))) {
-    throw new ErroHttp(403, 'SENHA_ATUAL_INCORRETA', 'A senha atual está incorreta.')
-  }
-  const novoHash = await gerarHashDeSenha(novaSenha).catch((erro: Error) => {
-    throw new ErroHttp(400, 'SENHA_FRACA', erro.message)
-  })
-  await equipe.atualizarSenha(membro.tenant, membro._id.toHexString(), novoHash)
 }
 
 /** Guarda a cor do tema do painel de quem está logado. Só valem as cores fixas do painel, sem as dos avisos (shared/marcas.ts). */

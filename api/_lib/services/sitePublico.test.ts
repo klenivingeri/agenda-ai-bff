@@ -16,7 +16,7 @@ function servico(tenant: string, categoriaId: ObjectId, ativo: boolean): Servico
 
 function membro(tenant: string, atende: boolean): MembroEquipeDoc {
   return {
-    _id: new ObjectId(), tenant, nome: 'João', email: 'joao@x.com', senhaHash: 'segredo', papel: 'BARBER', ativo: true,
+    _id: new ObjectId(), tenant, nome: 'João', email: 'joao@x.com', papel: 'BARBER', ativo: true,
     atende, horarios: [], folgas: [], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date(),
   }
 }

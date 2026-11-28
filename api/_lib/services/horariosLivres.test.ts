@@ -19,7 +19,7 @@ const semana = Array.from({ length: 7 }, (_, diaSemana) => ({
 
 function barbeiro(tenant: string, extra: Partial<MembroEquipeDoc> = {}): MembroEquipeDoc {
   return {
-    _id: new ObjectId(), tenant, nome: 'João', email: `${new ObjectId().toHexString()}@x.com`, senhaHash: 'x', papel: 'BARBER', ativo: true,
+    _id: new ObjectId(), tenant, nome: 'João', email: `${new ObjectId().toHexString()}@x.com`, papel: 'BARBER', ativo: true,
     atende: true, horarios: semana, folgas: [], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date(), ...extra,
   }
 }

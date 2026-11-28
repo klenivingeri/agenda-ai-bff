@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS equipe (
   tenant text NOT NULL,
   nome text NOT NULL CHECK (nome <> ''),
   email text NOT NULL CHECK (email <> ''),
-  senha_hash text NOT NULL,
+  google_sub text,
   papel text NOT NULL,
   ativo boolean NOT NULL,
   atende boolean NOT NULL,
@@ -82,6 +82,9 @@ CREATE TABLE IF NOT EXISTS equipe (
   criado_em timestamptz NOT NULL,
   UNIQUE (tenant, email)
 );
+-- Bancos criados antes do login só pelo Google: troca a senha pelo identificador da conta Google.
+ALTER TABLE equipe DROP COLUMN IF EXISTS senha_hash;
+ALTER TABLE equipe ADD COLUMN IF NOT EXISTS google_sub text;
 CREATE INDEX IF NOT EXISTS equipe_barbeiros ON equipe (tenant, ativo, atende);
 
 -- `inicio` e `fim` repetem o menor início e o maior fim dos blocos: servem só para filtrar por período no banco.

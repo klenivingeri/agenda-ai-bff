@@ -3,9 +3,9 @@ import { criarAplicacao, type AplicacaoFetch } from '../aplicacao.ts'
 import { FakeRepositorios } from '../repositories/fakes.ts'
 import { criarAdmin, criarTenant } from '../services/provisionamento.ts'
 import { ROTAS } from './index.ts'
+import { verificarGoogleDeTeste } from './googleDeTeste.ts'
 
-const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32) }
-const SENHA = 'senha-longa-1'
+const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32), googleClientId: 'teste' }
 
 interface Cenario {
   aplicacao: AplicacaoFetch
@@ -17,10 +17,10 @@ interface Cenario {
 async function montar(): Promise<Cenario> {
   const repositorios = new FakeRepositorios()
   const tenant = await criarTenant(repositorios, { nome: 'Casa' })
-  await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com', senha: SENHA })
-  const aplicacao = criarAplicacao({ ambiente, rotas: ROTAS, obterRepositorios: async () => repositorios })
-  const corpo = JSON.stringify({ email: 'dono@casa.com', senha: SENHA })
-  const login = await aplicacao(new Request('http://localhost/api/auth/login', { method: 'POST', body: corpo, headers: { 'content-type': 'application/json', 'x-tenant-id': tenant } }))
+  await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com' })
+  const aplicacao = criarAplicacao({ ambiente, rotas: ROTAS, obterRepositorios: async () => repositorios, verificarGoogle: verificarGoogleDeTeste })
+  const corpo = JSON.stringify({ credencial: 'dono@casa.com' })
+  const login = await aplicacao(new Request('http://localhost/api/auth/google', { method: 'POST', body: corpo, headers: { 'content-type': 'application/json', 'x-tenant-id': tenant } }))
   return { aplicacao, repositorios, cookie: (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '', adminId: repositorios.equipe.itens[0]!._id.toHexString() }
 }
 

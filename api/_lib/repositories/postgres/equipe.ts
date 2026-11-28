@@ -5,17 +5,17 @@ import { idNormalizado } from './apoio.ts'
 import { emJson, membroDeLinha, type LinhaMembro } from './mapeadores.ts'
 
 const INSERIR_MEMBRO = `
-  INSERT INTO equipe (id, tenant, nome, email, senha_hash, papel, ativo, atende, horarios, folgas, permissoes, cor_do_painel, criado_em)
+  INSERT INTO equipe (id, tenant, nome, email, google_sub, papel, ativo, atende, horarios, folgas, permissoes, cor_do_painel, criado_em)
   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11::jsonb, $12, $13)`
 
 const ATUALIZAR_MEMBRO = `
-  UPDATE equipe SET nome = $3, email = $4, senha_hash = $5, papel = $6, ativo = $7, atende = $8,
+  UPDATE equipe SET nome = $3, email = $4, google_sub = $5, papel = $6, ativo = $7, atende = $8,
     horarios = $9::jsonb, folgas = $10::jsonb, permissoes = $11::jsonb, cor_do_painel = $12, criado_em = $13
   WHERE tenant = $2 AND id = $1`
 
 function valoresDoMembro(membro: MembroEquipeDoc): unknown[] {
   const m = membro
-  return [m._id.toHexString(), m.tenant, m.nome, m.email, m.senhaHash, m.papel, m.ativo, m.atende, emJson(m.horarios), emJson(m.folgas), emJson(m.permissoes), m.corDoPainel ?? null, m.criadoEm]
+  return [m._id.toHexString(), m.tenant, m.nome, m.email, m.googleSub ?? null, m.papel, m.ativo, m.atende, emJson(m.horarios), emJson(m.folgas), emJson(m.permissoes), m.corDoPainel ?? null, m.criadoEm]
 }
 
 export class PostgresRepositorioEquipe implements RepositorioEquipe {
@@ -49,8 +49,8 @@ export class PostgresRepositorioEquipe implements RepositorioEquipe {
     return rows[0] ? membroDeLinha(rows[0]) : null
   }
 
-  async atualizarSenha(tenant: string, id: string, senhaHash: string): Promise<void> {
-    await this.executor.query('UPDATE equipe SET senha_hash = $3 WHERE tenant = $1 AND id = $2', [tenant, idNormalizado(id), senhaHash])
+  async vincularGoogle(tenant: string, id: string, googleSub: string): Promise<void> {
+    await this.executor.query('UPDATE equipe SET google_sub = $3 WHERE tenant = $1 AND id = $2', [tenant, idNormalizado(id), googleSub])
   }
 
   async atualizarCorDoPainel(tenant: string, id: string, cor: string): Promise<void> {

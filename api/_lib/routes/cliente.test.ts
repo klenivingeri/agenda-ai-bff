@@ -17,7 +17,7 @@ const OUTRO_NAVEGADOR = '22222222-2222-4222-8222-222222222222'
 
 /** Verificador fake: "ana" é uma credencial válida; qualquer outra é recusada como o Google recusaria. */
 const verificarGoogle: VerificadorGoogle = async (credencial) => {
-  if (credencial === 'ana') return { email: 'ana@x.com', nome: 'Ana Google' }
+  if (credencial === 'ana') return { email: 'ana@x.com', nome: 'Ana Google', sub: 'sub-ana' }
   throw new ErroHttp(401, 'CREDENCIAL_GOOGLE_INVALIDA', 'Credencial do Google inválida.')
 }
 

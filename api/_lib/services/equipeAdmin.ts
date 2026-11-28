@@ -4,7 +4,6 @@ import { ErroHttp } from '../http/ErroHttp.ts'
 import type { MembroEquipeDoc } from '../models/documentos.ts'
 import type { RepositorioEquipe } from '../repositories/contratos.ts'
 import { exigirDentroDoFuncionamento } from './funcionamento.ts'
-import { gerarHashDeSenha } from './senha.ts'
 
 function membroNaoEncontrado(id: string): ErroHttp {
   return new ErroHttp(404, 'NAO_ENCONTRADO', `Membro da equipe não encontrado (recebido: ${JSON.stringify(id)}). Esperado: id de um membro desta barbearia.`)
@@ -38,7 +37,7 @@ export async function criarMembro(equipe: RepositorioEquipe, tenant: string, ped
   if (await equipe.buscarPorEmail(tenant, pedido.email)) {
     throw new ErroHttp(409, 'EMAIL_EM_USO', `Já existe alguém da equipe com o e-mail ${JSON.stringify(pedido.email)}. Use outro e-mail.`)
   }
-  const membro: MembroEquipeDoc = { _id: new ObjectId(), tenant, email: pedido.email, senhaHash: await gerarHashDeSenha(pedido.senha), criadoEm: new Date(), ...dadosEditaveis(pedido) }
+  const membro: MembroEquipeDoc = { _id: new ObjectId(), tenant, email: pedido.email, criadoEm: new Date(), ...dadosEditaveis(pedido) }
   await equipe.criar(membro)
   return membro
 }
@@ -50,10 +49,4 @@ export async function atualizarMembro(equipe: RepositorioEquipe, quemEdita: Memb
   const novo: MembroEquipeDoc = { ...atual, ...dadosEditaveis(pedido) }
   await equipe.salvar(novo)
   return novo
-}
-
-/** O admin define a senha nova; quem a recebe troca depois pelo Perfil. */
-export async function redefinirSenha(equipe: RepositorioEquipe, tenant: string, id: string, novaSenha: string): Promise<void> {
-  const membro = await buscarMembro(equipe, tenant, id)
-  await equipe.atualizarSenha(tenant, membro._id.toHexString(), await gerarHashDeSenha(novaSenha))
 }

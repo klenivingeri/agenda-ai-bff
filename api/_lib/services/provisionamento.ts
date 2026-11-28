@@ -4,7 +4,6 @@ import type { Repositorios } from '../repositories/contratos.ts'
 import { cifrar } from './cifra.ts'
 import { criarConfiguracaoPadrao } from './configuracaoPadrao.ts'
 import { gerarChavesVapid } from './push/chavesVapid.ts'
-import { gerarHashDeSenha } from './senha.ts'
 import { tenantValido } from './tenant.ts'
 
 const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -14,15 +13,15 @@ export interface NovoTenant {
   nome: string
   /** Opcional: slug em minúsculas (use o nome da pasta em `branding/`). Sem ele, gera um UUID. */
   tenant?: string
-  /** Opcional: host que abre a barbearia (ex.: `casa-do-joao.vercel.app`). Outros entram depois, com `adicionarDominioAoTenant`. */
+  /** Opcional: host que abre a barbearia (ex.: `casa-do-joao.eniv.com.br`). Outros entram depois, com `adicionarDominioAoTenant`. */
   dominio?: string
 }
 
 export interface NovoAdmin {
   tenant: string
   nome: string
+  /** E-mail da conta Google com que o admin vai entrar. */
   email: string
-  senha: string
 }
 
 /** Normaliza o e-mail para o login e o índice único não diferirem por caixa ou espaço. */
@@ -36,7 +35,7 @@ export function normalizarEmail(email: string): string {
 export function normalizarDominio(dominio: string): string {
   const normalizado = dominio.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '')
   if (FORMATO_DOMINIO.test(normalizado)) return normalizado
-  throw new Error(`Domínio inválido (recebido: ${JSON.stringify(dominio)}). Esperado: um host como casa-do-joao.vercel.app ou casa.com.br.`)
+  throw new Error(`Domínio inválido (recebido: ${JSON.stringify(dominio)}). Esperado: um host como casa-do-joao.eniv.com.br ou casa.com.br.`)
 }
 
 /** Cria o registro da barbearia e a configuração padrão dela. Devolve o identificador do tenant. */
@@ -67,7 +66,7 @@ export async function gerarChavesVapidDoTenant(repositorios: Repositorios, tenan
   return repositorios.barbearias.gravarChavesVapidSeAusentes(tenant, publica, cifrar(privada, chaveDeDados))
 }
 
-/** Cria o primeiro admin de uma barbearia. Ele não atende (não aparece como barbeiro) e já pode confirmar contato e receber avisos. */
+/** Cria o primeiro admin de uma barbearia, só pelo e-mail: ele entra com a conta Google. Ele não atende (não aparece como barbeiro) e já pode confirmar contato e receber avisos. */
 export async function criarAdmin(repositorios: Repositorios, novo: NovoAdmin): Promise<void> {
   const email = normalizarEmail(novo.email)
   if (!(await repositorios.barbearias.buscarAtiva(novo.tenant))) {
@@ -78,7 +77,6 @@ export async function criarAdmin(repositorios: Repositorios, novo: NovoAdmin): P
     tenant: novo.tenant,
     nome: novo.nome,
     email,
-    senhaHash: await gerarHashDeSenha(novo.senha),
     papel: 'ADMIN',
     ativo: true,
     atende: false,

@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Readable } from 'node:stream'
 
-/** Ponte entre o `node:http` e o `fetch` padrão da web: é o mesmo `Request`/`Response` que a Vercel entregava ao BFF. */
+/** Ponte entre o `node:http` e o `fetch` padrão da web: o BFF recebe o mesmo `Request` e devolve o mesmo `Response` da web. */
 
 async function lerCorpo(entrada: IncomingMessage): Promise<Buffer | undefined> {
   const pedacos: Buffer[] = []

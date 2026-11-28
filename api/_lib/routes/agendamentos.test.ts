@@ -17,7 +17,7 @@ async function montar() {
   const repositorios = new FakeRepositorios()
   const tenant = await criarTenant(repositorios, { nome: 'Casa' })
   const joao: MembroEquipeDoc = {
-    _id: new ObjectId(), tenant, nome: 'João', email: 'j@x.com', senhaHash: 'x', papel: 'BARBER', ativo: true, atende: true,
+    _id: new ObjectId(), tenant, nome: 'João', email: 'j@x.com', papel: 'BARBER', ativo: true, atende: true,
     horarios: semana, folgas: [], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date(),
   }
   const cabelo: ServicoDoc = { _id: new ObjectId(), tenant, categoriaId: new ObjectId(), subcategoria: null, nome: 'Cabelo', descricao: '', preco: 40, duracaoBaseMin: 30, ordem: 0, ativo: true, restricaoCombinacao: [], perguntas: [] }

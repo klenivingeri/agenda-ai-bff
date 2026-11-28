@@ -6,7 +6,7 @@ import { acoesDisponiveis, transicao } from './maquinaDeStatus.ts'
 
 function membro(papel: MembroEquipeDoc['papel'], confirmaContato = false): MembroEquipeDoc {
   return {
-    _id: new ObjectId(), tenant: 't', nome: 'M', email: 'm@x.com', senhaHash: 'x', papel, ativo: true, atende: true, horarios: [], folgas: [],
+    _id: new ObjectId(), tenant: 't', nome: 'M', email: 'm@x.com', papel, ativo: true, atende: true, horarios: [], folgas: [],
     permissoes: { recebeAvisos: false, confirmaContato }, criadoEm: new Date(),
   }
 }

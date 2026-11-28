@@ -8,7 +8,7 @@ const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32) }
 
 async function aplicacaoComBarbearia() {
   const repositorios = new FakeRepositorios()
-  await criarTenant(repositorios, { nome: 'Barber House', tenant: 'barber-house', dominio: 'barberhouse-agenda.vercel.app' })
+  await criarTenant(repositorios, { nome: 'Barber House', tenant: 'barber-house', dominio: 'barberhouse.eniv.com.br' })
   const aplicacao = criarAplicacao({ ambiente, rotas: ROTAS, obterRepositorios: async () => repositorios })
   return (caminho: string, host: string): Promise<Response> => aplicacao(new Request(`http://localhost/api${caminho}`, { headers: { host } }))
 }
@@ -16,7 +16,7 @@ async function aplicacaoComBarbearia() {
 describe('marca por host', () => {
   it('o manifest sai com o nome da barbearia do host, avisando que varia por Host', async () => {
     const chamar = await aplicacaoComBarbearia()
-    const resposta = await chamar('/site/manifest.webmanifest', 'barberhouse-agenda.vercel.app')
+    const resposta = await chamar('/site/manifest.webmanifest', 'barberhouse.eniv.com.br')
     expect(resposta.status).toBe(200)
     expect(resposta.headers.get('content-type')).toContain('application/manifest+json')
     expect(resposta.headers.get('vary')).toBe('Host')
@@ -32,7 +32,7 @@ describe('marca por host', () => {
 
   it('serve o apple-touch-icon como imagem, e o padrão a quem não é de ninguém', async () => {
     const chamar = await aplicacaoComBarbearia()
-    const daBarbearia = await chamar('/site/marca/apple-touch-icon.png', 'barberhouse-agenda.vercel.app')
+    const daBarbearia = await chamar('/site/marca/apple-touch-icon.png', 'barberhouse.eniv.com.br')
     expect(daBarbearia.status).toBe(200)
     expect(daBarbearia.headers.get('content-type')).toBe('image/png')
     expect((await daBarbearia.arrayBuffer()).byteLength).toBeGreaterThan(0)
@@ -42,7 +42,7 @@ describe('marca por host', () => {
 
   it('recusa arquivo que não é de marca, dizendo o que foi recebido', async () => {
     const chamar = await aplicacaoComBarbearia()
-    const resposta = await chamar('/site/marca/meta.json', 'barberhouse-agenda.vercel.app')
+    const resposta = await chamar('/site/marca/meta.json', 'barberhouse.eniv.com.br')
     expect(resposta.status).toBe(404)
     expect(await resposta.json()).toMatchObject({ erro: { codigo: 'ARQUIVO_DE_MARCA_INEXISTENTE' } })
   })

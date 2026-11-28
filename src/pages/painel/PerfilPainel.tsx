@@ -5,7 +5,6 @@ import { Secao } from '@/components/ui/Secao.tsx'
 import { ROTULO_DO_PAPEL } from '@/lib/papeis.ts'
 import { useUsuarioLogado } from '@/sessao/sessaoContext.ts'
 import { EstatisticasDoMembro } from './equipe/EstatisticasDoMembro.tsx'
-import { FormularioTrocaDeSenha } from './FormularioTrocaDeSenha.tsx'
 import { TemaDoPainel } from './TemaDoPainel.tsx'
 
 function CartaoDoUsuario() {
@@ -19,7 +18,7 @@ function CartaoDoUsuario() {
   )
 }
 
-/** Meu perfil (docs/explore.md, 8.3): dados de quem está logado, os atendimentos dele por dia, semana e mês, e a troca de senha (recolhida, no fim). */
+/** Meu perfil (docs/explore.md, 8.3): dados de quem está logado, os atendimentos dele por dia, semana e mês, e o tema. */
 export function PerfilPainel() {
   return (
     <>
@@ -30,9 +29,6 @@ export function PerfilPainel() {
           <TemaDoPainel />
         </Secao>
         <EstatisticasDoMembro membroId={null} />
-        <Secao titulo="Alterar senha" abertaInicialmente={false}>
-          <FormularioTrocaDeSenha />
-        </Secao>
       </div>
     </>
   )

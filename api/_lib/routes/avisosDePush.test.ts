@@ -9,11 +9,11 @@ import { criarAdmin, criarTenant } from '../services/provisionamento.ts'
 import { gerarChavesVapid } from '../services/push/chavesVapid.ts'
 import type { AvisoDePush, TransportePush } from '../services/push/envio.ts'
 import { ROTAS } from './index.ts'
+import { verificarGoogleDeTeste } from './googleDeTeste.ts'
 
-const SENHA = 'senha-longa-1'
 const CLIENTE = '11111111-1111-4111-8111-111111111111'
 const par = gerarChavesVapid()
-const ambientePadrao: Ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32), dataEncryptionKey: 'ab'.repeat(32), vapidPublicKey: par.publica, vapidPrivateKey: par.privada, vapidSubject: 'mailto:contato@casa.com' }
+const ambientePadrao: Ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32), googleClientId: 'teste', dataEncryptionKey: 'ab'.repeat(32), vapidPublicKey: par.publica, vapidPrivateKey: par.privada, vapidSubject: 'mailto:contato@casa.com' }
 const semana = Array.from({ length: 7 }, (_, diaSemana) => ({ diaSemana, expediente: { inicio: '09:00', fim: '18:00' }, almoco: null }))
 const aparelho = (endpoint: string) => ({ endpoint, keys: { p256dh: 'chave', auth: 'segredo' } })
 
@@ -28,9 +28,9 @@ interface OpcoesDoCenario {
 async function montar(opcoes: OpcoesDoCenario = {}) {
   const repositorios = new FakeRepositorios()
   const tenant = await criarTenant(repositorios, { nome: 'Casa' })
-  await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com', senha: SENHA })
+  await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com' })
   const joao: MembroEquipeDoc = {
-    _id: new ObjectId(), tenant, nome: 'João', email: 'j@x.com', senhaHash: 'x', papel: 'BARBER', ativo: true, atende: true,
+    _id: new ObjectId(), tenant, nome: 'João', email: 'j@x.com', papel: 'BARBER', ativo: true, atende: true,
     horarios: semana, folgas: [], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date(),
   }
   const cabelo: ServicoDoc = { _id: new ObjectId(), tenant, categoriaId: new ObjectId(), subcategoria: null, nome: 'Cabelo', descricao: '', preco: 40, duracaoBaseMin: 30, ordem: 0, ativo: true, restricaoCombinacao: [], perguntas: [] }
@@ -43,14 +43,14 @@ async function montar(opcoes: OpcoesDoCenario = {}) {
     if (opcoes.falha) throw opcoes.falha
     envios.push({ endpoint: inscricao.endpoint, aviso })
   }
-  const aplicacao = criarAplicacao({ ambiente: opcoes.ambiente ?? ambientePadrao, rotas: ROTAS, obterRepositorios: async () => repositorios, transportarPush })
+  const aplicacao = criarAplicacao({ ambiente: opcoes.ambiente ?? ambientePadrao, rotas: ROTAS, obterRepositorios: async () => repositorios, verificarGoogle: verificarGoogleDeTeste, transportarPush })
   const chamar = (metodo: string, caminho: string, corpo?: unknown, cabecalhos: Record<string, string> = {}): Promise<Response> =>
     aplicacao(new Request(`http://localhost/api${caminho}`, {
       method: metodo,
       headers: { 'x-tenant-id': tenant, ...(corpo === undefined ? {} : { 'content-type': 'application/json' }), ...cabecalhos },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
     }))
-  const login = await chamar('POST', '/auth/login', { email: 'dono@casa.com', senha: SENHA })
+  const login = await chamar('POST', '/auth/google', { credencial: 'dono@casa.com' })
   const admin = { cookie: (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '' }
   return { chamar, admin, repositorios, tenant, joao, cabelo, envios }
 }

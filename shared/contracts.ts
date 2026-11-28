@@ -142,7 +142,7 @@ export interface PermissoesDto {
   confirmaContato: boolean
 }
 
-/** Quem está logado no painel. Sem hash de senha nem qualquer dado interno. */
+/** Quem está logado no painel. Sem nenhum dado interno. */
 export interface UsuarioSessaoDto {
   id: string
   nome: string
@@ -166,17 +166,10 @@ export interface PerfilClienteDto {
   contatoConfirmado: boolean
 }
 
-export interface LoginPedidoDto {
-  email: string
-  senha: string
+/** Login da equipe: a credencial (ID token) que o botão do Google entrega ao navegador. O e-mail tem de estar cadastrado na equipe. */
+export interface LoginGooglePedidoDto {
+  credencial: string
 }
-
-export interface AlterarSenhaPedidoDto {
-  senhaAtual: string
-  novaSenha: string
-}
-
-export const SENHA_MINIMA = 8
 
 /** Limites do catálogo, usados pelo formulário do painel e pela validação do BFF. */
 export const LIMITES_CATALOGO = {
@@ -338,7 +331,6 @@ export const LIMITES_EQUIPE = {
   nome: 60,
   folgas: 100,
   motivoFolga: 60,
-  senhaMaxima: 200,
 } as const
 
 /** Folga em um dia específico. `data` em "AAAA-MM-DD" no fuso da barbearia. */
@@ -347,7 +339,7 @@ export interface FolgaDto {
   motivo: string
 }
 
-/** Membro da equipe como o admin vê. Sem hash de senha. */
+/** Membro da equipe como o admin vê. */
 export interface MembroAdminDto {
   id: string
   nome: string
@@ -361,7 +353,7 @@ export interface MembroAdminDto {
   permissoes: PermissoesDto
 }
 
-/** Edição de um membro. O e-mail não muda e a senha tem rota própria. */
+/** Edição de um membro. O e-mail não muda. */
 export interface MembroPedidoDto {
   nome: string
   papel: Papel
@@ -373,12 +365,8 @@ export interface MembroPedidoDto {
 }
 
 export interface NovoMembroPedidoDto extends MembroPedidoDto {
+  /** E-mail da conta Google com que a pessoa vai entrar. */
   email: string
-  senha: string
-}
-
-export interface RedefinirSenhaPedidoDto {
-  novaSenha: string
 }
 
 /** Status do agendamento (docs/explore.md, seção 3). Só os três primeiros ocupam a agenda. */

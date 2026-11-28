@@ -23,7 +23,7 @@ export interface BarbeariaDoc {
   nome: string
   ativa: boolean
   criadoEm: Date
-  /** Hosts que abrem esta barbearia (ex.: `casa.vercel.app`, `casa.com.br`), em minúsculas e sem porta. Ausente em registros antigos. */
+  /** Hosts que abrem esta barbearia (ex.: `casa.eniv.com.br`, `casa.com.br`), em minúsculas e sem porta. Ausente em registros antigos. */
   dominios?: string[]
   /** ID do cliente OAuth do Google desta barbearia. Ausente: vale o `GOOGLE_CLIENT_ID` do ambiente. */
   googleClientId?: string
@@ -125,7 +125,8 @@ export interface MembroEquipeDoc {
   tenant: string
   nome: string
   email: string
-  senhaHash: string
+  /** Identificador estável da conta Google (`sub`). Gravado no primeiro login e conferido nos seguintes. Ausente: ainda não entrou. */
+  googleSub?: string
   papel: Papel
   ativo: boolean
   /** Aparece na agenda como barbeiro. Admin e gerente que também cortam têm isto ligado. */

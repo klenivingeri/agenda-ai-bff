@@ -7,7 +7,7 @@ export interface ChavesVapid {
 
 /**
  * Par de chaves VAPID (P-256) no formato base64url que o Web Push espera. É o mesmo formato do
- * `web-push generate-vapid-keys`, mas sem depender do pacote. Gere um par por barbearia (um projeto na Vercel cada).
+ * `web-push generate-vapid-keys`, mas sem depender do pacote. Gere um par por barbearia (guardado no registro da barbearia).
  * Exemplo: `const { publica, privada } = gerarChavesVapid()`.
  */
 export function gerarChavesVapid(): ChavesVapid {

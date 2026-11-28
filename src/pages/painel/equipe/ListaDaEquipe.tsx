@@ -1,4 +1,4 @@
-import { KeyRound, Pencil, UserRound, Users } from 'lucide-react'
+import { Pencil, UserRound, Users } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { MembroAdminDto } from '../../../../shared/contracts.ts'
 import { Badge } from '@/components/ui/Badge.tsx'
@@ -9,7 +9,6 @@ import { ROTULO_DO_PAPEL } from '@/lib/papeis.ts'
 
 interface AcoesDaEquipe {
   aoEditar: (membro: MembroAdminDto) => void
-  aoRedefinirSenha: (membro: MembroAdminDto) => void
 }
 
 function descreverMembro(membro: MembroAdminDto): string {
@@ -31,7 +30,7 @@ function TituloDoMembro({ membro }: { membro: MembroAdminDto }) {
   )
 }
 
-function LinhaDoMembro({ membro, aoEditar, aoRedefinirSenha }: AcoesDaEquipe & { membro: MembroAdminDto }) {
+function LinhaDoMembro({ membro, aoEditar }: AcoesDaEquipe & { membro: MembroAdminDto }) {
   const navegar = useNavigate()
   return (
     <li>
@@ -39,9 +38,6 @@ function LinhaDoMembro({ membro, aoEditar, aoRedefinirSenha }: AcoesDaEquipe & {
         <TituloDoMembro membro={membro} />
         <Button variante="secundario" tamanho="icone" aria-label={`Perfil e estatísticas de ${membro.nome}`} onClick={() => navegar(`/painel/equipe/${encodeURIComponent(membro.id)}`)}>
           <UserRound aria-hidden="true" className="h-4 w-4" />
-        </Button>
-        <Button variante="secundario" tamanho="icone" aria-label={`Nova senha de ${membro.nome}`} onClick={() => aoRedefinirSenha(membro)}>
-          <KeyRound aria-hidden="true" className="h-4 w-4" />
         </Button>
         <Button variante="secundario" tamanho="icone" aria-label={`Editar ${membro.nome}`} onClick={() => aoEditar(membro)}>
           <Pencil aria-hidden="true" className="h-4 w-4" />

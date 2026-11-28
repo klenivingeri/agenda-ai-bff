@@ -3,10 +3,10 @@ import type { Repositorios } from '../repositories/contratos.ts'
 import { respostaJson } from '../http/respostas.ts'
 import type { ExecutorDeRota } from '../http/roteador.ts'
 import { exigirVagaDeFuncionario } from '../services/assinaturaAdmin.ts'
-import { atualizarMembro, criarMembro, redefinirSenha } from '../services/equipeAdmin.ts'
+import { atualizarMembro, criarMembro } from '../services/equipeAdmin.ts'
 import { buscarConfiguracaoDoTenant } from '../services/configuracaoAdmin.ts'
 import { paraMembroAdminDto } from '../services/mapeadores.ts'
-import { lerMembroEdicao, lerMembroNovo, lerRedefinicaoDeSenha } from '../services/validacaoEquipe.ts'
+import { lerMembroEdicao, lerMembroNovo } from '../services/validacaoEquipe.ts'
 import { autorizarPagina } from './autorizacao.ts'
 
 async function funcionamentoDoTenant(repositorios: Repositorios, tenant: string) {
@@ -33,12 +33,4 @@ export const editarMembro: ExecutorDeRota = async (contexto) => {
   const pedido = lerMembroEdicao(await lerCorpoJson(contexto.requisicao))
   await exigirVagaDeFuncionario(repositorios, membro.tenant, pedido, (await repositorios.equipe.buscarPorId(membro.tenant, contexto.parametros.id ?? '')) ?? undefined)
   return respostaJson(paraMembroAdminDto(await atualizarMembro(repositorios.equipe, membro, contexto.parametros.id ?? '', pedido, await funcionamentoDoTenant(repositorios, membro.tenant))))
-}
-
-/** POST /painel/equipe/:id/senha */
-export const redefinirSenhaDoMembro: ExecutorDeRota = async (contexto) => {
-  const { membro, repositorios } = await autorizarPagina(contexto, 'equipe')
-  const { novaSenha } = lerRedefinicaoDeSenha(await lerCorpoJson(contexto.requisicao))
-  await redefinirSenha(repositorios.equipe, membro.tenant, contexto.parametros.id ?? '', novaSenha)
-  return respostaJson({ ok: true })
 }

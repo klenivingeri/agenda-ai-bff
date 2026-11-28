@@ -1,10 +1,14 @@
 import { OAuth2Client } from 'google-auth-library'
+import type { Ambiente } from '../ambiente.ts'
 import { ErroHttp } from '../http/ErroHttp.ts'
+import type { BarbeariaDoc } from '../models/documentos.ts'
 
 export interface ContaGoogle {
   /** Sempre em minúsculas e já verificado pelo Google. */
   email: string
   nome: string
+  /** Identificador estável da conta (não muda se ela trocar de e-mail). */
+  sub: string
 }
 
 /**
@@ -29,6 +33,16 @@ export function criarVerificadorGoogle(): VerificadorGoogle {
     if (!dados?.email || !dados.email_verified) {
       throw new ErroHttp(401, 'CREDENCIAL_GOOGLE_INVALIDA', 'Credencial do Google inválida ou com e-mail não verificado. Entre de novo.')
     }
-    return { email: dados.email.toLowerCase(), nome: dados.name?.trim() || dados.email }
+    return { email: dados.email.toLowerCase(), nome: dados.name?.trim() || dados.email, sub: dados.sub }
   }
+}
+
+/**
+ * Verificador e ID do cliente OAuth que valem para a barbearia (o dela ou, sem ele, o do ambiente). Sem um dos dois, o login Google
+ * está indisponível: 503. Serve ao login do cliente e ao da equipe.
+ */
+export function prepararLoginGoogle(barbearia: Pick<BarbeariaDoc, 'tenant' | 'googleClientId'>, ambiente: Ambiente, verificarGoogle?: VerificadorGoogle): { verificar: VerificadorGoogle; clientId: string } {
+  const clientId = barbearia.googleClientId || ambiente.googleClientId
+  if (verificarGoogle && clientId) return { verificar: verificarGoogle, clientId }
+  throw new ErroHttp(503, 'LOGIN_GOOGLE_INDISPONIVEL', `Login com Google não configurado para a barbearia ${JSON.stringify(barbearia.tenant)} (sem googleClientId nem GOOGLE_CLIENT_ID).`)
 }

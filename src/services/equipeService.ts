@@ -1,4 +1,4 @@
-import type { MembroAdminDto, MembroPedidoDto, NovoMembroPedidoDto, RedefinirSenhaPedidoDto } from '../../shared/contracts.ts'
+import type { MembroAdminDto, MembroPedidoDto, NovoMembroPedidoDto } from '../../shared/contracts.ts'
 import { clienteApi } from './apiClient.ts'
 
 /** Toda a equipe, ativos ou não. Só o admin; os outros papéis recebem `ErroDeApi` 403. */
@@ -12,8 +12,4 @@ export function incluirMembro(pedido: NovoMembroPedidoDto): Promise<MembroAdminD
 
 export function editarMembro(id: string, pedido: MembroPedidoDto): Promise<MembroAdminDto> {
   return clienteApi.chamar<MembroAdminDto>(`/painel/equipe/${encodeURIComponent(id)}`, { metodo: 'PUT', corpo: pedido })
-}
-
-export function redefinirSenhaDoMembro(id: string, pedido: RedefinirSenhaPedidoDto): Promise<{ ok: true }> {
-  return clienteApi.chamar<{ ok: true }>(`/painel/equipe/${encodeURIComponent(id)}/senha`, { metodo: 'POST', corpo: pedido })
 }

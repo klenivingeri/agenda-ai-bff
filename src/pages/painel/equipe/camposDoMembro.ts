@@ -1,7 +1,5 @@
 import { diaForaDoFuncionamento } from '../../../../shared/funcionamento.ts'
 import {
-  LIMITES_EQUIPE,
-  SENHA_MINIMA,
   type FolgaDto,
   type FuncionamentoDiaDto,
   type HorarioSemanalDto,
@@ -26,7 +24,6 @@ export interface CamposDoDia {
 export interface CamposDoMembro {
   nome: string
   email: string
-  senha: string
   papel: Papel
   ativo: boolean
   atende: boolean
@@ -71,7 +68,6 @@ export function camposDoMembro(membro: MembroAdminDto | null, funcionamento: rea
   return {
     nome: membro?.nome ?? '',
     email: membro?.email ?? '',
-    senha: '',
     papel: membro?.papel ?? 'BARBER',
     ativo: membro?.ativo ?? true,
     atende: membro?.atende ?? true,
@@ -132,14 +128,8 @@ export function paraMembroPedido(campos: CamposDoMembro, funcionamento: readonly
   }
 }
 
-/** Senha de quem está sendo convidado, conferida antes de enviar. */
-export function lerSenhaDigitada(senha: string): string {
-  if (senha.length >= SENHA_MINIMA && senha.length <= LIMITES_EQUIPE.senhaMaxima) return senha
-  throw new Error(`Senha: informe de ${SENHA_MINIMA} a ${LIMITES_EQUIPE.senhaMaxima} caracteres (recebido: ${senha.length}).`)
-}
-
 export function paraNovoMembroPedido(campos: CamposDoMembro, funcionamento: readonly FuncionamentoDiaDto[]): NovoMembroPedidoDto {
   const email = campos.email.trim()
   if (!email.includes('@')) throw new Error(`E-mail: informe no formato nome@dominio.com (recebido: ${JSON.stringify(campos.email)}).`)
-  return { ...paraMembroPedido(campos, funcionamento), email, senha: lerSenhaDigitada(campos.senha) }
+  return { ...paraMembroPedido(campos, funcionamento), email }
 }

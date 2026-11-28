@@ -1,11 +1,11 @@
 import { createContext, useContext } from 'react'
-import type { LoginPedidoDto, UsuarioSessaoDto } from '../../shared/contracts.ts'
+import type { LoginGooglePedidoDto, UsuarioSessaoDto } from '../../shared/contracts.ts'
 import type { EstadoDaSessao } from './estadoDaSessao.ts'
 
 export interface ContextoDaSessao {
   estado: EstadoDaSessao
-  /** Rejeita com `ErroDeApi` quando a credencial é recusada; o estado só muda em caso de sucesso. */
-  entrar(pedido: LoginPedidoDto): Promise<void>
+  /** Rejeita com `ErroDeApi` quando a credencial é recusada ou o e-mail não está na equipe; o estado só muda em caso de sucesso. */
+  entrar(pedido: LoginGooglePedidoDto): Promise<void>
   sair(): Promise<void>
   recarregar(): Promise<void>
 }

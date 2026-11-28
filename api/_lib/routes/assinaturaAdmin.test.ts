@@ -4,9 +4,9 @@ import { criarAplicacao, type AplicacaoFetch } from '../aplicacao.ts'
 import { FakeRepositorios } from '../repositories/fakes.ts'
 import { criarAdmin, criarTenant } from '../services/provisionamento.ts'
 import { ROTAS } from './index.ts'
+import { verificarGoogleDeTeste } from './googleDeTeste.ts'
 
-const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32) }
-const SENHA = 'senha-longa-1'
+const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32), googleClientId: 'teste' }
 
 interface Cenario {
   aplicacao: AplicacaoFetch
@@ -23,7 +23,7 @@ function enviar(metodo: string, caminho: string, corpo?: unknown, cabecalhos: Re
 async function montar(funcionariosPermitidos?: number): Promise<Cenario> {
   const repositorios = new FakeRepositorios()
   const tenant = await criarTenant(repositorios, { nome: 'Casa' })
-  await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com', senha: SENHA })
+  await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com' })
   repositorios.barbearias.itens[0]!.assinatura = {
     periodo: 'trimestral',
     inicio: new Date('2026-11-01T00:00:00Z'),
@@ -33,8 +33,8 @@ async function montar(funcionariosPermitidos?: number): Promise<Cenario> {
   }
   repositorios.sistema.chavePix = 'pix@dono.com'
   repositorios.sistema.valoresPadrao = { funcionarioCentavos: 500 }
-  const aplicacao = criarAplicacao({ ambiente, rotas: ROTAS, obterRepositorios: async () => repositorios })
-  const login = await aplicacao(enviar('POST', '/auth/login', { email: 'dono@casa.com', senha: SENHA }, { 'x-tenant-id': tenant }))
+  const aplicacao = criarAplicacao({ ambiente, rotas: ROTAS, obterRepositorios: async () => repositorios, verificarGoogle: verificarGoogleDeTeste })
+  const login = await aplicacao(enviar('POST', '/auth/google', { credencial: 'dono@casa.com' }, { 'x-tenant-id': tenant }))
   return { aplicacao, repositorios, cookie: { cookie: (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '' } }
 }
 
@@ -43,7 +43,6 @@ const dias = [1, 2, 3].map((diaSemana) => ({ diaSemana, expediente: { inicio: '0
 const novoMembro = (email: string, extra: Partial<NovoMembroPedidoDto> = {}): NovoMembroPedidoDto => ({
   nome: 'João',
   email,
-  senha: 'outra-senha-1',
   papel: 'BARBER',
   ativo: true,
   atende: true,

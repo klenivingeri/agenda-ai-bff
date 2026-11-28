@@ -1,7 +1,7 @@
 import type { TabelaDeRotas } from '../http/roteador.ts'
 import { agendarPelaEquipe, agirNoAgendamento, consultarAgendaDoPainel } from './agendaDoPainel.ts'
 import { cancelarMeuAgendamento, consultarStatusDoAgendamento, incluirAgendamento, listarMeusAgendamentos } from './agendamentos.ts'
-import { consultarSessao, entrarNoPainel, sairDoPainel, trocarSenha, trocarTema } from './auth.ts'
+import { consultarSessao, entrarNoPainel, sairDoPainel, trocarTema } from './auth.ts'
 import { consultarPerfil, entrarComGoogle, sairDaConta } from './cliente.ts'
 import { cancelarSolicitacao, consultarAssinatura, solicitarPlano } from './assinaturaAdmin.ts'
 import { consultarCliente, consultarClientes, editarDadosDoCliente, excluirDadosDoCliente } from './clientesAdmin.ts'
@@ -9,7 +9,7 @@ import { consultarCatalogoAdmin, editarCategoria, editarServico, incluirCategori
 import { consultarConfiguracaoAdmin, editarConfiguracao } from './configuracaoAdmin.ts'
 import { consultarEstatisticasDeServicos } from './estatisticasDeServicos.ts'
 import { consultarEstatisticasDoMembro, consultarMinhasEstatisticas } from './estatisticasDoMembro.ts'
-import { consultarEquipe, editarMembro, incluirMembro, redefinirSenhaDoMembro } from './equipeAdmin.ts'
+import { consultarEquipe, editarMembro, incluirMembro } from './equipeAdmin.ts'
 import { consultarHorariosLivres } from './horariosLivres.ts'
 import { consultarArquivoDeMarca, consultarManifestDoSite, consultarPaginaDoSite } from './marca.ts'
 import { inscreverClienteNoPush, inscreverEquipeNoPush } from './push.ts'
@@ -31,10 +31,9 @@ export const ROTAS: TabelaDeRotas = {
   'POST /cliente/entrar': entrarComGoogle,
   'GET /cliente/perfil': consultarPerfil,
   'POST /cliente/sair': sairDaConta,
-  'POST /auth/login': entrarNoPainel,
+  'POST /auth/google': entrarNoPainel,
   'GET /auth/sessao': consultarSessao,
   'POST /auth/logout': sairDoPainel,
-  'POST /auth/senha': trocarSenha,
   'PUT /auth/tema': trocarTema,
   'GET /painel/agenda': consultarAgendaDoPainel,
   'POST /painel/push/inscricoes': inscreverEquipeNoPush,
@@ -58,7 +57,6 @@ export const ROTAS: TabelaDeRotas = {
   'GET /painel/equipe': consultarEquipe,
   'POST /painel/equipe': incluirMembro,
   'PUT /painel/equipe/:id': editarMembro,
-  'POST /painel/equipe/:id/senha': redefinirSenhaDoMembro,
   'GET /painel/equipe/:id/estatisticas': consultarEstatisticasDoMembro,
   'GET /painel/perfil/estatisticas': consultarMinhasEstatisticas,
 }

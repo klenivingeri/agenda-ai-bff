@@ -143,9 +143,9 @@ export class FakeRepositorioEquipe implements RepositorioEquipe {
     return this.itens.find((item) => item.tenant === tenant && item._id.toHexString() === id) ?? null
   }
 
-  async atualizarSenha(tenant: string, id: string, senhaHash: string): Promise<void> {
+  async vincularGoogle(tenant: string, id: string, googleSub: string): Promise<void> {
     const membro = await this.buscarPorId(tenant, id)
-    if (membro) membro.senhaHash = senhaHash
+    if (membro) membro.googleSub = googleSub
   }
 
   async atualizarCorDoPainel(tenant: string, id: string, cor: string): Promise<void> {

@@ -6,7 +6,7 @@ import { paraUsuarioSessaoDto } from './mapeadores.ts'
 
 function membro(corDoPainel?: string): MembroEquipeDoc {
   return {
-    _id: new ObjectId(), tenant: 't', nome: 'Dono', email: 'd@x.com', senhaHash: 'x', papel: 'ADMIN', ativo: true, atende: false,
+    _id: new ObjectId(), tenant: 't', nome: 'Dono', email: 'd@x.com', papel: 'ADMIN', ativo: true, atende: false,
     horarios: [], folgas: [], permissoes: { recebeAvisos: true, confirmaContato: true }, criadoEm: new Date(), ...(corDoPainel ? { corDoPainel } : {}),
   }
 }

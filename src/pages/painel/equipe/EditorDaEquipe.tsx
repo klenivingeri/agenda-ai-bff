@@ -4,10 +4,11 @@ import type { FuncionamentoDiaDto, MembroAdminDto } from '../../../../shared/con
 import { Button } from '@/components/ui/Button.tsx'
 import { ListaDaEquipe } from './ListaDaEquipe.tsx'
 import { ModalDeMembro } from './ModalDeMembro.tsx'
-import { ModalDeSenha } from './ModalDeSenha.tsx'
 
-/** O que está aberto: o formulário do membro (`membro` nulo = convite) ou a troca de senha. */
-type Aberto = { tipo: 'membro'; membro: MembroAdminDto | null } | { tipo: 'senha'; membro: MembroAdminDto }
+/** O que está aberto: o formulário do membro (`membro` nulo = convite). */
+interface Aberto {
+  membro: MembroAdminDto | null
+}
 
 interface EditorDaEquipeProps {
   equipe: readonly MembroAdminDto[]
@@ -16,7 +17,7 @@ interface EditorDaEquipeProps {
   aoAtualizar: () => Promise<void>
 }
 
-/** Lista da equipe com os modais de convidar, editar e redefinir senha. */
+/** Lista da equipe com o modal de convidar e editar. */
 export function EditorDaEquipe({ equipe, funcionamento, aoAtualizar }: EditorDaEquipeProps) {
   const [aberto, definirAberto] = useState<Aberto | null>(null)
   const fechar = () => definirAberto(null)
@@ -28,13 +29,12 @@ export function EditorDaEquipe({ equipe, funcionamento, aoAtualizar }: EditorDaE
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button onClick={() => definirAberto({ tipo: 'membro', membro: null })}>
+        <Button onClick={() => definirAberto({ membro: null })}>
           <Plus aria-hidden="true" className="h-4 w-4" /> Novo membro
         </Button>
       </div>
-      <ListaDaEquipe equipe={equipe} aoEditar={(membro) => definirAberto({ tipo: 'membro', membro })} aoRedefinirSenha={(membro) => definirAberto({ tipo: 'senha', membro })} />
-      {aberto?.tipo === 'membro' && <ModalDeMembro membro={aberto.membro} funcionamento={funcionamento} aoFechar={fechar} aoConcluir={concluir} />}
-      {aberto?.tipo === 'senha' && <ModalDeSenha membro={aberto.membro} aoFechar={fechar} />}
+      <ListaDaEquipe equipe={equipe} aoEditar={(membro) => definirAberto({ membro })} />
+      {aberto && <ModalDeMembro membro={aberto.membro} funcionamento={funcionamento} aoFechar={fechar} aoConcluir={concluir} />}
     </div>
   )
 }

@@ -295,7 +295,7 @@ Rascunho para guiar a conversa, não contrato final. **[Assumido]** feito pelo m
 | `configuracoes` | um documento por tenant: estilo de horários e intervalo da grade, intervalo entre atendimentos, modo da agenda e janela $N$, modo de confirmação (`AUTO`/`MANUAL`), cliente escolhe barbeiro (sim/não), número de WhatsApp da barbearia, prazo de liberação sem contato, notificações (todos / só quando precisa confirmar), fuso horário | a gamificação ativa entra quando ela entrar (2.11) |
 | `categorias` | nome, ordem, `subcategorias[]`, ativa | nome único por tenant (padrão do GlobMenu, 6.1) |
 | `servicos` | `categoriaId`, subcategoria, nome, descrição, preço, **duração base (min)**, ordem, ativo, atributo de restrição (reservado), `perguntas[]` com `opcoes[]` (rótulo, ajuste de duração, ajuste de preço) | nome único dentro da categoria; `perguntas` embutidas |
-| `equipe` | quem entra no sistema: nome, **e-mail**, **hash da senha** (scrypt do Node, sem dependência nova), papel (`ADMIN`, `MANAGER`, `BARBER`), ativo; **`atende`** (aparece na agenda como barbeiro), `horarios[]` por dia da semana (expediente, almoço), folgas, permissões individuais (`recebeAvisos`, `confirmaContato`) | e-mail único por tenant. Barbeiro, gerente e admin ficam na mesma coleção; admin e gerente que também cortam têm `atende` ligado |
+| `equipe` | quem entra no sistema: nome, **e-mail**, **`googleSub`** (identificador da conta Google, gravado no primeiro login; não há senha), papel (`ADMIN`, `MANAGER`, `BARBER`), ativo; **`atende`** (aparece na agenda como barbeiro), `horarios[]` por dia da semana (expediente, almoço), folgas, permissões individuais (`recebeAvisos`, `confirmaContato`) | e-mail único por tenant. Barbeiro, gerente e admin ficam na mesma coleção; admin e gerente que também cortam têm `atende` ligado |
 | `clientes` | **ID gerado no navegador**, nome, **telefone (WhatsApp, obrigatório, criptografado em repouso como no GlobMenu)**, e-mail (quando cadastrado com Google), **contato confirmado** (quando e por quem, ou vazio) | ao cadastrar, o cadastro passa a ser achado pelo e-mail e herda o ID e a confirmação (2.6) |
 | `agendamentos` | `clienteId`, status, **`blocos[]`** (um por pessoa: apelido, `barbeiroId` opcional até alguém puxar, início, fim, serviços com **snapshot** de nome, preço e duração, respostas), modo (`SEQUENCIA` ou `AO_MESMO_TEMPO`, quando há mais de um bloco), totais (duração, preço), **código curto**, quem confirmou e quando | sem `barbeiroId`, início e fim no topo: cada bloco tem os seus (no simultâneo são barbeiros diferentes). Início e fim gerais são derivados dos blocos |
 | `estatisticasMensais` | `mes` ("AAAA-MM" no fuso da barbearia), `servicos[]` (id, nome, quantidade, receita do mês, só atendimento concluído), quando fechou | um resumo por mês encerrado, gravado uma vez e nunca reescrito (único por tenant e mês; mês sem atendimento fica vazio). As análises mostram dia a dia só os últimos 3 meses; os anteriores vêm destes resumos, por mês e por ano, e os agendamentos antigos podem ser apagados sem perder o relatório. Por isso um agendamento de mês encerrado não pode mais ser concluído |
@@ -343,7 +343,7 @@ Rascunho para guiar a conversa, não contrato final. **[Assumido]** feito pelo m
 28. **Análises** (período, métricas, filtros) e a **mecânica da gamificação** ficam para depois, quando já houver dados.
 29. O cliente pode **agendar para mais de uma pessoa** no mesmo agendamento: no final, **"+ pessoas"** adiciona outros serviços para outra pessoa (ex.: o filho). O agendamento é um só e o cliente escolhe entre **atendimento seguido** (um depois do outro, mesmo barbeiro, somando as durações) e **barbeiros diferentes ao mesmo tempo**, em duas abas com os horários que encaixam.
 30. **Um código, várias barbearias:** um só servidor e um só banco atendem todas, cada uma com o seu tenant (resolvido pelo host) e branding (ícones, título, descrição), todos no mesmo repositório. O BarberHouse é o primeiro.
-31. **Login da equipe** (admin, gerente e barbeiro) é por **e-mail e senha**, como no GlobMenu.
+31. **Login da equipe** (admin, gerente e barbeiro) é **só pelo Google** (revisto em 2026-11-28; antes era e-mail e senha). O admin cadastra o e-mail da pessoa e só entra quem tem esse e-mail e está ativo; o `sub` da conta é gravado no primeiro login e conferido depois. Não há senha, troca nem redefinição.
 32. O **contato confirmado** fica ligado a um **ID gerado no navegador** do cliente, não ao número. A confirmação existe porque o gerente ou o admin falou com a pessoa pelo WhatsApp. No cadastro com Google o ID vira o e-mail e leva a confirmação junto.
 33. **Telefone (WhatsApp) é obrigatório** para todo cliente, inclusive com Google.
 34. A **gamificação** fica **fora do primeiro corte**.
@@ -406,7 +406,7 @@ O GlobMenu já tem um fluxo parecido com o nosso: o pedido do site pode nascer e
 ### 6.3. O que não entra direto
 * O código dele é **JavaScript**. O BarberHouse exige **TypeScript estrito** e os limites do `AGENTS.md` (funções de até 20 linhas, arquivos com menos de 500 linhas). Então é **portar**, não copiar.
 * As dependências dele (`react-router-dom`, `dotenv`) seriam **novas** aqui e, pelo `CLAUDE.md`, precisam de aprovação antes. O `ably` está descartado.
-* O login dele é e-mail e senha só para a equipe. O login com Google do cliente é novo.
+* O GlobMenu tinha e-mail e senha para a equipe; aqui a equipe também entra só com o Google (decisão 31), além do cliente.
 * O **motor de disponibilidade** (janelas, estilos, simultâneo) não existe nele.
 
 ### 6.4. Decisões sobre o reaproveitamento
@@ -514,12 +514,12 @@ Lido no GlobMenu (`OrderBuilder`, `PainelLayout`, `SiteAlert`, `index.css`) e no
 
 | Rota | Página | O que mostra |
 |---|---|---|
-| `/painel/entrar` | Login da equipe | E-mail e senha |
+| `/painel/entrar` | Login da equipe | Botão do Google (só e-mail cadastrado) |
 | `/painel` | **Agenda** | Visões **Dia, Semana e Lista**, filtro por barbeiro, pendências destacadas |
 | `/painel/servicos` | Serviços | Abas **Categorias** e **Serviços** |
 | `/painel/equipe` | Equipe | Barbeiros, horários, folgas, papéis e permissões (admin) |
 | `/painel/configuracao` | Configuração | Abas **Sobre** (subtítulo, cor, WhatsApp e endereço), **Aviso**, **Funcionamento** e **Agenda** (inclui a confirmação) (admin) |
-| `/painel/perfil` | Meu perfil | Dados e senha |
+| `/painel/perfil` | Meu perfil | Dados e tema |
 
 São **14 páginas** no primeiro corte (8 do cliente e 6 do painel). Ficam para depois: análises, perfil do barbeiro com heatmap e telas de gamificação.
 

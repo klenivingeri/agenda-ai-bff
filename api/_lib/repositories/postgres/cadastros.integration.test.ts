@@ -122,15 +122,15 @@ describe.skipIf(!URL_DE_TESTE)('repositórios PostgreSQL de cadastro (precisa de
   })
 
   describe('equipe', () => {
-    it('cria, busca por e-mail e id, e atualiza senha e cor', async () => {
+    it('cria, busca por e-mail e id, e vincula o Google e atualiza a cor', async () => {
       const tenant = novoTenant()
       const membro = membroDeTeste(tenant, { email: 'joao@x.com' })
       await banco.repositorios.equipe.criar(membro)
       expect(await banco.repositorios.equipe.buscarPorEmail(tenant, 'joao@x.com')).toEqual(membro)
       expect(await banco.repositorios.equipe.buscarPorId(tenant, membro._id.toHexString())).toEqual(membro)
-      await banco.repositorios.equipe.atualizarSenha(tenant, membro._id.toHexString(), 'novo-hash')
+      await banco.repositorios.equipe.vincularGoogle(tenant, membro._id.toHexString(), 'sub-123')
       await banco.repositorios.equipe.atualizarCorDoPainel(tenant, membro._id.toHexString(), '#ff0000')
-      expect(await banco.repositorios.equipe.buscarPorId(tenant, membro._id.toHexString())).toMatchObject({ senhaHash: 'novo-hash', corDoPainel: '#ff0000' })
+      expect(await banco.repositorios.equipe.buscarPorId(tenant, membro._id.toHexString())).toMatchObject({ googleSub: 'sub-123', corDoPainel: '#ff0000' })
       expect(await banco.repositorios.equipe.buscarPorId('outro-tenant', membro._id.toHexString())).toBeNull()
     })
 

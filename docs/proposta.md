@@ -314,3 +314,10 @@ As etapas 2, 3 e 4 entregam o painel que o cliente vai precisar para existir cat
 **Falta**
 * Revisão de acessibilidade e responsividade nas três larguras (375, 768 e 1280 px), no navegador.
 * Publicação (`barberhouse.eniv.com.br`): servidor na VM com as variáveis `DATABASE_URL`, `SESSION_SECRET`, `DATA_ENCRYPTION_KEY` e `GOOGLE_CLIENT_ID` em `/etc/agenda-ai.env`; aplicar o esquema (`npm run db:aplicar`) e criar o tenant e o admin (`tenant:criar`, `admin:criar`). Passo a passo em `docs/vm.md`.
+
+### Mudança posterior: login da equipe só com o Google (2026-11-28)
+
+* Sem lançamento e sem legado, o login por e-mail e senha foi **removido**: `POST /api/auth/login`, `POST /api/auth/senha`, `POST /painel/equipe/:id/senha`, `services/senha.ts` (scrypt), o formulário de senha e a troca de senha no Perfil.
+* Entrou `POST /api/auth/google` (`{ credencial }`): verifica o ID token (o `GOOGLE_CLIENT_ID` da barbearia ou do ambiente), exige que o e-mail esteja na equipe do tenant do host e ativo, grava o `sub` no primeiro login e passa a conferi-lo. Recusa com 403 `ACESSO_NEGADO`.
+* Banco: `equipe.senha_hash` saiu e entrou `equipe.google_sub` (`esquema.sql`, idempotente). `admin:criar` e o painel do dono cadastram o admin só pelo e-mail.
+* Consequência operacional: o endereço de cada barbearia precisa estar nas origens do cliente OAuth do Google **antes** de o cliente entrar. Perder a conta Google do admin: o dono troca o e-mail dele pelo painel.

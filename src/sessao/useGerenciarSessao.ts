@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react'
-import type { LoginPedidoDto } from '../../shared/contracts.ts'
+import type { LoginGooglePedidoDto } from '../../shared/contracts.ts'
 import { entrarNoPainel, sairDoPainel } from '@/services/autenticacaoService.ts'
 import { buscarEstadoDaSessao } from './buscarEstadoDaSessao.ts'
 import type { EstadoDaSessao } from './estadoDaSessao.ts'
@@ -35,7 +35,7 @@ function useRevalidarAoVoltar(definirEstado: DefinirEstado): void {
 
 /** Entrar e sair: só mudam o estado quando o servidor confirma (entrar) ou independentemente do resultado (sair). */
 function useEntrarESair(definirEstado: DefinirEstado): Pick<ContextoDaSessao, 'entrar' | 'sair'> {
-  const entrar = useCallback(async (pedido: LoginPedidoDto) => {
+  const entrar = useCallback(async (pedido: LoginGooglePedidoDto) => {
     definirEstado({ situacao: 'autenticado', usuario: (await entrarNoPainel(pedido)).usuario })
   }, [definirEstado])
 

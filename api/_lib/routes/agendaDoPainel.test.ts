@@ -5,11 +5,10 @@ import { criarAplicacao } from '../aplicacao.ts'
 import type { MembroEquipeDoc, ServicoDoc } from '../models/documentos.ts'
 import { FakeRepositorios } from '../repositories/fakes.ts'
 import { criarAdmin, criarTenant } from '../services/provisionamento.ts'
-import { gerarHashDeSenha } from '../services/senha.ts'
 import { ROTAS } from './index.ts'
+import { verificarGoogleDeTeste } from './googleDeTeste.ts'
 
-const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32), dataEncryptionKey: 'ab'.repeat(32) }
-const SENHA = 'senha-longa-1'
+const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32), googleClientId: 'teste', dataEncryptionKey: 'ab'.repeat(32) }
 const CLIENTE = '11111111-1111-4111-8111-111111111111'
 const semana = Array.from({ length: 7 }, (_, diaSemana) => ({ diaSemana, expediente: { inicio: '09:00', fim: '18:00' }, almoco: null }))
 
@@ -19,22 +18,22 @@ const periodo = `?data=${new Date(Date.now() - 86_400_000).toISOString().slice(0
 async function montar() {
   const repositorios = new FakeRepositorios()
   const tenant = await criarTenant(repositorios, { nome: 'Casa' })
-  await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com', senha: SENHA })
+  await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com' })
   const joao: MembroEquipeDoc = {
-    _id: new ObjectId(), tenant, nome: 'João', email: 'j@x.com', senhaHash: 'x', papel: 'BARBER', ativo: true, atende: true,
+    _id: new ObjectId(), tenant, nome: 'João', email: 'j@x.com', papel: 'BARBER', ativo: true, atende: true,
     horarios: semana, folgas: [], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date(),
   }
   const cabelo: ServicoDoc = { _id: new ObjectId(), tenant, categoriaId: new ObjectId(), subcategoria: null, nome: 'Cabelo', descricao: '', preco: 40, duracaoBaseMin: 30, ordem: 0, ativo: true, restricaoCombinacao: [], perguntas: [] }
   repositorios.equipe.itens.push(joao)
   repositorios.catalogo.servicos.push(cabelo)
-  const aplicacao = criarAplicacao({ ambiente, rotas: ROTAS, obterRepositorios: async () => repositorios })
+  const aplicacao = criarAplicacao({ ambiente, rotas: ROTAS, obterRepositorios: async () => repositorios, verificarGoogle: verificarGoogleDeTeste })
   const chamar = (metodo: string, caminho: string, corpo?: unknown, cabecalhos: Record<string, string> = {}): Promise<Response> =>
     aplicacao(new Request(`http://localhost/api${caminho}`, {
       method: metodo,
       headers: { 'x-tenant-id': tenant, ...(corpo === undefined ? {} : { 'content-type': 'application/json' }), ...cabecalhos },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
     }))
-  const login = await chamar('POST', '/auth/login', { email: 'dono@casa.com', senha: SENHA })
+  const login = await chamar('POST', '/auth/google', { credencial: 'dono@casa.com' })
   const admin = { cookie: (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '' }
   return { chamar, admin, repositorios, tenant, joao, cabelo }
 }
@@ -79,10 +78,8 @@ describe('GET /painel/agenda', () => {
   it('o contador some para o barbeiro sem a permissão de avisos e volta com ela', async () => {
     const cenario = await montar()
     await agendarAmanha(cenario)
-    const senhaHash = (await cenario.repositorios.equipe.buscarPorEmail(cenario.tenant, 'dono@casa.com'))?.senhaHash ?? ''
     cenario.joao.email = 'joao@casa.com'
-    cenario.joao.senhaHash = senhaHash
-    const login = await cenario.chamar('POST', '/auth/login', { email: 'joao@casa.com', senha: SENHA })
+    const login = await cenario.chamar('POST', '/auth/google', { credencial: 'joao@casa.com' })
     const barbeiro = { cookie: (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '' }
     const ler = async () => ((await (await cenario.chamar('GET', `/painel/agenda${periodo}`, undefined, barbeiro)).json()) as AgendaDoPainelDto).pendentes
     expect(await ler()).toBeNull()
@@ -176,9 +173,9 @@ describe('POST /painel/agendamentos (a equipe agenda)', () => {
   })
 
   async function entrarComo(cenario: Cenario, papel: 'MANAGER' | 'BARBER'): Promise<{ cookie: string }> {
-    const membro: MembroEquipeDoc = { ...cenario.joao, _id: new ObjectId(), email: `${papel.toLowerCase()}@x.com`, papel, senhaHash: await gerarHashDeSenha(SENHA) }
+    const membro: MembroEquipeDoc = { ...cenario.joao, _id: new ObjectId(), email: `${papel.toLowerCase()}@x.com`, papel }
     cenario.repositorios.equipe.itens.push(membro)
-    const login = await cenario.chamar('POST', '/auth/login', { email: membro.email, senha: SENHA })
+    const login = await cenario.chamar('POST', '/auth/google', { credencial: membro.email })
     return { cookie: (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '' }
   }
 

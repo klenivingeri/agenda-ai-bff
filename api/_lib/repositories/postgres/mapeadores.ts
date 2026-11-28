@@ -134,7 +134,7 @@ export interface LinhaMembro {
   tenant: string
   nome: string
   email: string
-  senha_hash: string
+  google_sub: string | null
   papel: MembroEquipeDoc['papel']
   ativo: boolean
   atende: boolean
@@ -147,9 +147,9 @@ export interface LinhaMembro {
 
 export function membroDeLinha(linha: LinhaMembro): MembroEquipeDoc {
   return {
-    _id: paraObjectId(linha.id), tenant: linha.tenant, nome: linha.nome, email: linha.email, senhaHash: linha.senha_hash, papel: linha.papel,
+    _id: paraObjectId(linha.id), tenant: linha.tenant, nome: linha.nome, email: linha.email, papel: linha.papel,
     ativo: linha.ativo, atende: linha.atende, horarios: linha.horarios, folgas: linha.folgas, permissoes: linha.permissoes,
-    corDoPainel: linha.cor_do_painel ?? undefined, criadoEm: linha.criado_em,
+    googleSub: linha.google_sub ?? undefined, corDoPainel: linha.cor_do_painel ?? undefined, criadoEm: linha.criado_em,
   }
 }
 

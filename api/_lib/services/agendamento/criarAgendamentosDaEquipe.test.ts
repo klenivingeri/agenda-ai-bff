@@ -17,7 +17,7 @@ const semana = Array.from({ length: 7 }, (_, diaSemana) => ({ diaSemana, expedie
 
 function barbeiro(tenant: string, nome: string): MembroEquipeDoc {
   return {
-    _id: new ObjectId(), tenant, nome, email: `${nome}@x.com`, senhaHash: 'x', papel: 'BARBER', ativo: true, atende: true,
+    _id: new ObjectId(), tenant, nome, email: `${nome}@x.com`, papel: 'BARBER', ativo: true, atende: true,
     horarios: semana, folgas: [], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date(),
   }
 }
@@ -29,7 +29,7 @@ function servico(tenant: string, nome: string, preco: number, duracaoBaseMin: nu
 async function cenario() {
   const repositorios = new FakeRepositorios()
   const tenant = await criarTenant(repositorios, { nome: 'Casa' })
-  await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com', senha: 'senha-longa-1' })
+  await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com' })
   const dono = repositorios.equipe.itens[0]
   if (!dono) throw new Error('admin ausente')
   const joao = barbeiro(tenant, 'João')

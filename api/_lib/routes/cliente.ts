@@ -1,11 +1,11 @@
 import { cookieDeCliente, cookieDeClienteEncerrado, requisicaoEhSegura } from '../http/cookies.ts'
-import { ErroHttp } from '../http/ErroHttp.ts'
 import { exigirTexto, lerCorpoJson } from '../http/corpo.ts'
 import { respostaJson } from '../http/respostas.ts'
 import type { ExecutorDeRota } from '../http/roteador.ts'
 import { lerIdDoNavegador } from '../services/agendamento/validacaoPedido.ts'
 import { montarPerfil, vincularNavegadorAConta } from '../services/cliente/contaDoCliente.ts'
 import { identificarCliente, lerContaDaRequisicao } from '../services/cliente/identidade.ts'
+import { prepararLoginGoogle } from '../services/googleVerificador.ts'
 import { DURACAO_DA_SESSAO_DO_CLIENTE_SEGUNDOS, criarTokenDoCliente } from '../services/sessaoCliente.ts'
 import { resolverBarbeariaPublica, resolverTenantPublico } from '../services/tenant.ts'
 
@@ -26,11 +26,8 @@ export const entrarComGoogle: ExecutorDeRota = async ({ requisicao, ambiente, ob
   const repositorios = await obterRepositorios()
   const barbearia = await resolverBarbeariaPublica(requisicao, repositorios.barbearias)
   const { tenant } = barbearia
-  const clientId = barbearia.googleClientId || ambiente.googleClientId
-  if (!verificarGoogle || !clientId) {
-    throw new ErroHttp(503, 'LOGIN_GOOGLE_INDISPONIVEL', `Login com Google não configurado para a barbearia ${JSON.stringify(tenant)} (sem googleClientId nem GOOGLE_CLIENT_ID).`)
-  }
-  const conta = await verificarGoogle(exigirTexto(corpo, 'credencial'), clientId)
+  const { verificar, clientId } = prepararLoginGoogle(barbearia, ambiente, verificarGoogle)
+  const conta = await verificar(exigirTexto(corpo, 'credencial'), clientId)
   await vincularNavegadorAConta(tenant, lerIdDoNavegadorSeHouver(requisicao), conta.email, repositorios)
   const expiraEm = agoraEmSegundos() + DURACAO_DA_SESSAO_DO_CLIENTE_SEGUNDOS
   const token = criarTokenDoCliente({ ...conta, tenant, expiraEm }, ambiente.sessionSecret)

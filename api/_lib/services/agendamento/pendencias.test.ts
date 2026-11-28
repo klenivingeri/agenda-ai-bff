@@ -6,7 +6,7 @@ import { contarPendencias, recebeAvisos } from './pendencias.ts'
 
 function membro(papel: MembroEquipeDoc['papel'], recebeAvisosPermissao = false): MembroEquipeDoc {
   return {
-    _id: new ObjectId(), tenant: 't', nome: 'M', email: 'm@x.com', senhaHash: 'x', papel, ativo: true, atende: true, horarios: [], folgas: [],
+    _id: new ObjectId(), tenant: 't', nome: 'M', email: 'm@x.com', papel, ativo: true, atende: true, horarios: [], folgas: [],
     permissoes: { recebeAvisos: recebeAvisosPermissao, confirmaContato: false }, criadoEm: new Date(),
   }
 }

@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { ErroHttp } from '../http/ErroHttp.ts'
 import { FakeRepositorios } from '../repositories/fakes.ts'
-import { abrirSessao, alterarCorDoPainel, alterarSenha, entrar, exigirAcessoAPagina, membroDaSessao } from './autenticacao.ts'
+import { abrirSessao, alterarCorDoPainel, entrarMembroComGoogle, exigirAcessoAPagina, membroDaSessao } from './autenticacao.ts'
 import { criarAdmin, criarTenant } from './provisionamento.ts'
-import { conferirSenha } from './senha.ts'
 
 const SEGREDO = 's'.repeat(32)
-const SENHA = 'senha-longa-1'
 
 async function cenario() {
   const repositorios = new FakeRepositorios()
   const tenant = await criarTenant(repositorios, { nome: 'Casa' })
-  await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com', senha: SENHA })
+  await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com' })
   const membro = await repositorios.equipe.buscarPorEmail(tenant, 'dono@casa.com')
   if (!membro) throw new Error('Admin não criado')
   return { repositorios, tenant, membro }
@@ -27,24 +25,28 @@ async function codigoDoErro(promessa: Promise<unknown>): Promise<string> {
   return `${erro.status} ${erro.codigo}`
 }
 
-describe('entrar', () => {
-  it('aceita a credencial certa, mesmo com caixa e espaços no e-mail', async () => {
+describe('entrarMembroComGoogle', () => {
+  const conta = { email: 'dono@casa.com', nome: 'Dono', sub: 'sub-1' }
+
+  it('deixa entrar quem está na equipe e grava o sub no primeiro login', async () => {
     const { repositorios, tenant } = await cenario()
-    expect((await entrar(repositorios.equipe, tenant, ' DONO@casa.com ', SENHA)).nome).toBe('Dono')
+    expect((await entrarMembroComGoogle(repositorios.equipe, tenant, conta)).googleSub).toBe('sub-1')
+    expect((await repositorios.equipe.buscarPorEmail(tenant, 'dono@casa.com'))?.googleSub).toBe('sub-1')
   })
 
-  it('dá a mesma resposta para e-mail inexistente, senha errada e e-mail malformado', async () => {
+  it('só a mesma conta Google volta a entrar; outra conta com o mesmo e-mail é barrada', async () => {
     const { repositorios, tenant } = await cenario()
-    for (const [email, senha] of [['ninguem@casa.com', SENHA], ['dono@casa.com', 'errada-123'], ['sem-arroba', SENHA]] as const) {
-      expect(await codigoDoErro(entrar(repositorios.equipe, tenant, email, senha))).toBe('401 CREDENCIAIS_INVALIDAS')
-    }
+    await entrarMembroComGoogle(repositorios.equipe, tenant, conta)
+    expect((await entrarMembroComGoogle(repositorios.equipe, tenant, conta)).nome).toBe('Dono')
+    expect(await codigoDoErro(entrarMembroComGoogle(repositorios.equipe, tenant, { ...conta, sub: 'sub-outro' }))).toBe('403 ACESSO_NEGADO')
   })
 
-  it('recusa membro desativado e login em outro tenant', async () => {
+  it('barra e-mail fora da equipe, de outro tenant e de membro desativado', async () => {
     const { repositorios, tenant, membro } = await cenario()
-    expect(await codigoDoErro(entrar(repositorios.equipe, 'outro-tenant', 'dono@casa.com', SENHA))).toBe('401 CREDENCIAIS_INVALIDAS')
+    expect(await codigoDoErro(entrarMembroComGoogle(repositorios.equipe, tenant, { ...conta, email: 'ninguem@casa.com' }))).toBe('403 ACESSO_NEGADO')
+    expect(await codigoDoErro(entrarMembroComGoogle(repositorios.equipe, 'outro-tenant', conta))).toBe('403 ACESSO_NEGADO')
     membro.ativo = false
-    expect(await codigoDoErro(entrar(repositorios.equipe, tenant, 'dono@casa.com', SENHA))).toBe('401 CREDENCIAIS_INVALIDAS')
+    expect(await codigoDoErro(entrarMembroComGoogle(repositorios.equipe, tenant, conta))).toBe('403 ACESSO_NEGADO')
   })
 })
 
@@ -78,21 +80,6 @@ describe('exigirAcessoAPagina', () => {
     expect(() => exigirAcessoAPagina(membro, 'equipe')).not.toThrow()
     expect(() => exigirAcessoAPagina({ ...membro, papel: 'BARBER' }, 'equipe')).toThrow(/BARBER.*"equipe"/)
     expect(() => exigirAcessoAPagina({ ...membro, papel: 'BARBER' }, 'agenda')).not.toThrow()
-  })
-})
-
-describe('alterarSenha', () => {
-  it('troca a senha com a atual correta', async () => {
-    const { repositorios, membro } = await cenario()
-    await alterarSenha(repositorios.equipe, membro, SENHA, 'outra-senha-9')
-    expect(await conferirSenha('outra-senha-9', membro.senhaHash)).toBe(true)
-  })
-
-  it('recusa senha atual errada e nova senha curta, sem trocar nada', async () => {
-    const { repositorios, membro } = await cenario()
-    expect(await codigoDoErro(alterarSenha(repositorios.equipe, membro, 'errada-123', 'outra-senha-9'))).toBe('403 SENHA_ATUAL_INCORRETA')
-    expect(await codigoDoErro(alterarSenha(repositorios.equipe, membro, SENHA, 'curta'))).toBe('400 SENHA_FRACA')
-    expect(await conferirSenha(SENHA, membro.senhaHash)).toBe(true)
   })
 })
 

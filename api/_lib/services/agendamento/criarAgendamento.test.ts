@@ -19,7 +19,7 @@ const semana = Array.from({ length: 7 }, (_, diaSemana) => ({ diaSemana, expedie
 
 function barbeiro(tenant: string, nome: string): MembroEquipeDoc {
   return {
-    _id: new ObjectId(), tenant, nome, email: `${nome}@x.com`, senhaHash: 'x', papel: 'BARBER', ativo: true, atende: true,
+    _id: new ObjectId(), tenant, nome, email: `${nome}@x.com`, papel: 'BARBER', ativo: true, atende: true,
     horarios: semana, folgas: [], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date(),
   }
 }

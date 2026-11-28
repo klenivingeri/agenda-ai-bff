@@ -1,14 +1,12 @@
 import {
   LIMITES_EQUIPE,
   PAPEIS,
-  SENHA_MINIMA,
   type FolgaDto,
   type HorarioSemanalDto,
   type IntervaloDoDiaDto,
   type MembroPedidoDto,
   type NovoMembroPedidoDto,
   type PermissoesDto,
-  type RedefinirSenhaPedidoDto,
 } from '../../../shared/contracts.ts'
 import { campoInvalido, lerBooleano, lerEnumerado, lerLista, lerNumero, lerObjeto, lerTexto, lerTextoLivre, lerTextoNoFormato } from './leituraDeCampos.ts'
 import { horaEmMinutos as emMinutos } from './disponibilidade/tempoLocal.ts'
@@ -94,13 +92,6 @@ function lerDadosDoMembro(dados: Record<string, unknown>): MembroPedidoDto {
   }
 }
 
-/** Senha nova: o tamanho mínimo vale já no pedido, e o máximo evita derivar chave de texto gigante. */
-function lerSenhaNova(valor: unknown, campo: string): string {
-  if (typeof valor === 'string' && valor.length >= SENHA_MINIMA && valor.length <= LIMITES_EQUIPE.senhaMaxima) return valor
-  const tamanho = typeof valor === 'string' ? `${valor.length} caracteres` : typeof valor
-  throw campoInvalido(campo, tamanho, `texto de ${SENHA_MINIMA} a ${LIMITES_EQUIPE.senhaMaxima} caracteres`)
-}
-
 function lerEmail(valor: unknown): string {
   try {
     return normalizarEmail(typeof valor === 'string' ? valor : '')
@@ -117,10 +108,5 @@ export function lerMembroEdicao(corpo: unknown): MembroPedidoDto {
 /** Valida POST /painel/equipe. */
 export function lerMembroNovo(corpo: unknown): NovoMembroPedidoDto {
   const dados = lerObjeto(corpo, 'corpo')
-  return { ...lerDadosDoMembro(dados), email: lerEmail(dados.email), senha: lerSenhaNova(dados.senha, 'senha') }
-}
-
-/** Valida POST /painel/equipe/:id/senha. */
-export function lerRedefinicaoDeSenha(corpo: unknown): RedefinirSenhaPedidoDto {
-  return { novaSenha: lerSenhaNova(lerObjeto(corpo, 'corpo').novaSenha, 'novaSenha') }
+  return { ...lerDadosDoMembro(dados), email: lerEmail(dados.email) }
 }

@@ -1,7 +1,7 @@
 import { basename, extname, join, resolve, sep } from 'node:path'
 
 /**
- * Arquivos do build (`dist/`) servidos pelo próprio servidor da VM. As regras de cache repetem o `vercel.json`: o que o Vite
+ * Arquivos do build (`dist/`) servidos pelo próprio servidor da VM. Regras de cache: o que o Vite
  * gera tem hash no nome (imutável por um ano); o service worker nunca pode ficar em cache, senão o app não atualiza.
  */
 

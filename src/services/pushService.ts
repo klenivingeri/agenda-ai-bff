@@ -14,7 +14,8 @@ async function lerRegistro(): Promise<ServiceWorkerRegistration | null> {
 
 /** Olha o navegador e decide se vale mostrar o aviso de notificações. Nunca rejeita: na dúvida, não mostra nada. */
 export async function consultarAvisoDePush(chaveVapid: string, destino: DestinoDoPush): Promise<AvisoDePush> {
-  if (FORCAR_AVISOS) return 'ativar'
+  const dispensado = storage.ler(chaveDePushDispensado(destino)) === '1'
+  if (FORCAR_AVISOS) return dispensado ? 'nenhum' : 'ativar'
   try {
     const registro = await lerRegistro()
     const inscricao = registro ? await registro.pushManager.getSubscription() : null
@@ -23,7 +24,7 @@ export async function consultarAvisoDePush(chaveVapid: string, destino: DestinoD
       chaveConfigurada: chaveVapid !== '',
       permissao: registro ? Notification.permission : 'default',
       inscrito: inscricao !== null,
-      dispensado: storage.ler(chaveDePushDispensado(destino)) === '1',
+      dispensado,
     })
   } catch {
     return 'nenhum'

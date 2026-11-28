@@ -70,7 +70,8 @@ export interface RepositorioEquipe {
   listar(tenant: string): Promise<MembroEquipeDoc[]>
   buscarPorEmail(tenant: string, email: string): Promise<MembroEquipeDoc | null>
   buscarPorId(tenant: string, id: string): Promise<MembroEquipeDoc | null>
-  atualizarSenha(tenant: string, id: string, senhaHash: string): Promise<void>
+  /** Grava o `sub` da conta Google no primeiro login do membro. */
+  vincularGoogle(tenant: string, id: string, googleSub: string): Promise<void>
   atualizarCorDoPainel(tenant: string, id: string, cor: string): Promise<void>
   criar(membro: MembroEquipeDoc): Promise<void>
   /** Substitui pelo _id (dentro do tenant). */

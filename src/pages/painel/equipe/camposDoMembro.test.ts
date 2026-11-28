@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MembroAdminDto } from '../../../../shared/contracts.ts'
 import { FUNCIONAMENTO_PADRAO } from '../../../../shared/funcionamento.ts'
-import { camposDoMembro, lerSenhaDigitada, paraMembroPedido, paraNovoMembroPedido } from './camposDoMembro.ts'
+import { camposDoMembro, paraMembroPedido, paraNovoMembroPedido } from './camposDoMembro.ts'
 
 const membro: MembroAdminDto = {
   id: 'm1',
@@ -58,14 +58,12 @@ describe('equipe: formulário do membro', () => {
     expect(paraMembroPedido(desligado, FUNCIONAMENTO_PADRAO).horarios[1]).toEqual({ diaSemana: 1, expediente: null, almoco: null })
   })
 
-  it('confere nome, folgas e, no convite, e-mail e senha', () => {
+  it('confere nome, folgas e, no convite, o e-mail', () => {
     const base = camposDoMembro(membro, FUNCIONAMENTO_PADRAO)
     expect(() => paraMembroPedido({ ...base, nome: ' ' }, FUNCIONAMENTO_PADRAO)).toThrow(/nome/)
     expect(() => paraMembroPedido({ ...base, folgas: [{ data: '', motivo: '' }] }, FUNCIONAMENTO_PADRAO)).toThrow(/Folga 1/)
     expect(() => paraMembroPedido({ ...base, folgas: [{ data: '2026-12-25', motivo: '' }, { data: '2026-12-25', motivo: '' }] }, FUNCIONAMENTO_PADRAO)).toThrow(/mais de uma vez/)
-    expect(() => paraNovoMembroPedido({ ...base, email: 'x', senha: 'senha-longa-1' }, FUNCIONAMENTO_PADRAO)).toThrow(/E-mail/)
-    expect(() => paraNovoMembroPedido({ ...base, senha: 'curta' }, FUNCIONAMENTO_PADRAO)).toThrow(/Senha/)
-    expect(paraNovoMembroPedido({ ...base, senha: 'senha-longa-1' }, FUNCIONAMENTO_PADRAO)).toMatchObject({ email: 'joao@casa.com', senha: 'senha-longa-1' })
-    expect(lerSenhaDigitada('12345678')).toBe('12345678')
+    expect(() => paraNovoMembroPedido({ ...base, email: 'x' }, FUNCIONAMENTO_PADRAO)).toThrow(/E-mail/)
+    expect(paraNovoMembroPedido(base, FUNCIONAMENTO_PADRAO)).toMatchObject({ email: 'joao@casa.com' })
   })
 })

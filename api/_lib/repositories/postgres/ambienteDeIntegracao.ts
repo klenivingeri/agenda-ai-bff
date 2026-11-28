@@ -45,7 +45,7 @@ export async function fecharBancoDeTeste({ pool }: BancoDeTeste): Promise<void> 
 
 export function membroDeTeste(tenant: string, extra: Partial<MembroEquipeDoc> = {}): MembroEquipeDoc {
   return {
-    _id: new ObjectId(), tenant, nome: 'João', email: `${randomUUID().slice(0, 6)}@x.com`, senhaHash: 'hash', papel: 'BARBER', ativo: true, atende: true,
+    _id: new ObjectId(), tenant, nome: 'João', email: `${randomUUID().slice(0, 6)}@x.com`, papel: 'BARBER', ativo: true, atende: true,
     horarios: [{ diaSemana: 1, expediente: { inicio: '09:00', fim: '18:00' }, almoco: null }],
     folgas: [{ data: '2026-12-25', motivo: 'Natal' }], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date('2026-01-01T10:00:00Z'), ...extra,
   }

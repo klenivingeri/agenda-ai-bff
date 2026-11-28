@@ -16,7 +16,7 @@ function Titulo({ texto }: { texto: string }) {
 
 interface DadosProps {
   formulario: FormularioDeMembro
-  /** Convite: pede e-mail e senha. Edição: o e-mail só aparece, sem mudar. */
+  /** Convite: pede o e-mail da conta Google. Edição: o e-mail só aparece, sem mudar. */
   convite: boolean
   /** Quem edita a si mesmo não muda o próprio papel nem se desativa (o BFF também recusa). */
   ehVoceMesmo: boolean
@@ -26,8 +26,7 @@ function CamposDeAcesso({ formulario: { campos, mudar }, convite }: DadosProps) 
   return (
     <>
       <CampoDeTexto rotulo="Nome" required maxLength={LIMITES_EQUIPE.nome} value={campos.nome} onChange={(e) => mudar({ nome: e.target.value })} />
-      <CampoDeTexto rotulo="E-mail" type="email" autoComplete="off" required readOnly={!convite} value={campos.email} onChange={(e) => mudar({ email: e.target.value })} />
-      {convite && <CampoDeTexto rotulo="Senha inicial" type="text" autoComplete="off" dica="Ao menos 8 caracteres. A pessoa troca depois no Perfil." value={campos.senha} onChange={(e) => mudar({ senha: e.target.value })} />}
+      <CampoDeTexto rotulo="E-mail da conta Google" type="email" autoComplete="off" required readOnly={!convite} dica={convite ? 'A pessoa entra no painel com a conta Google deste e-mail. Não dá para mudar depois.' : undefined} value={campos.email} onChange={(e) => mudar({ email: e.target.value })} />
     </>
   )
 }

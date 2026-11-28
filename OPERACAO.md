@@ -22,7 +22,7 @@ clientes ──HTTPS──> Caddy (VM, portas 80/443) ──> Node (VM, 127.0.0.
 - **O tenant (a barbearia) é o endereço** que o cliente digitou. Hoje há uma barbearia real: **Barber House**, em
   `https://barberhouse.eniv.com.br`.
 - **O painel do dono** (`agenda-ai-painel`) é outro projeto, que roda **só na sua máquina**. Ele cria e gerencia barbearias, assinaturas,
-  Pix e senhas, e grava no mesmo banco.
+  Pix e quem entra em cada barbearia (pelo e-mail), e grava no mesmo banco.
 
 ## 2. O que fica onde
 
@@ -105,7 +105,7 @@ cd ../agenda-ai-painel
 npm run dev
 ```
 
-Abra `http://localhost:4000`. Daqui você cria barbearias, define assinatura e valores, muda a chave Pix, redefine senhas, bloqueia
+Abra `http://localhost:4000`. Daqui você cria barbearias, define assinatura e valores, muda a chave Pix, cadastra admins pelo e-mail, bloqueia
 membros, edita domínios e planos do Mercado Pago.
 
 - **Não tem login**: quem acessa a sua máquina acessa o painel. Ele só escuta em `127.0.0.1`. **Nunca** publique este painel na
@@ -126,6 +126,14 @@ Depois:
 ```bash
 bash scripts/implantar.sh              # código novo, sem mudar o banco
 bash scripts/implantar.sh --esquema    # use quando você mudou api/_lib/db/esquema.sql
+```
+
+**No PowerShell do Windows** o `bash` abre o WSL (que costuma estar sem distribuição e dá `execvpe(/bin/bash) failed`). Chame o Git Bash direto,
+ou use um terminal "Git Bash" no VS Code:
+
+```powershell
+& "C:\Program Files\Git\bin\bash.exe" scripts/implantar.sh
+& "C:\Program Files\Git\bin\bash.exe" scripts/implantar.sh --esquema
 ```
 
 O que o script faz, em ordem: envia o código da sua pasta (sem `.env`, `.git` nem `node_modules`) e espelha em `/opt/agenda-ai`,
@@ -171,14 +179,14 @@ Para sair: `exit`.
 
 ## 8. Cadastrar uma barbearia nova
 
-**Jeito recomendado: pelo painel** (seção 5). "Nova empresa" cria a barbearia, o admin com senha gerada (mostrada uma única vez, anote!)
+**Jeito recomendado: pelo painel** (seção 5). "Nova barbearia" cria a barbearia, o admin (só o e-mail dele; ele entra com a conta Google, não há senha)
 e a assinatura inicial. No campo de endereço use `nome-da-barbearia.eniv.com.br`.
 
 Pelo terminal (com o túnel aberto):
 
 ```bash
 npm run tenant:criar -- --nome "Casa do João" --tenant casa-do-joao --dominio casa-do-joao.eniv.com.br
-ADMIN_SENHA="uma-senha-forte" npm run admin:criar -- --tenant casa-do-joao --nome "João" --email joao@exemplo.com
+npm run admin:criar -- --tenant casa-do-joao --nome "João" --email joao@gmail.com
 ```
 
 Mais um endereço para a mesma barbearia: `npm run tenant:dominio -- --tenant casa-do-joao --dominio outro.endereco.com`.
@@ -189,8 +197,9 @@ Depois de cadastrar:
    segundos).
 2. **Domínio próprio** da barbearia (ex.: `casadojoao.com.br`): a barbearia cria, no DNS dela, um registro **A** apontando para
    `201.23.75.18`, e você cadastra o domínio (painel ou `tenant:dominio`).
-3. **Login com Google**: se a barbearia usa o login do Google dos clientes, o endereço novo precisa estar em "Origens JavaScript
-   autorizadas" no cliente OAuth do Google Cloud.
+3. **Login com Google (obrigatório)**: a equipe e os clientes entram pelo Google. Cadastre o endereço novo (`https://...`) em "Origens
+   JavaScript autorizadas" no cliente OAuth do Google Cloud **antes de avisar o cliente**; sem isso o botão do Google não funciona. O
+   painel lembra disso ao criar a barbearia. Só entra na equipe quem tem o e-mail cadastrado (conta Google com aquele e-mail).
 4. **Ícones e marca**: pasta `branding/<tenant>/`. O que faltar usa `branding/_default`. Mudou a marca? Publique de novo (seção 6).
 
 Limite do Let's Encrypt: 50 certificados **novos** por semana para o mesmo domínio. Sobra para o começo.

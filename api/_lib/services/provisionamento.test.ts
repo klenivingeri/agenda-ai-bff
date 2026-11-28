@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { FakeRepositorios } from '../repositories/fakes.ts'
-import { conferirSenha } from './senha.ts'
 import { adicionarDominioAoTenant, criarAdmin, criarTenant, gerarChavesVapidDoTenant, normalizarDominio, normalizarEmail } from './provisionamento.ts'
 
 describe('provisionamento', () => {
@@ -30,10 +29,10 @@ describe('provisionamento', () => {
 
   it('cria a barbearia com domínio e acrescenta outros sem repetir', async () => {
     const repositorios = new FakeRepositorios()
-    const tenant = await criarTenant(repositorios, { nome: 'Casa', dominio: 'Casa.vercel.app' })
+    const tenant = await criarTenant(repositorios, { nome: 'Casa', dominio: 'Casa.eniv.com.br' })
     await adicionarDominioAoTenant(repositorios, tenant, 'casa.com.br')
     await adicionarDominioAoTenant(repositorios, tenant, 'casa.com.br')
-    expect((await repositorios.barbearias.buscarAtiva(tenant))?.dominios).toEqual(['casa.vercel.app', 'casa.com.br'])
+    expect((await repositorios.barbearias.buscarAtiva(tenant))?.dominios).toEqual(['casa.eniv.com.br', 'casa.com.br'])
     await expect(adicionarDominioAoTenant(repositorios, 'nao-existe', 'x.com.br')).rejects.toThrow('"nao-existe"')
   })
 
@@ -49,14 +48,13 @@ describe('provisionamento', () => {
     expect((await repositorios.barbearias.buscarAtiva(tenant))?.vapidPublicKey).toBe(guardada?.vapidPublicKey)
   })
 
-  it('cria o admin com e-mail normalizado e senha em hash', async () => {
+  it('cria o admin só com o e-mail normalizado, sem senha', async () => {
     const repositorios = new FakeRepositorios()
     const tenant = await criarTenant(repositorios, { nome: 'Casa' })
-    await criarAdmin(repositorios, { tenant, nome: 'Dono', email: '  Dono@Casa.COM ', senha: 'senha-longa-1' })
+    await criarAdmin(repositorios, { tenant, nome: 'Dono', email: '  Dono@Casa.COM ' })
     const admin = await repositorios.equipe.buscarPorEmail(tenant, 'dono@casa.com')
     expect(admin?.papel).toBe('ADMIN')
-    expect(admin?.senhaHash).not.toContain('senha-longa-1')
-    expect(await conferirSenha('senha-longa-1', admin?.senhaHash ?? '')).toBe(true)
+    expect(admin?.googleSub).toBeUndefined()
   })
 
   it('recusa admin de barbearia que não existe, dizendo o tenant recebido', async () => {

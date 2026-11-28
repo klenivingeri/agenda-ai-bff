@@ -23,6 +23,15 @@ describe('marca por host', () => {
     expect(await resposta.json()).toMatchObject({ name: 'Barber House' })
   })
 
+  it('o painel tem o próprio manifest: abre em /painel, com nome e identificador próprios, e o do site segue em /', async () => {
+    const chamar = await aplicacaoComBarbearia()
+    const painel = await chamar('/site/manifest-painel.webmanifest', 'barberhouse.eniv.com.br')
+    expect(painel.status).toBe(200)
+    expect(painel.headers.get('vary')).toBe('Host')
+    expect(await painel.json()).toMatchObject({ id: '/painel', name: 'Barber House Painel', start_url: '/painel', scope: '/painel' })
+    expect(await (await chamar('/site/manifest.webmanifest', 'barberhouse.eniv.com.br')).json()).toMatchObject({ start_url: '/', scope: '/' })
+  })
+
   it('host desconhecido recebe o manifest neutro, não um erro', async () => {
     const chamar = await aplicacaoComBarbearia()
     const resposta = await chamar('/site/manifest.webmanifest', 'ninguem.com.br')

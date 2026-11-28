@@ -6,7 +6,7 @@ export function Destaques({ itens }: { itens: readonly string[] }) {
     <ul className="mt-8 space-y-4">
       {itens.map((item) => (
         <li key={item} className="flex items-start gap-3 text-lg text-neutral-200">
-          <span className="mt-1 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-orange-500/15 text-orange-400"><Check aria-hidden="true" className="h-4 w-4" /></span>
+          <span className="mt-1 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-teal-500/15 text-teal-400"><Check aria-hidden="true" className="h-4 w-4" /></span>
           {item}
         </li>
       ))}

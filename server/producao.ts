@@ -42,7 +42,9 @@ async function servirArquivo(entrada: IncomingMessage, saida: ServerResponse, ca
 /** Todo caminho que não é API nem arquivo do build abre o app: o HTML sai da rota de página, com a marca do host. */
 async function servirPagina(entrada: IncomingMessage, saida: ServerResponse, aplicacao: AplicacaoFetch): Promise<void> {
   const requisicao = await paraRequisicao(entrada)
-  const pagina = new Request(new URL('/api/site/pagina', requisicao.url), { headers: requisicao.headers })
+  const endereco = new URL('/api/site/pagina', requisicao.url)
+  endereco.searchParams.set('caminho', new URL(entrada.url ?? '/', 'http://local').pathname)
+  const pagina = new Request(endereco, { headers: requisicao.headers })
   await enviarResposta(await aplicacao(pagina), saida)
 }
 

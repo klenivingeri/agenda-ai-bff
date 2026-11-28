@@ -37,7 +37,7 @@ function CartaoDeServico({ nome, detalhe, escolhido }: (typeof SERVICOS)[number]
         <p className="truncate text-xs font-bold text-white">{nome}</p>
         <p className="text-[0.625rem] text-neutral-400">{detalhe}</p>
       </div>
-      <span className={cn('flex h-7 w-7 flex-none items-center justify-center rounded-lg', escolhido ? 'bg-orange-500 text-neutral-950' : 'bg-white text-neutral-950')}>
+      <span className={cn('flex h-7 w-7 flex-none items-center justify-center rounded-lg', escolhido ? 'bg-teal-500 text-neutral-950' : 'bg-white text-neutral-950')}>
         {escolhido ? <Check aria-hidden="true" className="h-4 w-4" /> : <Plus aria-hidden="true" className="h-4 w-4" />}
       </span>
     </li>
@@ -56,7 +56,7 @@ function TelaDeServicos() {
       <ul className="space-y-2 px-4">{SERVICOS.map((servico) => <CartaoDeServico key={servico.nome} {...servico} />)}</ul>
       <div className="mx-4 mt-4 rounded-xl bg-white/[0.06] p-3 ring-1 ring-white/10">
         <div className="flex justify-between text-xs font-bold text-white"><span>1h30</span><span>R$ 85,00</span></div>
-        <p className="mt-2 rounded-lg bg-orange-500 py-2 text-center text-xs font-bold text-neutral-950">Escolher horário</p>
+        <p className="mt-2 rounded-lg bg-teal-500 py-2 text-center text-xs font-bold text-neutral-950">Escolher horário</p>
       </div>
     </>
   )
@@ -64,7 +64,7 @@ function TelaDeServicos() {
 
 function Dia({ semana, numero, ativo }: { semana: string; numero: string; ativo: boolean }) {
   return (
-    <span className={cn('flex w-11 flex-col items-center rounded-xl py-1.5 text-[0.625rem] font-semibold', ativo ? 'bg-orange-500 text-neutral-950' : 'bg-white/10 text-neutral-300')}>
+    <span className={cn('flex w-11 flex-col items-center rounded-xl py-1.5 text-[0.625rem] font-semibold', ativo ? 'bg-teal-500 text-neutral-950' : 'bg-white/10 text-neutral-300')}>
       {semana}<span className="text-sm font-extrabold">{numero}</span>
     </span>
   )
@@ -77,7 +77,7 @@ function TelaDeHorarios() {
       <div className="flex gap-1.5 px-4 pb-4">{DIAS.map(([semana, numero], i) => <Dia key={semana} semana={semana} numero={numero} ativo={i === 1} />)}</div>
       <div className="grid grid-cols-3 gap-2 px-4">
         {HORARIOS.map((hora) => (
-          <span key={hora} className={cn('rounded-lg py-2 text-center text-xs font-bold', hora === HORARIO_ESCOLHIDO ? 'bg-orange-500 text-neutral-950' : 'bg-white/10 text-white')}>{hora}</span>
+          <span key={hora} className={cn('rounded-lg py-2 text-center text-xs font-bold', hora === HORARIO_ESCOLHIDO ? 'bg-teal-500 text-neutral-950' : 'bg-white/10 text-white')}>{hora}</span>
         ))}
       </div>
       <div className="mx-4 mt-4 rounded-xl bg-white/[0.06] p-3 ring-1 ring-white/10">

@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Logo">
-  <rect width="512" height="512" rx="112" fill="#171717" />
-  <g fill="none" stroke="#F97316" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="170" cy="386" r="46" />
-    <circle cx="342" cy="386" r="46" />
-    <path d="M196 346 L330 118" />
-    <path d="M316 346 L182 118" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Eniv">
+  <rect width="512" height="512" rx="112" fill="#0D9488" />
+  <g transform="translate(97 97) scale(0.62)">
+    <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><g stroke="#000" stroke-width="68" stroke-linecap="round"><path d="M170 76V128M342 76V128"/></g></mask>
+    <rect mask="url(#m)" x="92" y="140" width="328" height="268" rx="60" fill="none" stroke="#fff" stroke-width="56"/>
+    <path d="M170 76V128M342 76V128" stroke="#fff" stroke-width="44" stroke-linecap="round" fill="none"/>
+    <path d="M188 276L238 326L336 226" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
   </g>
 </svg>

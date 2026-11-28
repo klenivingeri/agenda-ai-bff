@@ -321,3 +321,9 @@ As etapas 2, 3 e 4 entregam o painel que o cliente vai precisar para existir cat
 * Entrou `POST /api/auth/google` (`{ credencial }`): verifica o ID token (o `GOOGLE_CLIENT_ID` da barbearia ou do ambiente), exige que o e-mail esteja na equipe do tenant do host e ativo, grava o `sub` no primeiro login e passa a conferi-lo. Recusa com 403 `ACESSO_NEGADO`.
 * Banco: `equipe.senha_hash` saiu e entrou `equipe.google_sub` (`esquema.sql`, idempotente). `admin:criar` e o painel do dono cadastram o admin só pelo e-mail.
 * Consequência operacional: o endereço de cada barbearia precisa estar nas origens do cliente OAuth do Google **antes** de o cliente entrar. Perder a conta Google do admin: o dono troca o e-mail dele pelo painel.
+
+### Mudança posterior: o painel instala como app próprio (2026-11-28)
+
+* O site do cliente e o painel da equipe são **dois apps instaláveis**. O manifest do site segue com `start_url` e `scope` em `/`; o do painel (`GET /api/site/manifest-painel.webmanifest`) tem `id` `/painel`, nome "<barbearia> Painel", `start_url` e `scope` em `/painel` e os mesmos ícones. Quem instala o painel abre sempre nele (logado, cai na Agenda; sem sessão, no login do Google); quem instala o site abre sempre na página inicial.
+* O servidor troca o `<link rel="manifest">` e o `<title>` ("<nome> Painel", o nome do ícone no iOS) no HTML das páginas `/painel`: `servidor/producao.ts` passa o caminho original a `/api/site/pagina?caminho=`, e `paraPaginaDoPainel` faz a troca. No front, `tituloDoSite` mantém o mesmo título ao navegar.
+* Quem já instalou antes precisa instalar de novo. No iPhone o Safari costuma usar a página em que a pessoa estava ao adicionar, não o `start_url`: o barbeiro deve instalar com o painel aberto. Falta testar num aparelho.

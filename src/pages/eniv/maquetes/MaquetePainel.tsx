@@ -22,7 +22,7 @@ const AGENDAMENTOS = [
 
 function ItemDoMenu({ icone: Icone, rotulo, ativo }: (typeof MENU)[number]) {
   return (
-    <li className={cn('flex items-center gap-2 rounded-lg px-2.5 py-2 text-[0.6875rem] font-semibold', ativo ? 'bg-orange-500 text-neutral-950' : 'text-neutral-400')}>
+    <li className={cn('flex items-center gap-2 rounded-lg px-2.5 py-2 text-[0.6875rem] font-semibold', ativo ? 'bg-teal-500 text-neutral-950' : 'text-neutral-400')}>
       <Icone aria-hidden="true" className="h-3.5 w-3.5" />{rotulo}
     </li>
   )
@@ -40,13 +40,13 @@ function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
 function Linha({ hora, nome, servico, status }: (typeof AGENDAMENTOS)[number]) {
   const pendente = status === 'Pendente'
   return (
-    <li className={cn('flex items-center gap-3 rounded-xl bg-white/[0.06] px-3 py-2 ring-1', pendente ? 'ring-amber-400/60' : 'ring-white/10')}>
+    <li className={cn('flex items-center gap-3 rounded-xl bg-white/[0.06] px-3 py-2 ring-1', pendente ? 'ring-emerald-400/60' : 'ring-white/10')}>
       <span className="w-10 text-[0.6875rem] font-bold text-neutral-300">{hora}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-bold text-white">{nome}</span>
         <span className="block truncate text-[0.625rem] text-neutral-400">{servico}</span>
       </span>
-      <span className={cn('rounded-full px-2 py-0.5 text-[0.625rem] font-semibold', pendente ? 'bg-amber-400/15 text-amber-300' : 'bg-emerald-400/15 text-emerald-300')}>{status}</span>
+      <span className={cn('rounded-full px-2 py-0.5 text-[0.625rem] font-semibold', pendente ? 'bg-emerald-400/15 text-emerald-300' : 'bg-emerald-400/15 text-emerald-300')}>{status}</span>
     </li>
   )
 }
@@ -55,7 +55,7 @@ function Janela({ children }: { children: React.ReactNode }) {
   return (
     <div className="overflow-hidden rounded-2xl bg-neutral-900 shadow-2xl shadow-black/60 ring-1 ring-white/15">
       <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-3" aria-hidden="true">
-        <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" /><span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+        <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
       </div>
       <div className="flex min-h-[19rem]">{children}</div>
     </div>

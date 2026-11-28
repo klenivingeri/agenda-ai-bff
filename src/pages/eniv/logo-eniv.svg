@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 752 300" role="img" aria-label="Eniv">
+  <g fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M170 62H70V238H170M70 150H154" />
+    <path d="M250 134V238M250 184A50 50 0 0 1 350 184V238" />
+    <path d="M420 134V238" />
+  </g>
+  <circle cx="420" cy="68" r="28" fill="#14B8A6" />
+  <path d="M498 150L560 238L690 72" fill="none" stroke="#14B8A6" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

@@ -1,21 +1,18 @@
-import { MessageCircle } from 'lucide-react'
+import { IconeWhatsapp } from './IconeWhatsapp.tsx'
 import { BotaoDeLink } from './blocos.tsx'
+import logoDoEniv from './logo-eniv.svg'
 
 const LINKS = [
   { href: '#como-funciona', rotulo: 'Como funciona' },
   { href: '#painel', rotulo: 'Painel' },
   { href: '#recursos', rotulo: 'Recursos' },
   { href: '#seguranca', rotulo: 'Segurança' },
+  { href: '#planos', rotulo: 'Planos' },
 ] as const
 
-/** O logo do Eniv é o ícone padrão do sistema (o que um negócio sem marca própria também usa). */
-export function MarcaDoEniv({ className = 'h-9 w-9' }: { className?: string }) {
-  return (
-    <span className="flex items-center gap-2.5">
-      <img src="/api/site/marca/icon-192.png" alt="" className={`${className} rounded-xl`} />
-      <span className="text-xl font-extrabold tracking-tight text-white">Eniv</span>
-    </span>
-  )
+/** O logotipo do Eniv (o nome, com o check no lugar do "v"), com o texto branco para o fundo escuro da página. `className` define a altura; a largura acompanha. */
+export function MarcaDoEniv({ className = 'h-10' }: { className?: string }) {
+  return <img src={logoDoEniv} alt="Eniv" className={className} />
 }
 
 export function Cabecalho({ orcamento }: { orcamento: string }) {
@@ -27,7 +24,7 @@ export function Cabecalho({ orcamento }: { orcamento: string }) {
           {LINKS.map((link) => <a key={link.href} href={link.href} className="text-sm font-medium text-neutral-300 transition hover:text-white">{link.rotulo}</a>)}
         </nav>
         <BotaoDeLink href={orcamento} target="_blank" rel="noreferrer" className="min-h-10 px-5 text-sm">
-          <MessageCircle aria-hidden="true" className="h-4 w-4" /> Pedir orçamento
+          <IconeWhatsapp className="h-4 w-4" /> Pedir orçamento
         </BotaoDeLink>
       </div>
     </header>

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { ErrorState } from '@/components/ui/ErrorState.tsx'
 import { Splash } from '@/components/ui/Splash.tsx'
 import { useRecurso } from '@/hooks/useRecurso.ts'
+import { tituloDoSite } from '@/lib/tituloDoSite.ts'
 import { buscarSitePublico, guardarSiteEmCache, lerSiteEmCache } from '@/services/siteService.ts'
 import { storage } from '@/services/storageService.ts'
 import { ContextoSite } from './siteContext.ts'
@@ -25,10 +27,11 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const doServidor = estado.situacao === 'pronto' ? estado.dados : null
   const site = doServidor ?? copia
   const nome = site?.nome
+  const { pathname } = useLocation()
 
   useEffect(() => {
-    if (nome) document.title = nome
-  }, [nome])
+    if (nome) document.title = tituloDoSite(nome, pathname)
+  }, [nome, pathname])
   useEffect(() => {
     if (doServidor) guardarSiteEmCache(storage, doServidor)
   }, [doServidor])

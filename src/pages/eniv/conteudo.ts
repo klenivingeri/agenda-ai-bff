@@ -18,7 +18,7 @@ export const RECURSOS: readonly ItemComIcone[] = [
   { icone: BellRing, titulo: 'Avisos no celular', texto: 'A equipe é avisada na hora de cada agendamento novo, e o cliente, quando o horário é confirmado.' },
   { icone: Smartphone, titulo: 'App instalável', texto: 'Seus clientes colocam o seu negócio na tela inicial do celular, com o logo e o nome da sua marca.' },
   { icone: KeyRound, titulo: 'Entrada com Google', texto: 'Sem senha para lembrar. O cliente entra com a conta Google e o contato dele fica verificado.' },
-  { icone: Globe, titulo: 'Seu endereço', texto: 'Um endereço próprio para o seu negócio, no Eniv ou no seu domínio.' },
+  { icone: Globe, titulo: 'Seu endereço', texto: 'O nome do seu negócio vira o nome do seu site, no Eniv ou no seu domínio. Mais profissional e fácil de lembrar.' },
   { icone: Users, titulo: 'Equipe com papéis', texto: 'Admin, gerente e profissional: cada um vê só o que precisa, com horários e folgas individuais.' },
   { icone: ChartNoAxesColumn, titulo: 'Números do negócio', texto: 'Quantos atendimentos, quais serviços mais saem e como cada profissional está indo.' },
   { icone: Palette, titulo: 'Sua marca', texto: 'Nome e logo do seu negócio em tudo, com tema claro e escuro.' },

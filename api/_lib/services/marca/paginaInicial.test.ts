@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { injetarMarcaNoHtml } from './paginaInicial.ts'
+import { injetarMarcaNoHtml, paraPaginaDoPainel } from './paginaInicial.ts'
 
 const HTML = '<head><meta name="description" content="x" /><title>Agendamento</title></head>'
 
@@ -24,5 +24,21 @@ describe('injetarMarcaNoHtml', () => {
 
   it('sem barbearia mantém o nome neutro', () => {
     expect(injetarMarcaNoHtml(HTML, null, 'https://b.com')).toContain('<title>Agendamento</title>')
+  })
+})
+
+describe('paraPaginaDoPainel', () => {
+  const COM_MANIFEST = '<head><link rel="manifest" href="/api/site/manifest.webmanifest" /><title>Barber House</title></head>'
+
+  it('aponta para o manifest do painel e põe Painel no título', () => {
+    const saida = paraPaginaDoPainel(COM_MANIFEST, 'Barber House')
+    expect(saida).toContain('href="/api/site/manifest-painel.webmanifest"')
+    expect(saida).not.toContain('href="/api/site/manifest.webmanifest"')
+    expect(saida).toContain('<title>Barber House Painel</title>')
+  })
+
+  it('escapa o nome e usa o neutro quando não há barbearia', () => {
+    expect(paraPaginaDoPainel(COM_MANIFEST, 'A "B" <i>')).toContain('A &quot;B&quot; &lt;i&gt; Painel')
+    expect(paraPaginaDoPainel(COM_MANIFEST, null)).toContain('<title>Agendamento Painel</title>')
   })
 })

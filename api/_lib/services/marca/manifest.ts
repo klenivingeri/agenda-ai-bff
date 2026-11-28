@@ -29,3 +29,12 @@ export function montarManifest(nome: string | null): Record<string, unknown> {
     icons: ICONES.map(({ arquivo, ...restante }) => ({ src: `${PREFIXO_DOS_ARQUIVOS}/${arquivo}`, ...restante })),
   }
 }
+
+/**
+ * Manifest do app do painel (a equipe). É outro app: tem identificador, nome e endereço inicial próprios (`/painel`), com os mesmos
+ * ícones da barbearia. Assim quem instala o painel abre sempre nele, e quem instala o site do cliente abre sempre na página inicial.
+ */
+export function montarManifestDoPainel(nome: string | null): Record<string, unknown> {
+  const nomeDoApp = `${nome?.trim() || NOME_PADRAO_DO_APP} Painel`
+  return { ...montarManifest(nome), id: '/painel', name: nomeDoApp, short_name: nomeDoApp, description: 'Agenda e gestão do negócio.', start_url: '/painel', scope: '/painel' }
+}

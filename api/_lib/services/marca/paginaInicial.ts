@@ -43,6 +43,18 @@ export function injetarMarcaNoHtml(html: string, nome: string | null, origem: st
     .replace('</head>', () => `    ${etiquetasDeCompartilhamento(nomeDoApp, descricao, origem)}\n  </head>`)
 }
 
+const MANIFEST_DO_SITE = '/api/site/manifest.webmanifest'
+const MANIFEST_DO_PAINEL = '/api/site/manifest-painel.webmanifest'
+
+/**
+ * Para as páginas `/painel`: aponta o HTML para o manifest do painel e põe "Painel" no título (o nome do ícone no iOS). Tem de ser
+ * no HTML, e não só no navegador, para o navegador já ver o manifest certo quando a pessoa instala.
+ */
+export function paraPaginaDoPainel(html: string, nome: string | null): string {
+  const titulo = `${nome?.trim() || NOME_PADRAO_DO_APP} Painel`
+  return html.replace(MANIFEST_DO_SITE, MANIFEST_DO_PAINEL).replace(/<title>[^<]*<\/title>/, () => `<title>${escapar(titulo)}</title>`)
+}
+
 /** O HTML do build fica em `dist/`, sob o diretório de trabalho do servidor. */
 export async function lerHtmlDoApp(raiz = join(process.cwd(), 'dist')): Promise<string | null> {
   return readFile(join(raiz, ARQUIVO_HTML_DO_APP), 'utf8').catch(() => null)

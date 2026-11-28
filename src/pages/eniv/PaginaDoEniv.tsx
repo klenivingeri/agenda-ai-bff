@@ -4,14 +4,15 @@ import { Cabecalho } from './Cabecalho.tsx'
 import { ClientesDoEniv } from './ClientesDoEniv.tsx'
 import { ChamadaFinal, MaisRecursos, Rodape, Seguranca } from './FimDaPagina.tsx'
 import { Heroi } from './Heroi.tsx'
+import { Planos } from './Planos.tsx'
 import { Pilares } from './Pilares.tsx'
 import { ComoFunciona, PainelDeControle } from './Produto.tsx'
-import { linkDoOrcamento } from './contato.ts'
+import { linkDoOrcamento, linkDoTeste } from './contato.ts'
 import { usePaginaDoEniv } from './usePaginaDoEniv.ts'
 
 const TITULO_DA_PAGINA = 'Eniv | Agendamento online para o seu negócio'
 
-function Secoes({ orcamento, clientes }: { orcamento: string; clientes: PaginaDoEnivDto['clientes'] }) {
+function Secoes({ orcamento, teste, clientes }: { orcamento: string; teste: string; clientes: PaginaDoEnivDto['clientes'] }) {
   return (
     <main>
       <Heroi orcamento={orcamento} />
@@ -21,7 +22,8 @@ function Secoes({ orcamento, clientes }: { orcamento: string; clientes: PaginaDo
       <PainelDeControle />
       <MaisRecursos />
       <Seguranca />
-      <ChamadaFinal orcamento={orcamento} />
+      <Planos teste={teste} />
+      <ChamadaFinal teste={teste} />
     </main>
   )
 }
@@ -33,6 +35,7 @@ function Secoes({ orcamento, clientes }: { orcamento: string; clientes: PaginaDo
 export default function PaginaDoEniv() {
   const { whatsapp, clientes } = usePaginaDoEniv()
   const orcamento = linkDoOrcamento(whatsapp)
+  const teste = linkDoTeste(whatsapp)
   useEffect(() => {
     document.title = TITULO_DA_PAGINA
   }, [])
@@ -40,7 +43,7 @@ export default function PaginaDoEniv() {
   return (
     <div className="min-h-dvh scroll-smooth bg-neutral-950 text-neutral-100">
       <Cabecalho orcamento={orcamento} />
-      <Secoes orcamento={orcamento} clientes={clientes} />
+      <Secoes orcamento={orcamento} teste={teste} clientes={clientes} />
       <Rodape />
     </div>
   )

@@ -27,7 +27,7 @@ interface TituloProps {
 export function TituloDaSecao({ chamada, titulo, texto, centralizado = false }: TituloProps) {
   return (
     <div className={cn('max-w-2xl', centralizado && 'mx-auto text-center')}>
-      <p className="text-sm font-semibold uppercase tracking-widest text-orange-400">{chamada}</p>
+      <p className="text-sm font-semibold uppercase tracking-widest text-teal-400">{chamada}</p>
       <h2 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">{titulo}</h2>
       {texto && <p className="mt-4 text-lg leading-relaxed text-neutral-300">{texto}</p>}
     </div>
@@ -35,7 +35,7 @@ export function TituloDaSecao({ chamada, titulo, texto, centralizado = false }: 
 }
 
 const VARIANTES = {
-  principal: 'bg-orange-500 text-neutral-950 shadow-lg shadow-orange-500/20 hover:bg-orange-400',
+  principal: 'bg-teal-500 text-neutral-950 shadow-lg shadow-teal-500/20 hover:bg-teal-400',
   secundario: 'bg-white/5 text-white ring-1 ring-white/15 hover:bg-white/10',
 } as const
 
@@ -44,7 +44,7 @@ interface BotaoDeLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
 }
 
 export function BotaoDeLink({ variante = 'principal', className, ...resto }: BotaoDeLinkProps) {
-  const base = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-300'
+  const base = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300'
   return <a className={cn(base, VARIANTES[variante], className)} {...resto} />
 }
 

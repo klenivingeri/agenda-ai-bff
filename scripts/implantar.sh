@@ -18,8 +18,11 @@ if [ -n "$APLICAR_ESQUEMA" ] && [ "$APLICAR_ESQUEMA" != "--esquema" ]; then
 fi
 
 echo "==> Enviando o código para $DESTINO"
+# Desempacota numa pasta de passagem e espelha com `rsync --delete`: arquivo removido do projeto some da VM também.
+# `node_modules` e `dist` ficam de fora (são refeitos logo abaixo).
 tar --exclude=node_modules --exclude=dist --exclude=.git --exclude='.env*' --exclude=coverage -czf - . \
-  | ssh_vm 'cd /opt/agenda-ai && tar xzf -'
+  | ssh_vm 'rm -rf /tmp/agenda-ai-envio && mkdir /tmp/agenda-ai-envio && tar xzf - -C /tmp/agenda-ai-envio \
+      && rsync -a --delete --exclude=node_modules --exclude=dist /tmp/agenda-ai-envio/ /opt/agenda-ai/ && rm -rf /tmp/agenda-ai-envio'
 
 echo "==> Instalando dependências e compilando"
 ssh_vm 'cd /opt/agenda-ai && npm ci --no-audit --no-fund --loglevel=error && npm run build >/dev/null'

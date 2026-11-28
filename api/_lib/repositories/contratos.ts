@@ -22,6 +22,8 @@ export interface RepositorioBarbearias {
   buscarAtiva(tenant: string): Promise<BarbeariaDoc | null>
   /** Barbearia ativa que lista este host em `dominios` (já em minúsculas e sem porta). */
   buscarAtivaPorDominio(dominio: string): Promise<BarbeariaDoc | null>
+  /** Barbearias ativas que o dono pôs na vitrine do Eniv, em ordem de nome. */
+  listarDaVitrine(): Promise<BarbeariaDoc[]>
   criar(barbearia: BarbeariaDoc): Promise<void>
   /** Acrescenta um host à barbearia. Devolve `false` se o tenant não existe. */
   adicionarDominio(tenant: string, dominio: string): Promise<boolean>
@@ -42,6 +44,8 @@ export interface DadosDeCobrancaDoSistema {
 
 export interface RepositorioSistema {
   lerCobranca(): Promise<DadosDeCobrancaDoSistema>
+  /** WhatsApp do Eniv para pedir orçamento (só dígitos, com 55); vazio até o dono cadastrar no painel dele. */
+  lerWhatsappDoEniv(): Promise<string>
 }
 
 export interface RepositorioConfiguracoes {

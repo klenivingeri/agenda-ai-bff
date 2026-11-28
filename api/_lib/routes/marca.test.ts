@@ -30,6 +30,13 @@ describe('marca por host', () => {
     expect(await resposta.json()).toMatchObject({ name: 'Agendamento' })
   })
 
+  it('o host da página do Eniv recebe o nome Eniv (manifest), não o neutro nem o de uma barbearia', async () => {
+    const chamar = await aplicacaoComBarbearia()
+    for (const host of ['eniv.com.br', 'www.eniv.com.br']) {
+      expect(await (await chamar('/site/manifest.webmanifest', host)).json()).toMatchObject({ name: 'Eniv' })
+    }
+  })
+
   it('serve o apple-touch-icon como imagem, e o padrão a quem não é de ninguém', async () => {
     const chamar = await aplicacaoComBarbearia()
     const daBarbearia = await chamar('/site/marca/apple-touch-icon.png', 'barberhouse.eniv.com.br')

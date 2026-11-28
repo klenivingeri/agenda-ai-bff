@@ -31,6 +31,11 @@ export class PostgresRepositorioBarbearias implements RepositorioBarbearias {
     return rows[0] ? barbeariaDeLinha(rows[0]) : null
   }
 
+  async listarDaVitrine(): Promise<BarbeariaDoc[]> {
+    const { rows } = await this.pool.query<LinhaBarbearia>(`${SELECIONAR_BARBEARIA} WHERE b.ativa AND b.na_vitrine ORDER BY b.nome`)
+    return rows.map(barbeariaDeLinha)
+  }
+
   async criar(barbearia: BarbeariaDoc): Promise<void> {
     await emTransacao(this.pool, async (conexao) => {
       await conexao.query(INSERIR_BARBEARIA, valoresDaBarbearia(barbearia))

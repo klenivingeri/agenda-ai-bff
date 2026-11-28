@@ -60,6 +60,16 @@ export function filtrarPorBarbeiro(agendamentos: readonly AgendamentoPainelDto[]
   return agendamentos.filter((agendamento) => agendamento.blocos.some((bloco) => bloco.barbeiroId === barbeiroId))
 }
 
+/** Com `ocultar`, tira os cancelados (o que ainda ocupa a agenda continua). */
+export function filtrarCancelados(agendamentos: readonly AgendamentoPainelDto[], ocultar: boolean): AgendamentoPainelDto[] {
+  return ocultar ? agendamentos.filter((agendamento) => !ehCancelado(agendamento)) : [...agendamentos]
+}
+
+/** Quantos dos `cancelados` começam no dia "AAAA-MM-DD" (no fuso da barbearia): o número do círculo ao lado do título do dia. */
+export function contarDoDia(cancelados: readonly AgendamentoPainelDto[], data: string, fuso: string): number {
+  return cancelados.filter((agendamento) => dataNoFuso(agendamento.inicio, fuso) === data).length
+}
+
 export const ehCancelado = (agendamento: Pick<AgendamentoPainelDto, 'status'>): boolean => agendamento.status === 'CANCELLED'
 
 /** Ainda espera alguém da barbearia agir (contato ou aprovação): ganha destaque na agenda. */

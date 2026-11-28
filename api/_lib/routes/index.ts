@@ -14,10 +14,12 @@ import { consultarHorariosLivres } from './horariosLivres.ts'
 import { consultarArquivoDeMarca, consultarManifestDoSite, consultarPaginaDoSite } from './marca.ts'
 import { inscreverClienteNoPush, inscreverEquipeNoPush } from './push.ts'
 import { consultarSaude } from './saude.ts'
+import { consultarPaginaDoEniv } from './paginaDoEniv.ts'
 import { consultarSitePublico } from './sitePublico.ts'
 
 export const ROTAS: TabelaDeRotas = {
   'GET /saude': consultarSaude,
+  'GET /eniv/pagina': consultarPaginaDoEniv,
   'GET /site': consultarSitePublico,
   'GET /site/manifest.webmanifest': consultarManifestDoSite,
   'GET /site/pagina': consultarPaginaDoSite,

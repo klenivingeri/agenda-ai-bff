@@ -158,6 +158,13 @@
     margin: 0;
   }
 
+  /* No computador a tela é vista de mais longe e é larga: aumenta a base (16px para 18px). Tamanhos em rem acompanham: texto, espaços e larguras. */
+  @media (min-width: 1024px) {
+    html {
+      font-size: 112.5%;
+    }
+  }
+
   :focus-visible {
     outline: 2px solid var(--brand-default);
     outline-offset: 2px;

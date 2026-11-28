@@ -11,11 +11,12 @@ import { cn } from '@/lib/cn.ts'
 import { descreverDia, descreverDiaCurto, rotuloDoDia } from '@/lib/dias.ts'
 import { useUsuarioLogado } from '@/sessao/sessaoContext.ts'
 import { BotaoDaForma } from './BotaoDaForma.tsx'
+import { BotaoDosCancelados } from './BotaoDosCancelados.tsx'
 import { CalendarioDoMes } from './CalendarioDoMes.tsx'
 import { GradeDoDia } from './GradeDoDia.tsx'
 import { ItemDaAgenda } from './ItemDaAgenda.tsx'
 import { ModalDeAgendamentoDaEquipe } from './ModalDeAgendamentoDaEquipe.tsx'
-import { agruparPorDia, estaPendente, somarDiasDaData, type FormaDaAgenda, type VisaoDaAgenda } from './periodoDaAgenda.ts'
+import { agruparPorDia, contarDoDia, estaPendente, somarDiasDaData, type FormaDaAgenda, type VisaoDaAgenda } from './periodoDaAgenda.ts'
 
 export interface VisaoProps {
   visao: VisaoDaAgenda
@@ -31,26 +32,33 @@ export interface VisaoProps {
   diasParaAgendar: number
   /** Pendências do painel, mostradas no primeiro dia da tela; `null` quando o painel não informa. */
   pendentes: number | null
+  /** O nome de quem atende só aparece nos cartões quando a barbearia deixa o cliente escolher o barbeiro (sem escolha, a informação não ajuda). */
+  mostrarBarbeiro: boolean
+  /** Os cancelados estão escondidos da tela (a lista já chega filtrada); o botão mostra e esconde. */
+  ocultarCancelados: boolean
+  aoAlternarCancelados: () => void
+  /** Todos os cancelados do período (já sem os de outro barbeiro, se há filtro), escondidos ou não: dão o número do círculo de cada dia. */
+  cancelados: AgendamentoPainelDto[]
   aoAbrir: (codigo: string) => void
   /** Recarrega a agenda depois de criar agendamentos pelo painel. */
   aoAlterar: () => Promise<void>
 }
 
 function Pendencias({ pendentes }: { pendentes: number }) {
-  return <Badge variante={pendentes > 0 ? 'alerta' : 'sucesso'}>{pendentes > 0 ? `${pendentes} pendente(s)` : 'Tudo em dia'}</Badge>
+  return <Badge variante="alerta">{pendentes} para confirmar</Badge>
 }
 
-/** Título do dia, com `acao` ao lado; o resumo de pendências fica na mesma linha, à direita. */
+/** Título do dia à esquerda; à direita, o resumo de pendências e, na ponta, os botões (`acao`). */
 function CabecalhoDoDia({ data, hoje, pendentes, acao }: { data: string; hoje: string; pendentes: number | null; acao?: ReactNode }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-2">
-      <div className="flex items-center gap-1">
-        <h3 className={cn('text-sm font-bold first-letter:uppercase', data === hoje ? 'text-brand-default' : 'text-text-default')}>
-          {data === hoje ? 'Hoje · ' : ''}{descreverDiaCurto(data)}
-        </h3>
+      <h3 className={cn('text-sm font-bold first-letter:uppercase', data === hoje ? 'text-brand-default' : 'text-text-default')}>
+        {data === hoje ? 'Hoje · ' : ''}{descreverDiaCurto(data)}
+      </h3>
+      <div className="flex items-center gap-2">
+        {pendentes !== null && pendentes > 0 && <Pendencias pendentes={pendentes} />}
         {acao}
       </div>
-      {pendentes !== null && <Pendencias pendentes={pendentes} />}
     </div>
   )
 }
@@ -63,13 +71,24 @@ interface DiaDaAgendaProps {
   pendentes: number | null
 }
 
+/** Os botões do dia: trocar entre grade e lista e, só se o dia tem cancelados (escondidos ou não), esconder ou mostrar os cancelados. */
+function ControlesDoDia({ visao, data }: { visao: VisaoProps; data: string }) {
+  const temCancelados = contarDoDia(visao.cancelados, data, visao.fuso) > 0
+  return (
+    <div className="flex items-center">
+      {temCancelados && <BotaoDosCancelados ocultando={visao.ocultarCancelados} aoAlternar={visao.aoAlternarCancelados} />}
+      <BotaoDaForma forma={visao.forma} aoMudar={visao.aoMudarForma} />
+    </div>
+  )
+}
+
 /** Os agendamentos do dia em cartões, um abaixo do outro. */
 function CartoesDoDia({ itens, visao }: { itens: AgendamentoPainelDto[]; visao: VisaoProps }) {
   if (itens.length === 0) return <EmptyState icone={CalendarOff} titulo="Nenhum agendamento neste dia" />
   return (
     <div className="space-y-2">
       {itens.map((agendamento) => (
-        <ItemDaAgenda key={agendamento.codigo} agendamento={agendamento} fuso={visao.fuso} mostrarBarbeiro aoAbrir={() => visao.aoAbrir(agendamento.codigo)} />
+        <ItemDaAgenda key={agendamento.codigo} agendamento={agendamento} fuso={visao.fuso} mostrarBarbeiro={visao.mostrarBarbeiro} aoAbrir={() => visao.aoAbrir(agendamento.codigo)} />
       ))}
     </div>
   )
@@ -79,7 +98,7 @@ function CartoesDoDia({ itens, visao }: { itens: AgendamentoPainelDto[]; visao: 
 function DiaDaAgenda({ data, itens, visao, pendentes }: DiaDaAgendaProps) {
   return (
     <section>
-      <CabecalhoDoDia data={data} hoje={visao.hoje} pendentes={pendentes} acao={<BotaoDaForma forma={visao.forma} aoMudar={visao.aoMudarForma} />} />
+      <CabecalhoDoDia data={data} hoje={visao.hoje} pendentes={pendentes} acao={<ControlesDoDia visao={visao} data={data} />} />
       {visao.forma === 'grade' ? <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} /> : <CartoesDoDia itens={itens} visao={visao} />}
     </section>
   )
@@ -99,7 +118,7 @@ function ModalDoDia({ data, itens, visao, aoFechar }: DiaDaAgendaProps & { aoFec
     <Modal titulo={descreverDia(data)} aoFechar={aoFechar}>
       <div className="mb-2 flex items-center justify-between gap-2">
         {papelPodeAgendarPeloPainel(papel) ? <Button variante="secundario" onClick={() => definirAgendando(true)}><Plus aria-hidden="true" className="h-4 w-4" />Agendar neste dia</Button> : <span />}
-        <BotaoDaForma forma={visao.forma} aoMudar={visao.aoMudarForma} />
+        <ControlesDoDia visao={visao} data={data} />
       </div>
       {agendando && <ModalDeAgendamentoDaEquipe data={data} aoFechar={() => definirAgendando(false)} aoCriar={visao.aoAlterar} />}
       {visao.forma === 'grade' ? <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} /> : <CartoesDoDia itens={itens} visao={visao} />}

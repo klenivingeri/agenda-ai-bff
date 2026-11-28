@@ -558,3 +558,16 @@ export interface AssinaturaDoPainelDto {
 export interface SolicitacaoDePlanoPedidoDto {
   funcionarios: number
 }
+
+/** Barbearia que aparece na página do Eniv: o nome, o endereço do site dela e o logo (servido pelo próprio site dela). */
+export interface ClienteDaVitrineDto {
+  nome: string
+  endereco: string
+  logo: string
+}
+
+/** O que a página do Eniv precisa do servidor: o WhatsApp para pedir orçamento (vazio até o dono cadastrar) e as barbearias da vitrine. */
+export interface PaginaDoEnivDto {
+  whatsapp: string
+  clientes: ClienteDaVitrineDto[]
+}

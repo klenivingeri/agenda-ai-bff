@@ -8,6 +8,9 @@ export const ARQUIVO_HTML_DO_APP = 'app.html'
 const escapar = (texto: string): string =>
   texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+/** Descrição da página do Eniv (a empresa) ao compartilhar o link. */
+export const DESCRICAO_DO_ENIV = 'Agenda online para o seu negócio: seus clientes marcam o horário sozinhos e você controla tudo num painel simples e seguro.'
+
 export const descricaoDoCompartilhamento = (nome: string | null): string =>
   nome ? `Agende o seu horário na ${nome}: escolha os serviços e reserve em poucos toques.` : 'Escolha os serviços e agende o seu horário na barbearia.'
 
@@ -31,9 +34,9 @@ function etiquetasDeCompartilhamento(nome: string, descricao: string, origem: st
  * Coloca nome, descrição e imagem da barbearia no HTML do app. Exemplo: `injetarMarcaNoHtml(html, 'Barber House', 'https://x.com')`.
  * `nome` nulo (host sem barbearia) mantém o nome neutro.
  */
-export function injetarMarcaNoHtml(html: string, nome: string | null, origem: string): string {
+export function injetarMarcaNoHtml(html: string, nome: string | null, origem: string, descricaoPropria?: string): string {
   const nomeDoApp = nome?.trim() || NOME_PADRAO_DO_APP
-  const descricao = descricaoDoCompartilhamento(nome)
+  const descricao = descricaoPropria ?? descricaoDoCompartilhamento(nome)
   return html
     .replace(/<title>[^<]*<\/title>/, () => `<title>${escapar(nomeDoApp)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*(")/, (_, abre: string, fecha: string) => `${abre}${escapar(descricao)}${fecha}`)

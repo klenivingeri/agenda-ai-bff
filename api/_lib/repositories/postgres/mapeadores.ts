@@ -47,6 +47,7 @@ export interface LinhaBarbearia {
   vapid_privada_cifrada: string | null
   assinatura: AssinaturaEmJson | null
   solicitacao_de_plano: SolicitacaoEmJson | null
+  na_vitrine: boolean
   dominios: string[]
 }
 
@@ -63,6 +64,7 @@ function solicitacaoDeJson(solicitacao: SolicitacaoEmJson | null): BarbeariaDoc[
 export function barbeariaDeLinha(linha: LinhaBarbearia): BarbeariaDoc {
   return {
     _id: paraObjectId(linha.id), tenant: linha.tenant, nome: linha.nome, ativa: linha.ativa, criadoEm: linha.criado_em, dominios: linha.dominios,
+    naVitrine: linha.na_vitrine,
     googleClientId: linha.google_client_id ?? undefined,
     vapidPublicKey: linha.vapid_public_key ?? undefined,
     vapidPrivadaCifrada: linha.vapid_privada_cifrada ?? undefined,

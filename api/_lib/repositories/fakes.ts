@@ -38,6 +38,10 @@ export class FakeRepositorioBarbearias implements RepositorioBarbearias {
     return this.itens.find((item) => item.ativa && item.dominios?.includes(dominio)) ?? null
   }
 
+  async listarDaVitrine(): Promise<BarbeariaDoc[]> {
+    return this.itens.filter((item) => item.ativa && item.naVitrine).sort((a, b) => a.nome.localeCompare(b.nome))
+  }
+
   async criar(barbearia: BarbeariaDoc): Promise<void> {
     this.itens.push(barbearia)
   }
@@ -282,9 +286,14 @@ export class FakeRepositorioInscricoesPush implements RepositorioInscricoesPush 
 export class FakeRepositorioSistema implements RepositorioSistema {
   chavePix = ''
   valoresPadrao: DadosDeCobrancaDoSistema['valoresPadrao'] = {}
+  whatsappDoEniv = ''
 
   async lerCobranca(): Promise<DadosDeCobrancaDoSistema> {
     return { chavePix: this.chavePix, valoresPadrao: this.valoresPadrao }
+  }
+
+  async lerWhatsappDoEniv(): Promise<string> {
+    return this.whatsappDoEniv
   }
 }
 

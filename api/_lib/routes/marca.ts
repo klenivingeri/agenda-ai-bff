@@ -4,11 +4,15 @@ import type { ExecutorDeRota } from '../http/roteador.ts'
 import type { RepositorioBarbearias } from '../repositories/contratos.ts'
 import { lerArquivoDeMarca, PASTA_PADRAO_DE_MARCA } from '../services/marca/arquivosDeMarca.ts'
 import { montarManifest } from '../services/marca/manifest.ts'
-import { injetarMarcaNoHtml, lerHtmlDoApp } from '../services/marca/paginaInicial.ts'
+import { DESCRICAO_DO_ENIV, injetarMarcaNoHtml, lerHtmlDoApp } from '../services/marca/paginaInicial.ts'
+import { ehHostDaPaginaDoEniv } from '../../../shared/enivHost.ts'
 import { lerHostDaRequisicao, resolverBarbeariaPublica } from '../services/tenant.ts'
 
 /** Curto o bastante para um ícone novo aparecer no dia do deploy; longo o bastante para o navegador e o CDN não baterem na função toda hora. */
 const CACHE_DA_MARCA = 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400'
+
+/** Nome mostrado (título, manifest e prévia do link) quando o host é o da página do próprio Eniv. */
+const NOME_DO_ENIV = 'Eniv'
 
 interface MarcaDoHost {
   pasta: string
@@ -20,6 +24,7 @@ interface MarcaDoHost {
  * manifest e os ícones antes de o app saber de quem é o site, e tem de receber o neutro em vez de uma tela quebrada.
  */
 async function marcaDoHost(requisicao: Request, barbearias: RepositorioBarbearias): Promise<MarcaDoHost> {
+  if (ehHostDaPaginaDoEniv(lerHostDaRequisicao(requisicao))) return { pasta: PASTA_PADRAO_DE_MARCA, nome: NOME_DO_ENIV }
   try {
     const barbearia = await resolverBarbeariaPublica(requisicao, barbearias)
     return { pasta: barbearia.tenant, nome: barbearia.nome }
@@ -57,5 +62,6 @@ export const consultarPaginaDoSite: ExecutorDeRota = async ({ requisicao, obterR
   const marca = await marcaDoHost(requisicao, barbearias)
   const origem = `https://${lerHostDaRequisicao(requisicao)}`
   const cabecalhos = { ...cabecalhosDaMarca('text/html; charset=utf-8'), 'cache-control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600' }
-  return new Response(injetarMarcaNoHtml(html, marca.nome, origem), { headers: cabecalhos })
+  const descricao = ehHostDaPaginaDoEniv(lerHostDaRequisicao(requisicao)) ? DESCRICAO_DO_ENIV : undefined
+  return new Response(injetarMarcaNoHtml(html, marca.nome, origem, descricao), { headers: cabecalhos })
 }

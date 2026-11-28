@@ -31,6 +31,8 @@ export interface BarbeariaDoc {
   vapidPublicKey?: string
   /** Chave privada VAPID cifrada (`cifrar`, com `DATA_ENCRYPTION_KEY`). Só o envio de push a lê; nunca vai ao front. */
   vapidPrivadaCifrada?: string
+  /** O dono do sistema liga no painel para o nome e o logo aparecerem na página do Eniv. Ausente: não aparece. */
+  naVitrine?: boolean
   /** Gravada pelo painel do dono (agenda-ai-painel). Ausente: a barbearia ainda não tem assinatura definida. */
   assinatura?: AssinaturaDoc
   /** Pedido do admin para subir de plano. Fica fora de `assinatura` porque a barbearia pode ainda não ter uma; o painel do dono apaga ao salvar a assinatura. */

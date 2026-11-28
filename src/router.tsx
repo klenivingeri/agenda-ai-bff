@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
+import { ehHostDaPaginaDoEniv } from '../shared/enivHost.ts'
 import type { PaginaDoPainel } from '../shared/permissoes.ts'
 import { ClienteLayout } from '@/layouts/ClienteLayout.tsx'
 import { NaoEncontrada } from '@/pages/NaoEncontrada.tsx'
@@ -52,7 +53,10 @@ const rotasDoPainel: RouteObject[] = [
 // O kit de interface só existe em desenvolvimento.
 const rotasDeDesenvolvimento: RouteObject[] = import.meta.env.DEV ? [{ path: '/kit', element: <Kit /> }] : []
 
-export const router = createBrowserRouter([
+// A página do Eniv carrega sob demanda: quem abre o site de uma barbearia nunca baixa esse código.
+const paginaDoEniv: RouteObject = { lazy: async () => ({ Component: (await import('@/pages/eniv/PaginaDoEniv.tsx')).default }) }
+
+const rotasDasBarbearias: RouteObject[] = [
   {
     path: '/painel',
     element: <RaizDoPainel />,
@@ -62,5 +66,9 @@ export const router = createBrowserRouter([
     ],
   },
   ...rotasDeDesenvolvimento,
+  { path: '/eniv', ...paginaDoEniv },
   { path: '/', element: <ClienteLayout />, children: rotasDoCliente },
-])
+]
+
+/** No endereço raiz do Eniv (eniv.com.br) só existe a página de apresentação; em qualquer outro host, o site e o painel da barbearia. */
+export const router = createBrowserRouter(ehHostDaPaginaDoEniv(window.location.hostname) ? [{ path: '*', ...paginaDoEniv }] : rotasDasBarbearias)

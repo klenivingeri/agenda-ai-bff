@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
-import { agruparPorDia, dataNoFuso, filtrarPorBarbeiro, moverData, periodoDaVisao, somarDiasDaData } from './periodoDaAgenda.ts'
+import { agruparPorDia, contarDoDia, dataNoFuso, filtrarCancelados, filtrarPorBarbeiro, moverData, periodoDaVisao, somarDiasDaData } from './periodoDaAgenda.ts'
 
 function agendamento(codigo: string, inicio: string, barbeiroId: string | null = 'b1', barbeiroNome = 'João'): AgendamentoPainelDto {
   const bloco = { pessoa: 'Eu', barbeiroId, barbeiroNome, inicio, fim: inicio, servicos: [] }
@@ -50,5 +50,30 @@ describe('filtro por barbeiro', () => {
   it('filtra por um barbeiro ou mostra todos', () => {
     expect(filtrarPorBarbeiro(lista, 'b2').map((item) => item.codigo)).toEqual(['B'])
     expect(filtrarPorBarbeiro(lista, null)).toHaveLength(3)
+  })
+})
+
+describe('filtrarCancelados', () => {
+  const lista = [
+    { ...agendamento('A', '2026-11-20T12:00:00Z'), status: 'CONFIRMED' as const },
+    { ...agendamento('B', '2026-11-20T13:00:00Z'), status: 'CANCELLED' as const },
+    { ...agendamento('C', '2026-11-20T14:00:00Z'), status: 'AWAITING_CONTACT' as const },
+  ]
+
+  it('esconde só os cancelados quando pedido', () => {
+    expect(filtrarCancelados(lista, true).map((item) => item.codigo)).toEqual(['A', 'C'])
+  })
+
+  it('sem pedir, mostra todos', () => {
+    expect(filtrarCancelados(lista, false).map((item) => item.codigo)).toEqual(['A', 'B', 'C'])
+  })
+})
+
+describe('contarDoDia', () => {
+  it('conta só os do dia pedido, no fuso da barbearia', () => {
+    const lista = [agendamento('A', '2026-11-20T12:00:00Z'), agendamento('B', '2026-11-21T02:30:00Z'), agendamento('C', '2026-11-21T15:00:00Z')]
+    expect(contarDoDia(lista, '2026-11-20', 'America/Sao_Paulo')).toBe(2)
+    expect(contarDoDia(lista, '2026-11-21', 'America/Sao_Paulo')).toBe(1)
+    expect(contarDoDia(lista, '2026-11-22', 'America/Sao_Paulo')).toBe(0)
   })
 })

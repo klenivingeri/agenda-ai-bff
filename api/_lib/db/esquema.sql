@@ -21,8 +21,10 @@ CREATE TABLE IF NOT EXISTS barbearias (
   vapid_public_key text,
   vapid_privada_cifrada text,
   assinatura jsonb,
-  solicitacao_de_plano jsonb
+  solicitacao_de_plano jsonb,
+  na_vitrine boolean NOT NULL DEFAULT false
 );
+ALTER TABLE barbearias ADD COLUMN IF NOT EXISTS na_vitrine boolean NOT NULL DEFAULT false;
 
 -- Um host abre uma única barbearia: a chave primária protege a resolução do tenant pelo Host.
 CREATE TABLE IF NOT EXISTS barbearia_dominios (

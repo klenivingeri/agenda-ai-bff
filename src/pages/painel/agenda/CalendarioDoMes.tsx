@@ -35,9 +35,9 @@ function DiaDoCalendario({ data, itens, ehHoje, alemDoPrazo, aoEscolher, aoAgend
   const esmaecido = alemDoPrazo && 'opacity-50'
   if (itens.length === 0) return <DiaVazio data={data} ehHoje={ehHoje} esmaecido={esmaecido} aoAgendar={aoAgendar} />
   return (
-    <button type="button" onClick={aoEscolher} aria-label={`${descreverDiaCurto(data)}: ${agendados} agendamento(s)`} className={cn('flex h-12 flex-col items-center justify-center gap-0.5 rounded-lg bg-bg-component text-sm font-bold ring-1 transition hover:bg-neutro-100', itens.some(estaPendente) ? 'ring-2 ring-warning' : 'ring-neutro-300', cor, esmaecido)}>
+    <button type="button" onClick={aoEscolher} aria-label={`${descreverDiaCurto(data)}: ${agendados} agendamento(s)`} className={cn('flex h-12 flex-col items-center justify-center gap-0.5 rounded-lg bg-bg-component text-sm font-bold ring-1 transition hover:shadow-md', itens.some(estaPendente) ? 'ring-2 ring-warning' : 'ring-neutro-300', cor, esmaecido)}>
       {numero}
-      {agendados > 0 && <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-default px-1 text-[10px] font-bold text-brand-contrast">{agendados}</span>}
+      {agendados > 0 && <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-default px-1 text-[0.625rem] font-bold text-brand-contrast">{agendados}</span>}
     </button>
   )
 }
@@ -61,7 +61,7 @@ export function CalendarioDoMes({ primeiroDia, dias, hoje, ultimoDiaAgendavel, p
   return (
     <div className="grid grid-cols-7 gap-1.5">
       {SEMANA.map((letra, i) => (
-        <span key={i} className="pb-1 text-center text-[11px] font-semibold text-neutro-500">{letra}</span>
+        <span key={i} className="pb-1 text-center text-[0.6875rem] font-semibold text-neutro-500">{letra}</span>
       ))}
       {Array.from({ length: diaDaSemana(primeiroDia) }, (_, i) => (
         <span key={`vazio-${i}`} />

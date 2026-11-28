@@ -16,6 +16,12 @@ describe('injetarMarcaNoHtml', () => {
     expect(injetarMarcaNoHtml(HTML, 'A "B" <i>', 'https://b.com')).toContain('A &quot;B&quot; &lt;i&gt;')
   })
 
+  it('aceita uma descrição própria (a página do Eniv) no lugar da de barbearia', () => {
+    const saida = injetarMarcaNoHtml(HTML, 'Eniv', 'https://eniv.com.br', 'Agenda para barbearias.')
+    expect(saida).toContain('og:description" content="Agenda para barbearias."')
+    expect(saida).not.toContain('Agende o seu horário')
+  })
+
   it('sem barbearia mantém o nome neutro', () => {
     expect(injetarMarcaNoHtml(HTML, null, 'https://b.com')).toContain('<title>Agendamento</title>')
   })

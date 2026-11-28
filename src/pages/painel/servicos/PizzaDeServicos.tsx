@@ -9,7 +9,7 @@ function Donut({ fatias, total }: { fatias: readonly FatiaDaPizza[]; total: numb
       <div aria-hidden="true" className="h-full w-full rounded-full" style={{ background: gradienteDaPizza(fatias) }} />
       <div className="absolute inset-[18%] flex flex-col items-center justify-center rounded-full bg-bg-component">
         <span className="text-2xl font-extrabold text-text-default">{total}</span>
-        <span className="px-2 text-center text-[11px] font-medium text-neutro-500">atendimentos</span>
+        <span className="px-2 text-center text-[0.6875rem] font-medium text-neutro-500">atendimentos</span>
       </div>
     </div>
   )

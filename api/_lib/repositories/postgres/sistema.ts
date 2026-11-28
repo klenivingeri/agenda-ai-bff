@@ -3,10 +3,10 @@ import type { DadosDeCobrancaDoSistema, RepositorioSistema } from '../contratos.
 
 interface LinhaDoSistema {
   id: string
-  conteudo: { chave?: unknown; adminCentavos?: number; funcionarioCentavos?: number }
+  conteudo: { chave?: unknown; adminCentavos?: number; funcionarioCentavos?: number; whatsapp?: unknown }
 }
 
-/** Lê as linhas `pix` e `valores` que o painel do dono grava; sem elas, chave vazia e valores padrão. */
+/** Lê as linhas `pix`, `valores` e `eniv` que o painel do dono grava; sem elas, chave e WhatsApp vazios e valores padrão. */
 export class PostgresRepositorioSistema implements RepositorioSistema {
   private readonly executor: ExecutorDeSql
   constructor(executor: ExecutorDeSql) {
@@ -21,5 +21,11 @@ export class PostgresRepositorioSistema implements RepositorioSistema {
       chavePix: typeof pix?.chave === 'string' ? pix.chave : '',
       valoresPadrao: { adminCentavos: valores?.adminCentavos, funcionarioCentavos: valores?.funcionarioCentavos },
     }
+  }
+
+  async lerWhatsappDoEniv(): Promise<string> {
+    const { rows } = await this.executor.query<LinhaDoSistema>("SELECT id, conteudo FROM sistema WHERE id = 'eniv'")
+    const whatsapp = rows[0]?.conteudo.whatsapp
+    return typeof whatsapp === 'string' ? whatsapp : ''
   }
 }

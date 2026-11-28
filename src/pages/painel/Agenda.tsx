@@ -10,8 +10,9 @@ import { buscarAgenda } from '@/services/agendaService.ts'
 import { storage } from '@/services/storageService.ts'
 import { BarraDaAgenda, SeletorDeVisao } from './agenda/BarraDaAgenda.tsx'
 import { lerForma, salvarForma } from './agenda/formaDaAgenda.ts'
+import { useOcultarCancelados } from './agenda/ocultarCancelados.ts'
 import { ModalDoAgendamento } from './agenda/ModalDoAgendamento.tsx'
-import { filtrarPorBarbeiro, moverData, periodoDaVisao, type FormaDaAgenda, type VisaoDaAgenda } from './agenda/periodoDaAgenda.ts'
+import { ehCancelado, filtrarCancelados, filtrarPorBarbeiro, moverData, periodoDaVisao, type FormaDaAgenda, type VisaoDaAgenda } from './agenda/periodoDaAgenda.ts'
 import { ConteudoDaAgenda } from './agenda/VisoesDaAgenda.tsx'
 import { ChecklistDePrimeirosPassos } from './primeirosPassos/ChecklistDePrimeirosPassos.tsx'
 import { useRecursoDoPainel } from './useRecursoDoPainel.ts'
@@ -29,12 +30,13 @@ function useAgenda() {
   const periodo = periodoDaVisao(visao, data)
   const buscar = useCallback(() => buscarAgenda(periodo.data, periodo.dias), [periodo.data, periodo.dias])
   const recurso = useRecursoDoPainel(buscar)
+  const cancelados = useOcultarCancelados()
   const definirForma = (nova: FormaDaAgenda) => {
     salvarForma(nova, storage)
     definirFormaNaTela(nova)
   }
   const andar = (sentido: -1 | 1) => definirData((atual) => moverData(visao, atual, sentido))
-  return { visao, definirVisao, forma, definirForma, data, definirData, barbeiroId, definirBarbeiroId, aberto, definirAberto, periodo, andar, ...recurso }
+  return { visao, definirVisao, forma, definirForma, data, definirData, barbeiroId, definirBarbeiroId, aberto, definirAberto, periodo, andar, ...cancelados, ...recurso }
 }
 
 function EstadoDaCarga({ estado, aoTentarDeNovo }: { estado: ReturnType<typeof useAgenda>['estado']; aoTentarDeNovo: () => void }) {
@@ -43,13 +45,15 @@ function EstadoDaCarga({ estado, aoTentarDeNovo }: { estado: ReturnType<typeof u
 }
 
 function AgendaCarregada({ dados, agenda }: { dados: AgendaDoPainelDto; agenda: ReturnType<typeof useAgenda> }) {
-  const visiveis = useMemo(() => filtrarPorBarbeiro(dados.agendamentos, agenda.barbeiroId), [dados, agenda.barbeiroId])
+  const doBarbeiro = useMemo(() => filtrarPorBarbeiro(dados.agendamentos, agenda.barbeiroId), [dados, agenda.barbeiroId])
+  const visiveis = useMemo(() => filtrarCancelados(doBarbeiro, agenda.ocultarCancelados), [doBarbeiro, agenda.ocultarCancelados])
+  const cancelados = useMemo(() => doBarbeiro.filter(ehCancelado), [doBarbeiro])
   const aberto: AgendamentoPainelDto | undefined = dados.agendamentos.find((item) => item.codigo === agenda.aberto)
   const { fusoHorario: fuso, hoje, diasParaAgendar } = dados
 
   return (
     <>
-      <ConteudoDaAgenda visao={agenda.visao} forma={agenda.forma} aoMudarForma={agenda.definirForma} agendamentos={visiveis} periodo={agenda.periodo} fuso={fuso} hoje={hoje} diasParaAgendar={diasParaAgendar} pendentes={dados.pendentes} aoAbrir={agenda.definirAberto} aoAlterar={agenda.recarregar} />
+      <ConteudoDaAgenda visao={agenda.visao} forma={agenda.forma} aoMudarForma={agenda.definirForma} agendamentos={visiveis} periodo={agenda.periodo} fuso={fuso} hoje={hoje} diasParaAgendar={diasParaAgendar} pendentes={dados.pendentes} mostrarBarbeiro={dados.barbeiros.length > 0} ocultarCancelados={agenda.ocultarCancelados} aoAlternarCancelados={agenda.alternarCancelados} cancelados={cancelados} aoAbrir={agenda.definirAberto} aoAlterar={agenda.recarregar} />
       {aberto && <ModalDoAgendamento agendamento={aberto} fuso={fuso} aoFechar={() => agenda.definirAberto(null)} aoAlterado={agenda.recarregar} />}
     </>
   )

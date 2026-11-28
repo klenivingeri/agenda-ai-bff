@@ -19,6 +19,13 @@ describe('dominioPermitido', () => {
     expect(await dominioPermitido('CASA.exemplo.com.br:443', barbearias)).toBe(true)
   })
 
+  it('aceita os endereços da página do próprio Eniv, mesmo sem barbearia', async () => {
+    const barbearias = await cenario()
+    expect(await dominioPermitido('eniv.com.br', barbearias)).toBe(true)
+    expect(await dominioPermitido('WWW.eniv.com.br', barbearias)).toBe(true)
+    expect(await dominioPermitido('outro.eniv.com.br', barbearias)).toBe(false)
+  })
+
   it('recusa host desconhecido, de barbearia inativa, vazio ou malformado', async () => {
     const barbearias = await cenario()
     expect(await dominioPermitido('outro.exemplo.com.br', barbearias)).toBe(false)

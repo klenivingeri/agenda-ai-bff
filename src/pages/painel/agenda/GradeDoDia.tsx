@@ -43,9 +43,9 @@ function BlocoDoAgendamento({ bloco, inicioDaGrade, fuso, aoAbrir }: BlocoDoAgen
   const destaque = corDoAnel(agendamento)
 
   return (
-    <button type="button" onClick={aoAbrir} style={estiloDoBloco(bloco, inicioDaGrade)} className={cn('absolute flex flex-col overflow-hidden rounded-lg bg-bg-component px-2 py-1 text-left transition hover:bg-neutro-100', destaque, ehCancelado(agendamento) && 'opacity-70')}>
+    <button type="button" onClick={aoAbrir} style={estiloDoBloco(bloco, inicioDaGrade)} className={cn('absolute flex flex-col overflow-hidden rounded-lg bg-bg-component px-2 py-1 text-left transition hover:shadow-md', destaque, ehCancelado(agendamento) && 'opacity-70')}>
       <span className="truncate text-xs font-bold text-text-default">{agendamento.cliente.nome}</span>
-      <span className="truncate text-[11px] text-neutro-500">{horaNoFuso(agendamento.inicio, fuso)}–{horaNoFuso(agendamento.fim, fuso)} · {servicos}</span>
+      <span className="truncate text-[0.6875rem] text-neutro-500">{horaNoFuso(agendamento.inicio, fuso)}–{horaNoFuso(agendamento.fim, fuso)} · {servicos}</span>
     </button>
   )
 }
@@ -81,7 +81,7 @@ function BolinhaDeCancelados({ minutos, quantidade, aberta, aoAlternar }: Bolinh
   const hora = rotuloDaHora(minutos)
   const cor = aberta ? 'bg-danger text-white' : 'bg-bg-component text-danger ring-1 ring-danger'
   return (
-    <button type="button" aria-pressed={aberta} aria-label={`${aberta ? 'Esconder' : 'Ver'} ${quantidade} cancelado(s) das ${hora}`} onClick={aoAlternar} className={cn('mt-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold', cor)}>
+    <button type="button" aria-pressed={aberta} aria-label={`${aberta ? 'Esconder' : 'Ver'} ${quantidade} cancelado(s) das ${hora}`} onClick={aoAlternar} className={cn('mt-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[0.6875rem] font-bold', cor)}>
       {quantidade}
     </button>
   )
@@ -100,7 +100,7 @@ interface RiscoDaHoraProps {
 function RiscoDaHora({ minutos, topo, cancelados, aberta, aoAlternar }: RiscoDaHoraProps) {
   return (
     <div className="absolute inset-x-0 border-t border-neutro-200" style={{ top: topo }}>
-      <span className="-mt-2 block w-10 bg-background text-left text-[11px] text-neutro-500">{rotuloDaHora(minutos)}</span>
+      <span className="-mt-2 block w-10 bg-background text-left text-[0.6875rem] text-neutro-500">{rotuloDaHora(minutos)}</span>
       {cancelados > 0 && <BolinhaDeCancelados minutos={minutos} quantidade={cancelados} aberta={aberta} aoAlternar={aoAlternar} />}
     </div>
   )

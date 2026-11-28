@@ -550,7 +550,7 @@ Um único componente de modal, com duas formas: **folha** no celular e **janela*
 | Meus agendamentos | Lista vazia | "Você ainda não tem agendamentos" e botão **Agendar** |
 | Status | Código não encontrado | "Agendamento não encontrado" e botão para a Home |
 | Agenda | Dia sem agendamentos | "Nenhum agendamento neste dia" |
-| Agenda | Sem pendências | "Tudo em dia" |
+| Agenda | Sem pendências | Nada: o aviso "N para confirmar" só aparece quando há algo a confirmar |
 | Painel | **Primeiro uso** (sem serviços, barbeiros, horários ou WhatsApp) | Cartão com **checklist de primeiros passos** |
 | Serviços e Equipe | Lista vazia | Botão para criar o primeiro item |
 | Qualquer | **Carregando** | Esqueletos nas listas e splash com o logo na abertura |

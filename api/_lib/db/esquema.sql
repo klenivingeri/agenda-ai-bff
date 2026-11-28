@@ -1,0 +1,147 @@
+-- Esquema do PostgreSQL. Idempotente: pode rodar quantas vezes quiser (`npm run db:aplicar`).
+-- Toda tabela de dados tem `tenant`, e toda consulta o filtra (GUIDELINES.md, 6). Os `UNIQUE` protegem regras de negócio;
+-- os demais índices aceleram as consultas filtradas por tenant.
+--
+-- Os ids são o texto hexadecimal de 24 caracteres do ObjectId. Os services ainda usam ObjectId, e guardar o mesmo texto
+-- permite migrar do Mongo sem trocar nenhuma referência (categoriaId, barbeiroId, clienteId...).
+-- Estruturas aninhadas que nunca são consultadas por dentro (horários, folgas, perguntas, respostas) ficam em JSONB.
+
+-- Vários statements numa só chamada rodam numa única transação, então esta trava vale até o fim do script. Sem ela, duas
+-- execuções ao mesmo tempo (dois deploys, ou testes em paralelo) brigam no `CREATE TABLE IF NOT EXISTS` e uma falha com
+-- "duplicate key value violates unique constraint pg_type_typname_nsp_index". O número é arbitrário, só precisa ser fixo.
+SELECT pg_advisory_xact_lock(7305101);
+
+CREATE TABLE IF NOT EXISTS barbearias (
+  id text PRIMARY KEY,
+  tenant text NOT NULL UNIQUE CHECK (tenant <> ''),
+  nome text NOT NULL CHECK (nome <> ''),
+  ativa boolean NOT NULL,
+  criado_em timestamptz NOT NULL,
+  google_client_id text,
+  vapid_public_key text,
+  vapid_privada_cifrada text,
+  assinatura jsonb,
+  solicitacao_de_plano jsonb
+);
+
+-- Um host abre uma única barbearia: a chave primária protege a resolução do tenant pelo Host.
+CREATE TABLE IF NOT EXISTS barbearia_dominios (
+  dominio text PRIMARY KEY CHECK (dominio <> ''),
+  tenant text NOT NULL REFERENCES barbearias (tenant) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS barbearia_dominios_tenant ON barbearia_dominios (tenant);
+
+-- Um documento de configuração por tenant. Os campos viajam juntos e nunca são filtrados, então ficam em JSONB.
+CREATE TABLE IF NOT EXISTS configuracoes (
+  id text PRIMARY KEY,
+  tenant text NOT NULL UNIQUE,
+  conteudo jsonb NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS categorias (
+  id text PRIMARY KEY,
+  tenant text NOT NULL,
+  nome text NOT NULL CHECK (nome <> ''),
+  ordem integer NOT NULL,
+  subcategorias text[] NOT NULL DEFAULT '{}',
+  ativa boolean NOT NULL,
+  UNIQUE (tenant, nome)
+);
+CREATE INDEX IF NOT EXISTS categorias_listagem ON categorias (tenant, ativa, ordem);
+
+CREATE TABLE IF NOT EXISTS servicos (
+  id text PRIMARY KEY,
+  tenant text NOT NULL,
+  categoria_id text NOT NULL,
+  subcategoria text,
+  nome text NOT NULL CHECK (nome <> ''),
+  descricao text NOT NULL,
+  preco double precision NOT NULL CHECK (preco >= 0),
+  duracao_base_min integer NOT NULL CHECK (duracao_base_min >= 0),
+  ordem integer NOT NULL,
+  ativo boolean NOT NULL,
+  restricao_combinacao text[] NOT NULL DEFAULT '{}',
+  perguntas jsonb NOT NULL DEFAULT '[]',
+  UNIQUE (tenant, categoria_id, nome)
+);
+CREATE INDEX IF NOT EXISTS servicos_listagem ON servicos (tenant, ativo, ordem);
+
+CREATE TABLE IF NOT EXISTS equipe (
+  id text PRIMARY KEY,
+  tenant text NOT NULL,
+  nome text NOT NULL CHECK (nome <> ''),
+  email text NOT NULL CHECK (email <> ''),
+  senha_hash text NOT NULL,
+  papel text NOT NULL,
+  ativo boolean NOT NULL,
+  atende boolean NOT NULL,
+  horarios jsonb NOT NULL DEFAULT '[]',
+  folgas jsonb NOT NULL DEFAULT '[]',
+  permissoes jsonb NOT NULL,
+  cor_do_painel text,
+  criado_em timestamptz NOT NULL,
+  UNIQUE (tenant, email)
+);
+CREATE INDEX IF NOT EXISTS equipe_barbeiros ON equipe (tenant, ativo, atende);
+
+-- `inicio` e `fim` repetem o menor início e o maior fim dos blocos: servem só para filtrar por período no banco.
+-- O corte exato por bloco é feito no código (`ocupacoesDosAgendamentos`), igual no fake dos testes.
+CREATE TABLE IF NOT EXISTS agendamentos (
+  id text PRIMARY KEY,
+  tenant text NOT NULL,
+  codigo text NOT NULL CHECK (codigo <> ''),
+  cliente_id text NOT NULL,
+  status text NOT NULL,
+  duracao_min integer NOT NULL CHECK (duracao_min >= 0),
+  preco double precision NOT NULL CHECK (preco >= 0),
+  criado_em timestamptz NOT NULL,
+  inicio timestamptz NOT NULL,
+  fim timestamptz NOT NULL CHECK (fim >= inicio),
+  blocos jsonb NOT NULL,
+  CONSTRAINT agendamentos_codigo_unico UNIQUE (tenant, codigo)
+);
+CREATE INDEX IF NOT EXISTS agendamentos_periodo ON agendamentos (tenant, inicio, fim);
+CREATE INDEX IF NOT EXISTS agendamentos_cliente ON agendamentos (tenant, cliente_id, criado_em DESC);
+CREATE INDEX IF NOT EXISTS agendamentos_pendentes ON agendamentos (tenant, status, criado_em);
+
+CREATE TABLE IF NOT EXISTS clientes (
+  id text PRIMARY KEY,
+  tenant text NOT NULL,
+  cliente_id text NOT NULL,
+  nome text NOT NULL,
+  telefone_cifrado text NOT NULL,
+  contato_confirmado_em timestamptz,
+  contato_confirmado_por text,
+  criado_em timestamptz NOT NULL,
+  UNIQUE (tenant, cliente_id)
+);
+
+-- Um resumo por mês e tenant; o fechamento grava só se o mês ainda não existe.
+CREATE TABLE IF NOT EXISTS estatisticas_mensais (
+  id text PRIMARY KEY,
+  tenant text NOT NULL,
+  mes text NOT NULL CHECK (mes ~ '^[0-9]{4}-[0-9]{2}$'),
+  servicos jsonb NOT NULL,
+  fechado_em timestamptz NOT NULL,
+  UNIQUE (tenant, mes)
+);
+
+-- Um registro por aparelho; reinscrever o mesmo aparelho só atualiza o dono e as chaves.
+CREATE TABLE IF NOT EXISTS inscricoes_push (
+  id text PRIMARY KEY,
+  tenant text NOT NULL,
+  tipo text NOT NULL CHECK (tipo IN ('CLIENTE', 'EQUIPE')),
+  dono_id text NOT NULL,
+  endpoint text NOT NULL,
+  chave_p256dh text NOT NULL,
+  chave_auth text NOT NULL,
+  criado_em timestamptz NOT NULL,
+  UNIQUE (tenant, endpoint)
+);
+CREATE INDEX IF NOT EXISTS inscricoes_push_dono ON inscricoes_push (tenant, tipo, dono_id);
+
+-- Valores do sistema inteiro (chave Pix e valores padrão da assinatura), gravados pelo painel do dono. Ids: 'pix' e 'valores'.
+CREATE TABLE IF NOT EXISTS sistema (
+  id text PRIMARY KEY,
+  conteudo jsonb NOT NULL
+);

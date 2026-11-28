@@ -5,5 +5,5 @@ import { defineConfig } from 'vitest/config'
 // dos plugins de React e Tailwind do vite.config.ts.
 export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  test: { environment: 'node', include: ['src/**/*.test.ts', 'api/**/*.test.ts', 'shared/**/*.test.ts'] },
+  test: { environment: 'node', include: ['src/**/*.test.ts', 'api/**/*.test.ts', 'shared/**/*.test.ts', 'server/**/*.test.ts'] },
 })

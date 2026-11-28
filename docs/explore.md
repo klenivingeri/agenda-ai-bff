@@ -12,12 +12,12 @@
 
 ### Stack alvo
 * **Frontend:** SPA em **Vite + React + TypeScript + Tailwind CSS** (PWA-ready com `manifest.json` e `Service Worker`).
-* **Backend (BFF):** Serverless Functions na Vercel (`/api/*`) em TypeScript, isolando regras de cálculo de agenda, autenticação, validações anti-flood e disparos de push.
-* **Banco de Dados:** **MongoDB** (Atlas), estruturado para leitura rápida da grade semanal e consultas históricas de frequência.
+* **Backend (BFF):** API em TypeScript (`/api/*`) servida por um processo Node numa VM (`server/producao.ts`, com o Caddy na frente cuidando do HTTPS; ver `docs/vm.md`), isolando regras de cálculo de agenda, autenticação, validações anti-flood e disparos de push.
+* **Banco de Dados:** **PostgreSQL** gerenciado na Magalu Cloud (só IP privado), estruturado para leitura rápida da grade semanal e consultas históricas de frequência.
 * **Notificações:** **Web Push API + VAPID (`web-push`)** com suporte a múltiplos dispositivos por usuário e limpeza automática de inscrições expiradas (`410 Gone`).
 
 ### Fases **[Decidido]**
-* **[Decidido] O projeto começa já conectado ao MongoDB**, através do BFF. A decisão anterior de começar em `localStorage` (Fase 1) foi **substituída**. O front fala com o BFF por funções em `/src/services/`; o `StorageService` fica para o que é local do navegador (ver abaixo).
+* **[Decidido] O projeto começa já conectado ao PostgreSQL**, através do BFF. A decisão anterior de começar em `localStorage` (Fase 1) foi **substituída**. O front fala com o BFF por funções em `/src/services/`; o `StorageService` fica para o que é local do navegador (ver abaixo).
 * Com banco e backend desde o início, a **agenda passa a ser compartilhada** entre cliente, barbeiro e admin, e ficam possíveis o login real, o rate limit e o Web Push.
 * **Primeiro corte [Decidido]:**
   * **Entra:** catálogo (categorias e serviços com questionário), equipe e horários dos barbeiros, motor de disponibilidade (com atendimento seguido), fluxo do cliente em etapas com "+ pessoas", confirmação de contato, login da equipe (e-mail e senha), **login Google do cliente**, agenda e configurações no painel, multi-tenant e branding.
@@ -25,7 +25,7 @@
   * Plano de construção: `docs/proposta.md`.
 * **`localStorage` [Decidido]:** serve só para o **cliente sem cadastro**. Guarda o **ID do navegador** (que identifica o cliente e a confirmação de contato, 2.6), sempre via `StorageService`. O **rascunho** do agendamento **não** é guardado: fica só na memória da página, e recarregar (F5) recomeça do zero.
 * **Pagamento [Decidido]:** o cliente paga no estabelecimento. Não há pagamento online.
-* **Segredos:** a string de conexão do Mongo fica em variável de ambiente (`.env`, fora do git) e nunca no código nem no bundle do front (`GUIDELINES.md`).
+* **Segredos:** a string de conexão do banco fica em variável de ambiente (`.env` local e `/etc/agenda-ai.env` na VM, fora do git) e nunca no código nem no bundle do front (`GUIDELINES.md`).
 
 ---
 
@@ -322,7 +322,7 @@ Rascunho para guiar a conversa, não contrato final. **[Assumido]** feito pelo m
 9. **Modo Livre** e **modo Sequência** (janela configurável) continuam existindo.
 10. **"Permitir que o cliente escolha o barbeiro"** é uma configuração: ligada, o cliente escolhe; desligada, o agendamento nasce sem barbeiro e o **barbeiro puxa** o cliente.
 11. **Perfis:** cliente, barbeiro (opera, não configura), gerente e admin (dono). Só o admin acessa as **análises** e pode promover barbeiros a gerente/admin.
-12. **O projeto começa já com BFF + MongoDB** (a ideia anterior de MVP em `localStorage` foi substituída). O `localStorage` fica só para o cliente sem cadastro (ID do navegador); o rascunho do agendamento fica só na memória da página.
+12. **O projeto começa já com BFF + PostgreSQL** (a ideia anterior de MVP em `localStorage` foi substituída). O `localStorage` fica só para o cliente sem cadastro (ID do navegador); o rascunho do agendamento fica só na memória da página.
 13. Cada **barbeiro tem perfil** com o **heatmap do mês**, podendo navegar pelos meses anteriores.
 14. Existe **gamificação para barbeiros e clientes**, ativada ou desativada no painel. Só participam clientes **cadastrados** (Google); quem agenda direto pelo WhatsApp, sem perfil, não participa.
 15. O cliente pode **cadastrar perfil com Google** ou **agendar direto pelo número de WhatsApp**.
@@ -340,16 +340,16 @@ Rascunho para guiar a conversa, não contrato final. **[Assumido]** feito pelo m
 27. O **anti-flood** foi **adiado** para pensarmos melhor (2.6).
 28. **Análises** (período, métricas, filtros) e a **mecânica da gamificação** ficam para depois, quando já houver dados.
 29. O cliente pode **agendar para mais de uma pessoa** no mesmo agendamento: no final, **"+ pessoas"** adiciona outros serviços para outra pessoa (ex.: o filho). O agendamento é um só e o cliente escolhe entre **atendimento seguido** (um depois do outro, mesmo barbeiro, somando as durações) e **barbeiros diferentes ao mesmo tempo**, em duas abas com os horários que encaixam.
-30. **Um código, várias barbearias:** cada barbearia é um projeto na Vercel com o seu tenant e branding (ícones, título, descrição), todos no mesmo repositório e no mesmo cluster Mongo. O BarberHouse é o primeiro.
+30. **Um código, várias barbearias:** um só servidor e um só banco atendem todas, cada uma com o seu tenant (resolvido pelo host) e branding (ícones, título, descrição), todos no mesmo repositório. O BarberHouse é o primeiro.
 31. **Login da equipe** (admin, gerente e barbeiro) é por **e-mail e senha**, como no GlobMenu.
 32. O **contato confirmado** fica ligado a um **ID gerado no navegador** do cliente, não ao número. A confirmação existe porque o gerente ou o admin falou com a pessoa pelo WhatsApp. No cadastro com Google o ID vira o e-mail e leva a confirmação junto.
 33. **Telefone (WhatsApp) é obrigatório** para todo cliente, inclusive com Google.
 34. A **gamificação** fica **fora do primeiro corte**.
 35. **Pagamento** é no estabelecimento; não há pagamento online.
-36. **Mongo desde o primeiro corte**; o `localStorage` serve só para o cliente sem cadastro (ID); o rascunho do agendamento fica só na memória.
+36. **PostgreSQL desde o primeiro corte**; o `localStorage` serve só para o cliente sem cadastro (ID); o rascunho do agendamento fica só na memória.
 37. **Ícones:** `lucide-react` aprovado.
 38. **Primeiro corte:** sem Web Push, sem heatmap do barbeiro e sem atendimento simultâneo; com login Google do cliente (seção 1).
-39. **Dependências aprovadas:** `mongodb`, `react-router-dom`, `clsx`, `lucide-react` e `google-auth-library`. `web-push` aprovado para quando o push entrar.
+39. **Dependências aprovadas:** `pg`, `react-router-dom`, `clsx`, `lucide-react` e `google-auth-library`. `web-push` aprovado para quando o push entrar.
 40. **BFF em rota única** `api/[...path].ts`, e **desenvolvimento com o Node 22 nativo** (sem `tsx`, `dotenv` e `concurrently`).
 41. **Regra do Sequência com o Compacto:** o Compacto gera os inícios colados e o Sequência os filtra pela janela contada do término do último atendimento.
 42. **Fonte Poppins** aprovada; **Storybook não**; testes de componentes, novo agendamento pelo balcão, aviso com "exigir leitura" e convite para instalar o app ficam para depois.
@@ -374,12 +374,12 @@ Rascunho para guiar a conversa, não contrato final. **[Assumido]** feito pelo m
 
 ## 6. Reaproveitamento do GlobMenu
 
-Projeto vizinho, em `C:\Projetos\vite\GlobMenu` (pedidos de marmita). Foi lido só como **referência**, e o arquivo `.env` dele não foi aberto. Stack dele: React 19 + Vite em JavaScript, API em `/api` na Vercel, MongoDB, Ably (tempo real) e **multi-tenant** (campo `tenant` em todo documento).
+Projeto vizinho, em `C:\Projetos\vite\GlobMenu` (pedidos de marmita). Foi lido só como **referência**, e o arquivo `.env` dele não foi aberto. Stack dele: React 19 + Vite em JavaScript, API em `/api`, banco de documentos, Ably (tempo real) e **multi-tenant** (campo `tenant` em todo documento).
 
 ### 6.1. Como um item é registrado: categoria + produto **[Referência]**
 * **`categorias`:** `tenant`, `name` (até 60), `order`, `subcategorias[]` (só nomes), `montagem` (fila de montagem, específico de comanda), `active`. Índice único `(tenant, name)`.
 * **`produtos`:** `tenant`, `name` (até 80), `description` (até 300), `price` (opcional), **`categoryId`** (ObjectId da categoria), `subcategoria` (opcional; precisa existir na categoria), `order`. Índice único `(tenant, categoryId, name)`.
-* O BFF valida o corpo, confere que a categoria existe e que a subcategoria pertence a ela, e devolve **DTOs** sem `tenant` nem ObjectId cru. O Mongo também tem **schema JSON** com índices, aplicado de forma idempotente por um script.
+* O BFF valida o corpo, confere que a categoria existe e que a subcategoria pertence a ela, e devolve **DTOs** sem `tenant` nem id cru. O banco tem **esquema SQL** com restrições e índices, aplicado de forma idempotente por um script (`npm run db:aplicar`).
 * Outras coleções dele: `grupos` (opções tipo "tamanho", com preço e **regras por categoria**: exigida e máximo de itens), `tabs` (abas da home), `cardapios` (dias da semana e o que está ativo), `indisponibilidades` (por dia), `configuracoes` (horários por dia, WhatsApp, confirmação), `pedidos` e `usuarios`.
 
 ### 6.2. Mapeamento para o BarberHouse **[Assumido]**
@@ -403,13 +403,13 @@ O GlobMenu já tem um fluxo parecido com o nosso: o pedido do site pode nascer e
 
 ### 6.3. O que não entra direto
 * O código dele é **JavaScript**. O BarberHouse exige **TypeScript estrito** e os limites do `AGENTS.md` (funções de até 20 linhas, arquivos com menos de 500 linhas). Então é **portar**, não copiar.
-* As dependências dele (`mongodb`, `react-router-dom`, `dotenv`) seriam **novas** aqui e, pelo `CLAUDE.md`, precisam de aprovação antes. O `ably` está descartado.
+* As dependências dele (`react-router-dom`, `dotenv`) seriam **novas** aqui e, pelo `CLAUDE.md`, precisam de aprovação antes. O `ably` está descartado.
 * O login dele é e-mail e senha só para a equipe. O login com Google do cliente é novo.
 * O **motor de disponibilidade** (janelas, estilos, simultâneo) não existe nele.
 
 ### 6.4. Decisões sobre o reaproveitamento
-1. **Mongo [Decidido]:** o BarberHouse usa o **mesmo cluster** do GlobMenu, com o `.env` próprio já criado (`MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET`). Os nomes das variáveis diferem dos do GlobMenu (`MONGO_URI`, `MONGO_DB`). `MONGODB_DB` já aponta para um database **diferente** do GlobMenu (conferido), então as coleções não se misturam.
-2. **Multi-tenant [Decidido]:** um só código, uma barbearia por projeto na Vercel, com o campo `tenant` em todo documento, como no GlobMenu (ver 6.6).
+1. **Banco [Decidido]:** o BarberHouse usa um **PostgreSQL próprio**, num database dedicado (`agenda`), com usuário próprio. As variáveis são `DATABASE_URL` e `SESSION_SECRET`.
+2. **Multi-tenant [Decidido]:** um só código e um só servidor, com a coluna `tenant` em toda tabela de dados, como no GlobMenu (ver 6.6).
 3. **Fluxo em etapas [Decidido]:** o BarberHouse usa o **fluxo em etapas** da montagem do pedido do GlobMenu para escolher os serviços (ver 6.5).
 4. **Tempo real [Decidido]:** **não usa Ably**, e nenhum serviço de tempo real por ora. O aviso de agendamento no painel se atualiza por consulta ao BFF (atualizar a tela ou consulta periódica). O Web Push, quando entrar, continua sendo a forma de avisar fora do painel.
 
@@ -426,13 +426,13 @@ No BarberHouse:
 * **Rascunho só em memória [Decidido]:** diferente do GlobMenu, o que o cliente escolheu **não** é guardado no navegador. Navegar entre Home, Horário e Finalizar mantém (o `PedidoProvider` segura o estado), mas recarregar a página (F5) recomeça do zero.
 
 ### 6.6. Modelo de tenant: um código, várias barbearias **[Decidido]**
-* **Um só projeto de código.** Cada barbearia é um **projeto separado na Vercel**, publicado a partir do mesmo repositório. O BarberHouse é o primeiro (um `.vercel.app`), e outras barbearias entram do mesmo jeito.
-* **O que muda por barbearia** (variáveis de ambiente do projeto na Vercel): o identificador do tenant (`VITE_TENANT_ID`, usado pelo front), a pasta de branding (ícones, favicon e imagens da instalação do PWA) e, opcionalmente, nome, nome curto e descrição. **Título** e **descrição** vêm do branding do tenant.
+* **Um só projeto de código.** Um servidor único atende todas as barbearias, cada uma num subdomínio (`<barbearia>.eniv.com.br`) ou em domínio próprio. O BarberHouse é o primeiro, e outras barbearias entram do mesmo jeito (`npm run tenant:dominio`).
+* **O que muda por barbearia** (registro dela no banco): o tenant (resolvido pelo host), a pasta de branding (ícones, favicon e imagens da instalação do PWA) e, opcionalmente, nome, nome curto e descrição. **Título** e **descrição** vêm do branding do tenant.
 * **Branding no build:** um plugin do Vite troca, no resultado do build, ícones, favicon, manifest e `<title>` pelos da pasta `branding/<tenant>/` (modelo do `vite.tenantBranding.js` do GlobMenu). Assim cada barbearia instala o app com o seu ícone e nome, sem mexer nos arquivos versionados.
-* **Banco compartilhado:** todos os tenants usam o mesmo database e o campo `tenant` separa os dados. Uma coleção de **barbearias** (como `empresas` no GlobMenu) registra os tenants válidos.
+* **Banco compartilhado:** todos os tenants usam o mesmo database e a coluna `tenant` separa os dados. Uma tabela de **barbearias** (como `empresas` no GlobMenu) registra os tenants válidos.
 * **Como o BFF descobre o tenant:** pela **sessão** (cookie assinado) quando há login; na vitrine pública, sem login, pelo cabeçalho `x-tenant-id`, validado contra a coleção de barbearias.
 * **Cuidado de segurança:** o `x-tenant-id` é público (vai no bundle do front), então serve só para dados públicos (catálogo e disponibilidade). Dados pessoais (agendamentos, números de WhatsApp) exigem sessão ou, para o cliente sem login, um token do aparelho, e **nunca** podem ser lidos só pelo cabeçalho. O rate limit deve ser por tenant e por IP, para ninguém lotar a agenda de uma barbearia só por conhecer o id dela.
-* **Database próprio:** o schema do GlobMenu usa `additionalProperties: false` em `categorias`, `produtos`, `usuarios` e `configuracoes`, com campos diferentes dos nossos. No mesmo database, uma coleção rejeitaria os documentos da outra. Por isso o BarberHouse precisa de um `MONGODB_DB` **diferente** do GlobMenu (mesmo cluster).
+* **Database próprio:** o BarberHouse tem o seu database e o seu usuário na instância compartilhada (`mini-apps`), de modo que as tabelas e os dados dele não se misturam com os de outros projetos.
 * **[Em aberto]** Como uma barbearia nova é criada (script que cria o tenant e o primeiro admin, como o `create-user.js` do GlobMenu) e quem faz isso.
 
 ---
@@ -449,7 +449,7 @@ Projeto vizinho, em `C:\Projetos\vite\h365` (rastreador de hábitos). Foi lido s
 | `achievements.js` (lista declarativa de conquistas com `check(stats)`, mais aviso e modal de desbloqueio) | conquistas da gamificação (2.11), para barbeiro e cliente. Criar uma conquista nova é só incluir um objeto na lista |
 | `stats.js` (ofensiva atual e maior, semana completa, frequência por semana e mês, ranking) | estatísticas do barbeiro (dias seguidos com atendimento, atendimentos por semana e mês) e análises do admin (2.9) |
 | gráfico de pizza e ranking com CSS `conic-gradient` | gráficos das análises **sem biblioteca de gráficos** |
-| `manifest.json`, `sw.js` (rede primeiro, com cache offline), metas para iOS e `vercel.json` (cache e rewrite de SPA) | base do PWA (seção 1) |
+| `manifest.json`, `sw.js` (rede primeiro, com cache offline) e metas para iOS | base do PWA (seção 1) |
 | menu inferior e superior, tema claro/escuro, cor principal, modais, trava de scroll | peças de interface |
 
 **Lição do H365 para a gamificação:** a conquista "Fênix" usa a **data real do sistema**, e não a data marcada, para não ser enganada por marcação retroativa. No BarberHouse, pontos e conquistas contam só **atendimento concluído**, com data real e calculados no servidor (2.11).

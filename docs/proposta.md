@@ -36,7 +36,7 @@
 
 * **Motor de disponibilidade puro:** funções pequenas, sem I/O, em `/api/_lib/services`. Entra a agenda, as durações e a configuração; sai a lista de inícios. O front só mostra o resultado, como pedem as diretrizes.
 * **Tempo:** datas em ISO UTC. O "dia" e o expediente são calculados no fuso da barbearia com `Intl`, **sem biblioteca de datas**.
-* **Concorrência:** a criação do agendamento **revalida o horário no servidor** dentro de uma **transação** (o Atlas permite): confere sobreposição e insere.
+* **Concorrência:** a criação do agendamento **revalida o horário no servidor** dentro de uma **transação** (com trava de aviso por tenant): confere sobreposição e insere.
 * **Autenticação:**
   * Equipe: e-mail e senha com `scrypt` do Node, cookie assinado com `SESSION_SECRET`, com tenant e papel dentro.
   * Cliente Google: o front obtém o token do Google e o BFF o verifica (`google-auth-library`) e abre a sessão.
@@ -63,7 +63,7 @@ Cada etapa segue o processo do `AGENTS.md` (passos pequenos, testar, revisar) e 
 | # | Etapa | Entrega | Tam. |
 |---|---|---|---|
 | 0 ✅ | **Fundação e kit de interface** | Projeto Vite + React + TypeScript estrito + Tailwind, ESLint com os limites do `AGENTS.md` como erro, Vitest, tokens de cor e tema, **kit base**, `ClienteLayout` e `PainelLayout` responsivos, rotas vazias com a página 404, plugin de branding, manifest e service worker base | G |
-| 1 ✅ | Dados e tenant | Contratos, schemas e índices do Mongo, conexão reaproveitada, repositórios, resolução de tenant, rota única `api/[...path].ts`, endpoint do site público, scripts de criar tenant e admin | M |
+| 1 ✅ | Dados e tenant | Esquema SQL e índices, pool de conexões reaproveitado, repositórios, resolução de tenant, aplicação única da API, endpoint do site público, scripts de criar tenant e admin | M |
 | 2 ✅ | Login da equipe | `/painel/entrar`, sessão, papéis, rotas protegidas, sessão expirada e "sem permissão" | M |
 | 3 ✅ | **Serviços** | `/painel/servicos` com abas Categorias e Serviços, modais de categoria e de serviço (com perguntas e opções), estados vazios | M |
 | 4 ✅ | **Equipe e configuração** | `/painel/equipe` (barbeiros, horários semanais, folgas, permissões) e `/painel/configuracao` com abas Aparência, **Aviso**, Agenda e Confirmação e contato; checklist de primeiros passos | G |
@@ -71,7 +71,7 @@ Cada etapa segue o processo do `AGENTS.md` (passos pequenos, testar, revisar) e 
 | 6 ✅ | **Site do cliente: Home e horário** | Home (logo, nome, subtítulo, **aviso ao entrar**, etapas por categoria, perguntas do serviço, total ao vivo, "+ pessoas"), `/horario` (barbeiro, 7 abas, horários, vazios), rascunho e ID do navegador pelo `StorageService` | G |
 | 7 ✅ | **Agendamento, status e Agenda** | `/finalizar`, criação com transação, máquina de status, `/agendamento/:codigo`, `/meus-agendamentos`, link `wa.me`, Agenda do painel (Dia, Semana e Lista) com modal de detalhe, "Confirmar contato" e "Aceitar" com permissão, indicador de pendências, prazo opcional de liberação | G |
 | 8 ✅ | Login Google do cliente | `/entrar`, `/perfil`, ID do navegador virando e-mail, selo de contato confirmado, convite pós-agendamento | M |
-| 9 🟡 | PWA por tenant e publicação | Ícones e título por barbearia, convite para instalar, revisão de acessibilidade e responsividade, publicação do BarberHouse (`.vercel.app`) | M |
+| 9 🟡 | PWA por tenant e publicação | Ícones e título por barbearia, convite para instalar, revisão de acessibilidade e responsividade, publicação do BarberHouse (`barberhouse.eniv.com.br`) | M |
 
 A etapa 5 é a de maior risco e só depende da 1, então fica **antes** da tela do cliente. Os testes cobrem os exemplos do documento: 9:00 + 50 min + intervalo de 15 dá 10:05 no Compacto e 10:15 no Redondo, o encaixe 16:10, 15:20 e 14:30, e a janela de 3 horas do Sequência.
 
@@ -80,7 +80,7 @@ As etapas 2, 3 e 4 entregam o painel que o cliente vai precisar para existir cat
 ## 5. Riscos e como tratar
 
 * **Sequência combinado com Compacto** ainda é ponto em aberto. Proposta: o Compacto gera os inícios candidatos, colados nos vizinhos, e o Sequência os filtra pela janela contada a partir do término do último atendimento do barbeiro.
-* **Prazo de liberação sem contato:** não há job agendado. Proposta: aplicar o prazo **na leitura** (ao listar a agenda e os horários, o agendamento vencido já sai). Um Vercel Cron pode entrar depois.
+* **Prazo de liberação sem contato:** não há job agendado. Proposta: aplicar o prazo **na leitura** (ao listar a agenda e os horários, o agendamento vencido já sai). Uma tarefa agendada (cron na VM) pode entrar depois.
 * **Privacidade entre tenants:** o `x-tenant-id` é público. Dados pessoais exigem sessão ou o ID secreto do navegador, e toda consulta filtra por `tenant`.
 * **Limite de 20 linhas por função e 500 por arquivo:** o motor e os componentes são quebrados em funções e arquivos pequenos desde o início. O `OrderBuilder` do GlobMenu tem mais de 500 linhas, então a Home é portada em partes.
 * **Agenda lotada de mentira:** o anti-flood foi adiado. No primeiro corte o `AWAITING_CONTACT` já conta como agendamento ativo, e a barbearia pode ligar o prazo de liberação.
@@ -88,23 +88,23 @@ As etapas 2, 3 e 4 entregam o painel que o cliente vai precisar para existir cat
 
 ## 6. Dependências e variáveis
 
-* **Aprovadas:** `mongodb`, `react-router-dom`, `clsx`, `lucide-react` e `google-auth-library`. `web-push` fica para quando o push entrar.
+* **Aprovadas:** `pg`, `react-router-dom`, `clsx`, `lucide-react` e `google-auth-library`. `web-push` fica para quando o push entrar.
 * **Da stack:** React, Vite, Tailwind, TypeScript `~6.0`, `typescript-eslint`, ESLint e Vitest.
 * **Aprovada:** `@fontsource/poppins` (fonte do GlobMenu). **Não aprovados:** Storybook e `@testing-library/react` com `jsdom`.
 * **Ferramentas instaladas na etapa 0:** `eslint-plugin-react-hooks` (regras dos hooks), além de ESLint, `typescript-eslint`, Vitest e os tipos de React e Node.
-* **Variáveis que faltam no `.env`:** `DATA_ENCRYPTION_KEY` (criptografia do telefone) e `GOOGLE_CLIENT_ID`. Você precisa criar o cliente OAuth no Google Cloud. No front entram `VITE_TENANT_ID`, `VITE_GOOGLE_CLIENT_ID` e `BRANDING_TENANT`. Hoje o `.env` tem `MONGODB_URI`, `MONGODB_DB` e `SESSION_SECRET`.
+* **Variáveis que faltam no `.env`:** `DATA_ENCRYPTION_KEY` (criptografia do telefone) e `GOOGLE_CLIENT_ID`. Você precisa criar o cliente OAuth no Google Cloud. No front entram `VITE_TENANT_ID`, `VITE_GOOGLE_CLIENT_ID` e `BRANDING_TENANT`. O banco entra por `DATABASE_URL`, e a sessão por `SESSION_SECRET`.
 
 ## 7. Decisões
 
-1. **Rota única [Decidido]:** `api/[...path].ts`, como no GlobMenu. O `GUIDELINES.md` foi ajustado.
+1. **Aplicação única [Decidido]:** uma só aplicação despacha todas as rotas da API (`api/_lib/aplicacao.ts`), como no GlobMenu. O `GUIDELINES.md` foi ajustado.
 2. **Verificador do Google [Decidido]:** `google-auth-library`.
 3. **Desenvolvimento com o Node 22 nativo [Decidido],** sem `tsx`, `dotenv` e `concurrently`.
 4. **Regra do Sequência com o Compacto [Decidido]:** a da seção 5.
 5. **Fonte [Decidido]:** Poppins (`@fontsource/poppins`).
 6. **Storybook [Decidido: não].** Testes de componentes ficam fora do primeiro corte.
 7. **Depois [Decidido]:** novo agendamento pelo balcão, aviso com "exigir leitura" e convite para instalar o app.
-9. **Tenant [Decidido; atualizado]:** o identificador é um slug (ex.: `barber-house`), também o nome da pasta em `branding/`. Quem escolhe a barbearia é o host: `npm run tenant:criar -- --nome "Barber House" --tenant barber-house --dominio barberhouse-agenda.vercel.app` e, para outros endereços, `npm run tenant:dominio`. `VITE_TENANT_ID` só serve ao `npm run dev`.
-8. **Etapas 0, 1, 2 e 3 [Concluídas no código]:** ver a seção 8. Falta só aplicar os esquemas no Mongo real (etapa 1).
+9. **Tenant [Decidido; atualizado]:** o identificador é um slug (ex.: `barber-house`), também o nome da pasta em `branding/`. Quem escolhe a barbearia é o host: `npm run tenant:criar -- --nome "Barber House" --tenant barber-house --dominio barberhouse.eniv.com.br` e, para outros endereços, `npm run tenant:dominio`. `VITE_TENANT_ID` só serve ao `npm run dev`.
+8. **Etapas 0, 1, 2 e 3 [Concluídas no código]:** ver a seção 8.
 
 ## 8. Estado da construção
 
@@ -118,7 +118,7 @@ As etapas 2, 3 e 4 entregam o painel que o cliente vai precisar para existir cat
 * **Kit base** em `src/components/ui/`: botão, cartão, selo, abas em pílula, acordeão, modal (folha e janela), toast, banner de aviso, esqueleto, estado vazio, estado de erro, splash, campos, interruptor, contador, cabeçalho de página, barra de ação e link de ícone.
 * **Layouts responsivos:** `ClienteLayout` e `PainelLayout` (barra lateral no computador, menu em pílula no celular).
 * **14 rotas** do inventário da seção 8 do `explore.md`, todas com a página marcada "Em construção", mais a página 404. O kit pode ser visto em `/kit`, só em desenvolvimento.
-* Plugin de **branding por tenant** (`branding/barberhouse/`), manifest, service worker (rede primeiro, sem guardar a API) e `vercel.json`.
+* Plugin de **branding por tenant** (`branding/barberhouse/`), manifest e service worker (rede primeiro, sem guardar a API).
 * `StorageService` com a implementação do navegador (que não quebra em janela anônima) e um fake para testes.
 
 **Conferido**
@@ -132,20 +132,20 @@ As etapas 2, 3 e 4 entregam o painel que o cliente vai precisar para existir cat
 * Nada foi commitado. O seu `.env` não foi tocado.
 
 
-### Etapa 1: dados e tenant (concluída no código; falta aplicar no Mongo)
+### Etapa 1: dados e tenant (concluída)
 
 **O que existe**
 * `shared/contracts.ts`: DTOs e constantes compartilhados. `shared/permissoes.ts`: tabela de páginas por papel.
-* `api/[...path].ts` (rota única, `export default { fetch }`) e `api/_lib/`: `ambiente`, `http/` (roteador, erros, cookies, corpo JSON), `db/` (conexão reaproveitada, índices, esquemas), `models/`, `repositories/` (interfaces, Mongo e fakes em memória), `services/` e `routes/`.
+* `api/_lib/`: `ambiente`, `http/` (roteador, erros, cookies, corpo JSON), `db/` (pool, esquema SQL), `models/`, `repositories/` (interfaces, PostgreSQL e fakes em memória), `services/` e `routes/`.
 * Endpoints: `GET /api/saude` e `GET /api/site` (aparência, aviso, configuração pública, catálogo ativo e barbeiros, com `versao` em hash).
 * Coleções com esquema e índices: `barbearias`, `configuracoes`, `categorias`, `servicos`, `equipe`. **`clientes` e `agendamentos` ficam para as etapas 7 e 8.**
 * Tenant público: cabeçalho `x-tenant-id` validado contra `barbearias` ativas.
 * `server/dev.ts` (mesmo `fetch` atrás de `node:http`) e scripts: `npm run api:dev`, `db:aplicar`, `tenant:criar -- --nome "X"`, `admin:criar -- --tenant ID --nome N --email E` (senha na variável `ADMIN_SENHA`).
-* `tsconfig.api.json` cobre `api`, `server`, `scripts` e `shared`. Dependência nova aprovada e instalada: `mongodb`.
+* `tsconfig.api.json` cobre `api`, `server`, `scripts` e `shared`. Dependência aprovada e instalada: `pg`.
 
 **Pendente (precisa do usuário)**
-* Rodar `npm run db:aplicar`, depois `tenant:criar`, colocar o UUID em `VITE_TENANT_ID` no `.env` e rodar `admin:criar`. Nada disso foi executado contra o Mongo real.
-* Conferir na Vercel que o `default { fetch }` com imports `.ts` funciona (não testado). `DATA_ENCRYPTION_KEY` só é usada na etapa 7/8 (telefone do cliente).
+* Rodar `npm run db:aplicar`, depois `tenant:criar`, colocar o tenant em `VITE_TENANT_ID` no `.env` (só no desenvolvimento) e rodar `admin:criar`.
+* `DATA_ENCRYPTION_KEY` só é usada na etapa 7/8 (telefone do cliente).
 
 ### Etapa 2: login da equipe (concluída no código)
 
@@ -172,7 +172,7 @@ As etapas 2, 3 e 4 entregam o painel que o cliente vai precisar para existir cat
 
 **Para saber**
 * **Reordenar** categorias e serviços (arrastar ou setas) ficou de fora: a `ordem` existe e é respeitada, mas a tela ainda não a edita.
-* Rode `npm run db:aplicar` antes de usar com o Mongo real: os esquemas exigem `ordem` e `duracaoBaseMin` inteiros (o BFF só grava inteiros).
+* Rode `npm run db:aplicar` antes de usar: o esquema exige `ordem` e `duracao_base_min` inteiros (o BFF só grava inteiros).
 * Windows (reforça a nota da etapa 0): nesta máquina, `vitest` e `vite build` rodados pelo Git Bash (`cd /c/...`) falharam (Vitest com "reading 'config'"; o build empacotou o React duas vezes e a tela ficou em branco). Pelo PowerShell, no terminal já aberto na pasta do projeto, funcionaram. Se aparecer um desses sintomas, confira de qual terminal o comando saiu.
 * Nada foi commitado.
 
@@ -208,7 +208,7 @@ As etapas 2, 3 e 4 entregam o painel que o cliente vai precisar para existir cat
 * **Motor puro** em `api/_lib/services/disponibilidade/` (minutos desde a meia-noite local, sem I/O): `bloqueios.ts`, `candidatos.ts`, `janelaSequencia.ts`, `motor.ts` (`calcularInicios` por barbeiro e `calcularHorariosDoDia` que junta os barbeiros), `agendaDoDia.ts` (expediente, almoço, folga e ocupações do barbeiro no dia) e `tempoLocal.ts` (fuso só com `Intl`, inclusive virada de horário de verão).
 * **Ideia central:** tudo vira uma lista de **bloqueios** em que o serviço não pode tocar: fora do expediente, almoço e cada atendimento **alargado pelo intervalo dos dois lados**. O intervalo deixa de ser caso especial: vale para o Redondo, o Compacto e o vão mínimo. O Redondo gera a grade a partir da abertura; o Compacto gera "logo depois de cada bloqueio" e "terminando colado no próximo"; o Sequência só filtra por uma região (janela inicial mais uma janela a partir do término de cada atendimento).
 * `GET /api/horarios?duracao=<min>&barbeiro=<id>` (público, tenant do cabeçalho): 7 dias a partir de hoje no fuso da barbearia, cada início com `inicio` ISO UTC, `hora` "HH:mm" e `barbeiroIds`. Horário que já passou hoje não aparece. Com a escolha de barbeiro desligada, `barbeiro` dá 400 e `barbeiroIds` vem vazio. Duração de 1 a 720 min (`LIMITES_HORARIOS`).
-* `RepositorioAgenda.listarOcupacoes` (Mongo e fake) lê a coleção `agendamentos` (status que ocupam: `STATUS_QUE_OCUPAM_AGENDA`). `AgendamentoDoc` tem só `status` e `blocos`; a etapa 7 completa o documento, o esquema e os índices.
+* `RepositorioAgenda.listarOcupacoes` (PostgreSQL e fake) lê a tabela `agendamentos` (status que ocupam: `STATUS_QUE_OCUPAM_AGENDA`). `AgendamentoDoc` tem só `status` e `blocos`; a etapa 7 completa o documento, o esquema e os índices.
 
 **Conferido:** `tsc -b`, `eslint .`, `vitest run` (208 testes) e `vite build` passam. Os testes de tabela cobrem os exemplos do documento: 9:00 + 50 + 15 dá 10:15 (Redondo) e 10:05 (Compacto), 10:00 com intervalo 0, o encaixe 16:10, 15:20, 14:30 e 13:40, e a janela de 3 h do Sequência.
 
@@ -247,15 +247,15 @@ As etapas 2, 3 e 4 entregam o painel que o cliente vai precisar para existir cat
 **O que existe**
 * `POST /api/agendamentos` (público: tenant do cabeçalho `x-tenant-id` e ID do navegador no cabeçalho `x-cliente-id`, UUID) e `GET /api/agendamentos/:codigo` (só devolve para quem tem o mesmo `x-cliente-id`; código inexistente e código de outro cliente dão o **mesmo 404**).
 * O pedido diz só *o quê* e *quando* (serviços, respostas, pessoas, início, barbeiro). **Duração e preço são recalculados no servidor** (`services/agendamento/calculoReserva.ts`), com o catálogo ativo; toda pergunta exige resposta válida.
-* **Horário revalidado no servidor** com o mesmo motor da listagem (`calcularDia`), usando as ocupações **de agora**. O repositório (`criarSeLivre`) roda numa **transação do Mongo** com uma escrita na coleção `travasAgenda` (uma linha por tenant): sem ela o isolamento por snapshot deixaria dois pedidos levarem o mesmo horário. Código curto de 6 caracteres sem `I L O 0 1`, único por `(tenant, codigo)`; se repetir, sorteia outro (até 5 vezes).
+* **Horário revalidado no servidor** com o mesmo motor da listagem (`calcularDia`), usando as ocupações **de agora**. O repositório (`criarSeLivre`) roda numa **transação** com uma trava de aviso (advisory lock) por tenant: sem ela dois pedidos simultâneos poderiam levar o mesmo horário. Código curto de 6 caracteres sem `I L O 0 1`, único por `(tenant, codigo)`; se repetir, sorteia outro (até 5 vezes).
 * Atendimento seguido: um bloco por pessoa, colados, com o mesmo barbeiro. Status inicial: `MANUAL` → `PENDING_APPROVAL`; `AUTO` → `CONFIRMED` se o ID do navegador já tem contato confirmado, senão `AWAITING_CONTACT`.
 * Cliente sem login em `clientes` (nome, telefone **cifrado com AES-256-GCM** via `DATA_ENCRYPTION_KEY`, contato confirmado ligado ao ID do navegador). Sem a chave, agendar falha com 500 claro, nunca grava em claro.
 * Limite de agendamentos ativos por cliente (`limiteAgendamentosAtivos` da configuração; `AWAITING_CONTACT` conta). Início no passado ou além dos 7 dias é recusado com 409.
-* Coleções novas com esquema e índices: `agendamentos`, `clientes`, `travasAgenda`. **Rode `npm run db:aplicar` antes de usar com o Mongo real.**
+* Tabelas novas no esquema, com índices: `agendamentos` e `clientes`. **Rode `npm run db:aplicar` antes de usar.**
 
 **Decisão assumida (explore.md, 2.4 e 5.1):** o servidor **sempre escolhe o barbeiro na criação**, entre os livres naquele horário (o de menos atendimentos no dia; empate, o primeiro). Isso vale também quando a barbearia **não** deixa o cliente escolher: o agendamento nasce com `barbeiroId` e ocupa a agenda dele, em vez de ficar "sem dono". Assim não há horário superlotado e a regra de "quem ocupa" fica resolvida. O "puxar" vira reatribuir, se um dia for preciso.
 
-**Conferido:** `tsc -b`, `eslint .` e `vitest run` (309 testes) passam. Os testes cobrem recálculo de preço, blocos colados, status inicial, disputa pelo mesmo horário (barbeiros diferentes e depois 409), limite por cliente, código repetido, telefone cifrado e a falta da chave. **Não** foi testado contra o Mongo real: a transação roda só no Atlas (o fake não simula concorrência).
+**Conferido:** `tsc -b`, `eslint .` e `vitest run` (309 testes) passam. Os testes cobrem recálculo de preço, blocos colados, status inicial, disputa pelo mesmo horário (barbeiros diferentes e depois 409), limite por cliente, código repetido, telefone cifrado e a falta da chave. A concorrência real é coberta pelos testes de integração contra o PostgreSQL (o fake em memória não simula concorrência).
 
 **Falta da etapa 7:** `/finalizar` (resumo, "+ pessoas", nome e telefone), `/agendamento/:codigo` (status, WhatsApp, cancelar), `/meus-agendamentos`, cancelamento pelo cliente, máquina de status do painel ("Confirmar contato", "Aceitar", "Recusar", concluir, falta), Agenda Dia, Semana e Lista, indicador de pendências e o prazo de liberação sem contato (aplicado na leitura).
 
@@ -276,7 +276,7 @@ As etapas 2, 3 e 4 entregam o painel que o cliente vai precisar para existir cat
 * **Prazo de liberação sem contato:** aplicado **na leitura** (`prazoDeLiberacao.ts`), ao listar horários, criar agendamento e abrir a Agenda: `AWAITING_CONTACT` mais antigo que o prazo vira `CANCELLED`. Prazo 0 = nunca.
 * Front: `/painel` com Dia (colunas por barbeiro no computador), Semana (sete dias lado a lado no computador) e Lista, navegação anterior/próximo, filtro de barbeiro, destaque das pendências e o contador ("N pendente(s)" ou "Tudo em dia"), detalhe em modal com contato, WhatsApp do cliente e botões de ação (as destrutivas pedem um segundo toque).
 
-**Conferido:** `tsc -b`, `eslint .`, `vitest run` (355 testes) e `vite build` passam. No navegador (API em memória): Lista em 375 e 1280 px, Semana e Dia em 1280 px, detalhe e "Confirmar contato" (selo e contador mudam). **Não** conferidos: Semana e Dia em 375 e 768 px, e a transação do Mongo real.
+**Conferido:** `tsc -b`, `eslint .`, `vitest run` (355 testes) e `vite build` passam. No navegador (API em memória): Lista em 375 e 1280 px, Semana e Dia em 1280 px, detalhe e "Confirmar contato" (selo e contador mudam). **Não** conferidos: Semana e Dia em 375 e 768 px, e a concorrência no banco real (coberta pelos testes de integração).
 
 **Para saber**
 * O barbeiro enxerga **todos** os agendamentos na agenda (decidido); só as ações são limitadas aos dele.
@@ -313,4 +313,4 @@ As etapas 2, 3 e 4 entregam o painel que o cliente vai precisar para existir cat
 
 **Falta**
 * Revisão de acessibilidade e responsividade nas três larguras (375, 768 e 1280 px), no navegador.
-* Publicação (`.vercel.app`): projeto na Vercel com as variáveis `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET`, `DATA_ENCRYPTION_KEY`, `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID`, `VITE_TENANT_ID` e `BRANDING_TENANT`; aplicar o esquema no Mongo real (`npm run db:aplicar`) e criar o tenant e o admin (`tenant:criar`, `admin:criar`).
+* Publicação (`barberhouse.eniv.com.br`): servidor na VM com as variáveis `DATABASE_URL`, `SESSION_SECRET`, `DATA_ENCRYPTION_KEY` e `GOOGLE_CLIENT_ID` em `/etc/agenda-ai.env`; aplicar o esquema (`npm run db:aplicar`) e criar o tenant e o admin (`tenant:criar`, `admin:criar`). Passo a passo em `docs/vm.md`.

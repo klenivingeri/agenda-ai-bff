@@ -2,7 +2,6 @@ import { type DiaDeHorariosDto, type HorariosLivresDto } from '../../../shared/c
 import { ErroHttp } from '../http/ErroHttp.ts'
 import type { ConfiguracaoDoc, MembroEquipeDoc } from '../models/documentos.ts'
 import type { Ocupacao, Repositorios } from '../repositories/contratos.ts'
-import { liberarHorariosSemContato } from './agendamento/prazoDeLiberacao.ts'
 import { montarAgendaDoDia } from './disponibilidade/agendaDoDia.ts'
 import { calcularHorariosDoDia } from './disponibilidade/motor.ts'
 import { dataLocalDe, instanteDeHoraLocal, minutosEmHora, minutosLocaisDe, somarDias } from './disponibilidade/tempoLocal.ts'
@@ -64,7 +63,6 @@ export function calcularDia(data: string, duracaoMin: number, contexto: Contexto
 export async function listarHorariosLivres(tenant: string, pedido: PedidoDeHorarios, agora: Date, repositorios: Repositorios): Promise<HorariosLivresDto> {
   const [configuracao, atendem] = await Promise.all([repositorios.configuracoes.buscar(tenant), repositorios.equipe.listarBarbeirosAtivos(tenant)])
   if (!configuracao) throw new ErroHttp(404, 'TENANT_SEM_CONFIGURACAO', `Barbearia ${JSON.stringify(tenant)} sem configuração. Rode o script tenant:criar.`)
-  await liberarHorariosSemContato(tenant, configuracao, agora, repositorios)
   const { fusoHorario: fuso } = configuracao
   const primeiro = dataLocalDe(agora.getTime(), fuso)
   const datas = Array.from({ length: configuracao.diasParaAgendar }, (_, indice) => somarDias(primeiro, indice))

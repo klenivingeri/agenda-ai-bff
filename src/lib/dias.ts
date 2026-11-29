@@ -66,3 +66,8 @@ export function rotuloDoDia(data: string, indice: number): string {
   if (indice === 1) return `Amanhã ${curta}`
   return `${NOMES_CURTOS[diaDaSemana(data)]} ${curta}`
 }
+
+/** "2026-11-22" de um instante ISO, lido no fuso da barbearia (e não no do aparelho). */
+export function diaNoFuso(iso: string, fuso: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: fuso }).format(new Date(iso))
+}

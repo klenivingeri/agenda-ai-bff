@@ -10,7 +10,6 @@ import { APRESENTACAO_DO_STATUS } from '@/pages/cliente/agendamento/statusDoAgen
 
 /** Rótulos curtos para caber ao lado da data; a cor do selo é a mesma usada no resto do app. */
 const ROTULO_CURTO: Record<StatusAgendamento, string> = {
-  AWAITING_CONTACT: 'Aguardando confirmação',
   PENDING_APPROVAL: 'Aguardando confirmação',
   CONFIRMED: 'Confirmado',
   COMPLETED: 'Concluído',

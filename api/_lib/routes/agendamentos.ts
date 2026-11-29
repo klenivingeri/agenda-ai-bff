@@ -28,7 +28,7 @@ export const incluirAgendamento: ExecutorDeRota = async ({ requisicao, ambiente,
   const dependencias = { repositorios, chaveDeDados: ambiente.dataEncryptionKey, agora: new Date(), sortearCodigo, login }
   const agendamento = await criarAgendamento(tenant, clienteId, pedido, dependencias)
   // Com `await`: na função serverless, o que fica pendente depois da resposta pode nem rodar.
-  await avisarEquipeDoNovoAgendamento({ tenant, nomeDoCliente: pedido.nome, inicio: agendamento.inicio, contatoConfirmado: agendamento.contatoConfirmado }, { repositorios, ambiente, transporte: transportarPush })
+  await avisarEquipeDoNovoAgendamento({ tenant, nomeDoCliente: pedido.nome, inicio: agendamento.inicio }, { repositorios, ambiente, transporte: transportarPush })
   return respostaJson(agendamento, 201)
 }
 

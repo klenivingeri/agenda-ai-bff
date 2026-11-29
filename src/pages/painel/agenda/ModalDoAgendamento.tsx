@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import type { AcaoDoAgendamento, AgendamentoPainelDto } from '../../../../shared/contracts.ts'
+import { Pencil } from 'lucide-react'
+import { STATUS_QUE_OCUPAM_AGENDA, type AcaoDoAgendamento, type AgendamentoPainelDto } from '../../../../shared/contracts.ts'
+import { papelPodeAgendarPeloPainel } from '../../../../shared/permissoes.ts'
 import { IconeWhatsapp } from '@/components/IconeWhatsapp.tsx'
-import { Badge } from '@/components/ui/Badge.tsx'
+import { SeloDeContatoVerificado } from '@/components/SeloDeContatoVerificado.tsx'
 import { Button, classesDoBotao } from '@/components/ui/Button.tsx'
 import { MensagemDeErro } from '@/components/ui/MensagemDeErro.tsx'
 import { Modal } from '@/components/ui/Modal.tsx'
@@ -10,9 +12,10 @@ import { descreverInstante } from '@/lib/dias.ts'
 import { linkDoWhatsapp } from '@/lib/whatsapp.ts'
 import { CartaoDoAgendamento } from '@/pages/cliente/agendamento/CartaoDoAgendamento.tsx'
 import { agirNoAgendamento } from '@/services/agendaService.ts'
+import { useUsuarioLogado } from '@/sessao/sessaoContext.ts'
+import { ModalDeAgendamentoDaEquipe } from './ModalDeAgendamentoDaEquipe.tsx'
 
 const ROTULO_DA_ACAO: Record<AcaoDoAgendamento, string> = {
-  CONFIRMAR_CONTATO: 'Confirmar contato',
   ACEITAR: 'Aceitar',
   RECUSAR: 'Recusar',
   CONCLUIR: 'Concluir atendimento',
@@ -61,9 +64,7 @@ function ContatoDoCliente({ agendamento }: { agendamento: AgendamentoPainelDto }
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-text-default">{agendamento.cliente.nome}</p>
         <p className="text-xs text-neutro-500">{agendamento.cliente.telefone}</p>
-        <Badge variante={agendamento.contatoConfirmado ? 'sucesso' : 'neutro'} className="mt-1">
-          {agendamento.contatoConfirmado ? 'Contato confirmado' : 'Contato não confirmado'}
-        </Badge>
+        {agendamento.cliente.verificado && <SeloDeContatoVerificado />}
       </div>
       {link && (
         <a href={link} target="_blank" rel="noreferrer" aria-label="Abrir WhatsApp do cliente" className={classesDoBotao('secundario', 'icone')}>
@@ -90,13 +91,26 @@ function BotoesDeAcao({ acoes, acao }: { acoes: AcaoDoAgendamento[]; acao: Retur
   )
 }
 
+/** Admin e gerente editam o que ainda ocupa a agenda e tem uma pessoa só (o que o formulário da equipe cobre). */
+function BotaoEditar({ agendamento, aoEditar }: { agendamento: AgendamentoPainelDto; aoEditar: () => void }) {
+  const { papel } = useUsuarioLogado()
+  if (!papelPodeAgendarPeloPainel(papel) || !STATUS_QUE_OCUPAM_AGENDA.includes(agendamento.status) || agendamento.blocos.length !== 1) return null
+  return (
+    <Button variante="fantasma" tamanho="icone" aria-label="Editar agendamento" onClick={aoEditar}>
+      <Pencil aria-hidden="true" className="h-5 w-5" />
+    </Button>
+  )
+}
+
 /** Detalhe do agendamento para a equipe: cliente, serviços e as ações que o BFF liberou para este usuário. */
 export function ModalDoAgendamento(props: ModalDoAgendamentoProps) {
-  const { agendamento, fuso, aoFechar } = props
+  const { agendamento, fuso, aoFechar, aoAlterado } = props
+  const [editando, definirEditando] = useState(false)
   const acao = useAcaoDoAgendamento(props)
+  if (editando) return <ModalDeAgendamentoDaEquipe data="" edicao={{ agendamento, fuso }} aoFechar={() => definirEditando(false)} aoCriar={async () => { await aoAlterado(); aoFechar() }} />
 
   return (
-    <Modal titulo="Agendamento" aoFechar={aoFechar}>
+    <Modal titulo="Agendamento" acoes={<BotaoEditar agendamento={agendamento} aoEditar={() => definirEditando(true)} />} aoFechar={aoFechar}>
       <div className="space-y-3">
         <ContatoDoCliente agendamento={agendamento} />
         <CartaoDoAgendamento agendamento={agendamento} fuso={fuso} />

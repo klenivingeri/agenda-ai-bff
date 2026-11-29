@@ -18,7 +18,7 @@ async function montar() {
   const tenant = await criarTenant(repositorios, { nome: 'Casa' })
   const joao: MembroEquipeDoc = {
     _id: new ObjectId(), tenant, nome: 'João', email: 'j@x.com', papel: 'BARBER', ativo: true, atende: true,
-    horarios: semana, folgas: [], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date(),
+    horarios: semana, folgas: [], permissoes: { recebeAvisos: false }, criadoEm: new Date(),
   }
   const cabelo: ServicoDoc = { _id: new ObjectId(), tenant, categoriaId: new ObjectId(), subcategoria: null, nome: 'Cabelo', descricao: '', preco: 40, duracaoBaseMin: 30, ordem: 0, ativo: true, restricaoCombinacao: [], perguntas: [] }
   repositorios.equipe.itens.push(joao)
@@ -68,7 +68,7 @@ describe('POST /agendamentos e GET /agendamentos/:codigo', () => {
     const resposta = await chamar('POST', '/agendamentos', corpoDoPedido(cabelo._id.toHexString(), inicio))
     expect(resposta.status).toBe(201)
     const criado = (await resposta.json()) as AgendamentoDto
-    expect(criado).toMatchObject({ status: 'AWAITING_CONTACT', duracaoMin: 30, preco: 40 })
+    expect(criado).toMatchObject({ status: 'CONFIRMED', duracaoMin: 30, preco: 40 })
     const consulta = await chamar('GET', `/agendamentos/${criado.codigo.toLowerCase()}`)
     expect(consulta.status).toBe(200)
     expect(((await consulta.json()) as AgendamentoDto).codigo).toBe(criado.codigo)

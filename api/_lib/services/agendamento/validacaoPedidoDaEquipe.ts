@@ -2,6 +2,7 @@ import {
   LIMITES_AGENDAMENTO,
   MAXIMO_DE_AGENDAMENTOS_DA_EQUIPE,
   type AgendamentoDaEquipePedidoDto,
+  type EdicaoDeAgendamentoPedidoDto,
   type AgendamentosDaEquipePedidoDto,
 } from '../../../../shared/contracts.ts'
 import { campoInvalido, lerLista, lerObjeto, lerTexto, lerTextoNoFormato, type Objeto } from '../leituraDeCampos.ts'
@@ -28,16 +29,27 @@ function lerItens(valor: unknown, campo: string): AgendamentoDaEquipePedidoDto['
   return itens.map((item, i) => lerItem(item, `${campo}[${i}]`))
 }
 
-function lerAgendamento(valor: unknown, campo: string): AgendamentoDaEquipePedidoDto {
-  const pedido: Objeto = lerObjeto(valor, campo)
+function lerEdicao(pedido: Objeto, campo: string): EdicaoDeAgendamentoPedidoDto {
   return {
-    nome: lerTexto(pedido.nome, `${campo}.nome`, LIMITES_AGENDAMENTO.nomeCliente),
-    telefone: lerTelefoneOpcional(pedido.telefone),
     data: lerData(pedido.data, `${campo}.data`),
     hora: lerTextoNoFormato(pedido.hora, `${campo}.hora`, FORMATO_HORA, 'hora "HH:mm" no fuso da barbearia'),
     barbeiroId: lerTextoNoFormato(pedido.barbeiroId, `${campo}.barbeiroId`, FORMATO_ID, 'id do barbeiro (24 caracteres hexadecimais)').toLowerCase(),
     itens: lerItens(pedido.itens, `${campo}.itens`),
   }
+}
+
+function lerAgendamento(valor: unknown, campo: string): AgendamentoDaEquipePedidoDto {
+  const pedido: Objeto = lerObjeto(valor, campo)
+  return {
+    nome: lerTexto(pedido.nome, `${campo}.nome`, LIMITES_AGENDAMENTO.nomeCliente),
+    telefone: lerTelefoneOpcional(pedido.telefone),
+    ...lerEdicao(pedido, campo),
+  }
+}
+
+/** Corpo de `PUT /painel/agendamentos/:codigo` já validado: os campos do "Agendar", menos nome e telefone (são do cliente). */
+export function lerEdicaoDaEquipe(corpo: Objeto): EdicaoDeAgendamentoPedidoDto {
+  return lerEdicao(corpo, 'corpo')
 }
 
 /** Corpo de `POST /painel/agendamentos` já validado: data e hora no formato certo, ids em minúsculas, telefone vazio ou só dígitos. */

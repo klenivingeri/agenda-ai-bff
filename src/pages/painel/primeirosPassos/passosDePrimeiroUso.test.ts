@@ -13,7 +13,7 @@ const barbeiro = (extra: Partial<MembroAdminDto> = {}): MembroAdminDto => ({
   atende: true,
   horarios: [{ diaSemana: 1, expediente: { inicio: '09:00', fim: '18:00' }, almoco: null }],
   folgas: [],
-  permissoes: { recebeAvisos: false, confirmaContato: false },
+  permissoes: { recebeAvisos: false },
   ...extra,
 })
 

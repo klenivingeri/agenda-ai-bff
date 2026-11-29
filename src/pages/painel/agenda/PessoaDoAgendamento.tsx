@@ -14,6 +14,8 @@ interface PessoaDoAgendamentoProps {
   categorias: readonly CategoriaDto[]
   /** Com uma só pessoa não há o que remover. */
   podeRemover: boolean
+  /** Edição: nome e telefone são do cliente (ficam na tela Clientes), então só dia, horário, barbeiro e serviços mudam. */
+  somenteAgendamento?: boolean
   aoMudar: (parcial: Partial<CamposDaPessoa>) => void
   aoRemover: () => void
 }
@@ -31,13 +33,23 @@ function Cabecalho({ indice, podeRemover, aoRemover }: Pick<PessoaDoAgendamentoP
   )
 }
 
+/** Nome e telefone para digitar; na edição, só o nome, em texto. */
+function DadosDoCliente({ pessoa, somenteLeitura, aoMudar }: { pessoa: CamposDaPessoa; somenteLeitura: boolean; aoMudar: (parcial: Partial<CamposDaPessoa>) => void }) {
+  if (somenteLeitura) return <p className="text-sm font-semibold text-text-default">{pessoa.nome}</p>
+  return (
+    <>
+      <CampoDeTexto rotulo="Nome" required maxLength={LIMITES_AGENDAMENTO.nomeCliente} value={pessoa.nome} onChange={(e) => aoMudar({ nome: e.target.value })} />
+      <CampoDeTexto rotulo="Telefone (WhatsApp)" type="tel" dica="Pode ficar em branco se ainda não tiver o contato." value={pessoa.telefone} onChange={(e) => aoMudar({ telefone: e.target.value })} />
+    </>
+  )
+}
+
 /** Uma pessoa do agendamento: quem é, com qual barbeiro e a que horas, e os serviços dela. */
-export function PessoaDoAgendamento({ indice, pessoa, barbeiros, categorias, podeRemover, aoMudar, aoRemover }: PessoaDoAgendamentoProps) {
+export function PessoaDoAgendamento({ indice, pessoa, barbeiros, categorias, podeRemover, somenteAgendamento = false, aoMudar, aoRemover }: PessoaDoAgendamentoProps) {
   return (
     <Card className="space-y-3">
       <Cabecalho indice={indice} podeRemover={podeRemover} aoRemover={aoRemover} />
-      <CampoDeTexto rotulo="Nome" required maxLength={LIMITES_AGENDAMENTO.nomeCliente} value={pessoa.nome} onChange={(e) => aoMudar({ nome: e.target.value })} />
-      <CampoDeTexto rotulo="Telefone (WhatsApp)" type="tel" dica="Pode ficar em branco se ainda não tiver o contato." value={pessoa.telefone} onChange={(e) => aoMudar({ telefone: e.target.value })} />
+      <DadosDoCliente pessoa={pessoa} somenteLeitura={somenteAgendamento} aoMudar={aoMudar} />
       <div className="grid grid-cols-2 gap-3">
         <CampoDeSelecao rotulo="Barbeiro" required value={pessoa.barbeiroId} onChange={(e) => aoMudar({ barbeiroId: e.target.value })}>
           {barbeiros.map((barbeiro) => (

@@ -21,10 +21,10 @@ const verificarGoogle: VerificadorGoogle = async (credencial) => {
   throw new ErroHttp(401, 'CREDENCIAL_GOOGLE_INVALIDA', 'Credencial do Google inválida.')
 }
 
-function clienteDoNavegador(tenant: string, confirmado: boolean): ClienteDoc {
+function clienteDoNavegador(tenant: string): ClienteDoc {
   return {
     _id: new ObjectId(), tenant, clienteId: NAVEGADOR, nome: 'Ana', telefoneCifrado: cifrar('5511999998888', CHAVE),
-    contatoConfirmadoEm: confirmado ? new Date() : null, contatoConfirmadoPor: confirmado ? new ObjectId() : null, criadoEm: new Date(),
+    criadoEm: new Date(),
   }
 }
 
@@ -38,7 +38,7 @@ function agendamentoDoNavegador(tenant: string): AgendamentoDoc {
 async function montar(comGoogle = true) {
   const repositorios = new FakeRepositorios()
   const tenant = await criarTenant(repositorios, { nome: 'Casa' })
-  repositorios.clientes.itens.push(clienteDoNavegador(tenant, true))
+  repositorios.clientes.itens.push(clienteDoNavegador(tenant))
   repositorios.agenda.itens.push(agendamentoDoNavegador(tenant))
   const aplicacao = criarAplicacao({ ambiente, rotas: ROTAS, obterRepositorios: async () => repositorios, verificarGoogle: comGoogle ? verificarGoogle : undefined })
   const chamar = (metodo: string, caminho: string, cabecalhos: Record<string, string>, corpo?: unknown): Promise<Response> =>
@@ -57,7 +57,7 @@ describe('login Google do cliente', () => {
     const { chamar, repositorios } = await montar()
     const entrada = await chamar('POST', '/cliente/entrar', { 'x-cliente-id': NAVEGADOR }, { credencial: 'ana' })
     expect(entrada.status).toBe(200)
-    expect(await entrada.json()).toMatchObject({ conta: { email: 'ana@x.com' }, telefone: '5511999998888', contatoConfirmado: true })
+    expect(await entrada.json()).toMatchObject({ conta: { email: 'ana@x.com' }, telefone: '5511999998888', verificado: true })
     expect(repositorios.clientes.itens.map((item) => item.clienteId)).toEqual(['ana@x.com'])
 
     const cookie = cookieDe(entrada)
@@ -69,10 +69,10 @@ describe('login Google do cliente', () => {
 
   it('une com a conta que já existia, mantendo a confirmação que o navegador trouxe', async () => {
     const { chamar, repositorios } = await montar()
-    const existente = { ...clienteDoNavegador(repositorios.clientes.itens[0]?.tenant ?? '', false), clienteId: 'ana@x.com', nome: 'Ana da conta' }
+    const existente = { ...clienteDoNavegador(repositorios.clientes.itens[0]?.tenant ?? ''), clienteId: 'ana@x.com', nome: 'Ana da conta' }
     repositorios.clientes.itens.push(existente)
     const entrada = await chamar('POST', '/cliente/entrar', { 'x-cliente-id': NAVEGADOR }, { credencial: 'ana' })
-    expect(await entrada.json()).toMatchObject({ nome: 'Ana da conta', contatoConfirmado: true })
+    expect(await entrada.json()).toMatchObject({ nome: 'Ana da conta', verificado: true })
     expect(repositorios.clientes.itens).toHaveLength(1)
   })
 
@@ -110,7 +110,7 @@ describe('login Google do cliente', () => {
   it('o perfil sem conta mostra o cadastro, mas sem selo: só e-mail verifica; sair apaga o cookie', async () => {
     const { chamar } = await montar()
     const perfil = (await (await chamar('GET', '/cliente/perfil', { 'x-cliente-id': NAVEGADOR })).json()) as PerfilClienteDto
-    expect(perfil).toEqual({ conta: null, nome: 'Ana', telefone: '5511999998888', contatoConfirmado: false })
+    expect(perfil).toEqual({ conta: null, nome: 'Ana', telefone: '5511999998888', verificado: false })
     const saida = await chamar('POST', '/cliente/sair', {})
     expect(saida.headers.get('set-cookie')).toContain('Max-Age=0')
   })

@@ -5,16 +5,14 @@ import { decifrar } from '../cifra.ts'
 import type { ContaGoogle } from '../googleVerificador.ts'
 import { ehContaGoogle } from './verificacao.ts'
 
-/** Se a conta já tinha cadastro, ele manda; só a confirmação de contato pode vir do navegador (vale o que já foi confirmado). */
+/** Se a conta já tinha cadastro, ele manda; senão o do navegador passa para o e-mail. */
 function unirCadastros(navegador: ClienteDoc | null, conta: ClienteDoc | null, email: string): ClienteDoc | null {
   if (!navegador) return conta
-  if (!conta) return { ...navegador, clienteId: email }
-  if (conta.contatoConfirmadoEm || !navegador.contatoConfirmadoEm) return conta
-  return { ...conta, contatoConfirmadoEm: navegador.contatoConfirmadoEm, contatoConfirmadoPor: navegador.contatoConfirmadoPor }
+  return conta ?? { ...navegador, clienteId: email }
 }
 
 /**
- * Primeiro login (ou login em outro aparelho): o ID do navegador **vira o e-mail**. O cadastro, a confirmação de contato e
+ * Primeiro login (ou login em outro aparelho): o ID do navegador **vira o e-mail**. O cadastro e
  * os agendamentos do navegador passam para a conta (docs/explore.md, 2.6). Sem ID do navegador, não há o que migrar.
  * Exemplo: `await vincularNavegadorAConta(tenant, idDoNavegador, 'ana@x.com', repositorios)`.
  */
@@ -41,6 +39,6 @@ export async function montarPerfil(
     nome: cliente?.nome ?? conta?.nome ?? null,
     telefone: cliente ? decifrar(cliente.telefoneCifrado, chaveDeDados) : null,
     // Selo só de quem tem e-mail no banco; vale mesmo antes do primeiro cadastro (nome e telefone), que a conta recém-criada ainda não tem.
-    contatoConfirmado: ehContaGoogle(clienteId),
+    verificado: ehContaGoogle(clienteId),
   }
 }

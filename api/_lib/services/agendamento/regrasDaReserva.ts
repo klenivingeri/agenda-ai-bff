@@ -17,14 +17,9 @@ export function exigirLoginParaAgendar(exigeLogin: boolean, login: LoginDoClient
   throw new ErroHttp(401, 'LOGIN_OBRIGATORIO', 'Esta barbearia só aceita agendamento de quem entrou com a conta Google (recebido: agendamento sem login). Entre com o Google e tente de novo.')
 }
 
-/**
- * Status de um agendamento recém-criado (docs/explore.md, seção 3):
- * `MANUAL` espera o "Aceitar"; `AUTO` confirma na hora, **exceto** para quem ainda não teve o contato
- * confirmado, que fica em `AWAITING_CONTACT` até alguém confirmar (2.5 e 2.6).
- */
-export function statusInicial(modo: ModoConfirmacao, contatoConfirmado: boolean): StatusAgendamento {
-  if (modo === 'MANUAL') return 'PENDING_APPROVAL'
-  return contatoConfirmado ? 'CONFIRMED' : 'AWAITING_CONTACT'
+/** Status de um agendamento recém-criado (docs/explore.md, seção 3): `MANUAL` espera o "Aceitar"; `AUTO` confirma na hora. */
+export function statusInicial(modo: ModoConfirmacao): StatusAgendamento {
+  return modo === 'MANUAL' ? 'PENDING_APPROVAL' : 'CONFIRMED'
 }
 
 /**

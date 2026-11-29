@@ -77,7 +77,7 @@ function lerFolgas(valor: unknown): FolgaDto[] {
 
 function lerPermissoes(valor: unknown): PermissoesDto {
   const dados = lerObjeto(valor, 'permissoes')
-  return { recebeAvisos: lerBooleano(dados.recebeAvisos, 'permissoes.recebeAvisos'), confirmaContato: lerBooleano(dados.confirmaContato, 'permissoes.confirmaContato') }
+  return { recebeAvisos: lerBooleano(dados.recebeAvisos, 'permissoes.recebeAvisos') }
 }
 
 function lerDadosDoMembro(dados: Record<string, unknown>): MembroPedidoDto {

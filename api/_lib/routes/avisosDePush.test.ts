@@ -1,6 +1,6 @@
 import { ObjectId } from '../models/objectId.ts'
 import { describe, expect, it } from 'vitest'
-import type { AgendamentoDto, HorariosLivresDto, NotificacaoEquipe } from '../../../shared/contracts.ts'
+import type { AgendamentoDto, HorariosLivresDto } from '../../../shared/contracts.ts'
 import type { Ambiente } from '../ambiente.ts'
 import { criarAplicacao } from '../aplicacao.ts'
 import type { MembroEquipeDoc, ServicoDoc } from '../models/documentos.ts'
@@ -18,7 +18,6 @@ const semana = Array.from({ length: 7 }, (_, diaSemana) => ({ diaSemana, expedie
 const aparelho = (endpoint: string) => ({ endpoint, keys: { p256dh: 'chave', auth: 'segredo' } })
 
 interface OpcoesDoCenario {
-  notificacoes?: NotificacaoEquipe
   modo?: 'AUTO' | 'MANUAL'
   /** Erro que o serviço de push devolve a cada envio. */
   falha?: unknown
@@ -31,13 +30,13 @@ async function montar(opcoes: OpcoesDoCenario = {}) {
   await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com' })
   const joao: MembroEquipeDoc = {
     _id: new ObjectId(), tenant, nome: 'João', email: 'j@x.com', papel: 'BARBER', ativo: true, atende: true,
-    horarios: semana, folgas: [], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date(),
+    horarios: semana, folgas: [], permissoes: { recebeAvisos: false }, criadoEm: new Date(),
   }
   const cabelo: ServicoDoc = { _id: new ObjectId(), tenant, categoriaId: new ObjectId(), subcategoria: null, nome: 'Cabelo', descricao: '', preco: 40, duracaoBaseMin: 30, ordem: 0, ativo: true, restricaoCombinacao: [], perguntas: [] }
   repositorios.equipe.itens.push(joao)
   repositorios.catalogo.servicos.push(cabelo)
   const configuracao = repositorios.configuracoes.itens[0]
-  if (configuracao) Object.assign(configuracao, { notificacoes: opcoes.notificacoes ?? 'TODOS', modoConfirmacao: opcoes.modo ?? 'AUTO' })
+  if (configuracao) Object.assign(configuracao, { modoConfirmacao: opcoes.modo ?? 'AUTO' })
   const envios: { endpoint: string; aviso: AvisoDePush }[] = []
   const transportarPush: TransportePush = async (inscricao, aviso) => {
     if (opcoes.falha) throw opcoes.falha
@@ -83,25 +82,14 @@ describe('POST /painel/push/inscricoes', () => {
 })
 
 describe('aviso da equipe ao criar um agendamento', () => {
-  it('em "todos", avisa quem recebe avisos e não o barbeiro sem a permissão', async () => {
-    const cenario = await montar({ notificacoes: 'TODOS' })
+  it('avisa quem recebe avisos e não o barbeiro sem a permissão', async () => {
+    const cenario = await montar()
     await inscreverEquipe(cenario, 'https://push.exemplo.com/admin')
     cenario.repositorios.inscricoesPush.itens.push({ _id: new ObjectId(), tenant: cenario.tenant, tipo: 'EQUIPE', donoId: cenario.joao._id.toHexString(), endpoint: 'https://push.exemplo.com/joao', chaveP256dh: 'c', chaveAuth: 'a', criadoEm: new Date() })
     await agendar(cenario)
     expect(cenario.envios).toHaveLength(1)
     expect(cenario.envios[0]).toMatchObject({ endpoint: 'https://push.exemplo.com/admin', aviso: { titulo: 'Novo agendamento', url: '/painel' } })
     expect(cenario.envios[0]?.aviso.corpo).toContain('Carlos')
-  })
-
-  it('em "só quando precisa confirmar o contato", avisa o cliente novo mas não o que já tem contato confirmado', async () => {
-    const cenario = await montar({ notificacoes: 'PRECISA_CONFIRMAR_CONTATO' })
-    await inscreverEquipe(cenario, 'https://push.exemplo.com/admin')
-    await agendar(cenario)
-    expect(cenario.envios).toHaveLength(1)
-    const cadastro = cenario.repositorios.clientes.itens.find((item) => item.clienteId === CLIENTE)
-    if (cadastro) cadastro.contatoConfirmadoEm = new Date()
-    await agendar(cenario)
-    expect(cenario.envios).toHaveLength(1)
   })
 
   it('o push que falha não derruba o agendamento', async () => {

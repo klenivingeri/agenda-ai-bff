@@ -80,7 +80,7 @@ describe.skipIf(!URL_DE_TESTE)('PostgresRepositorioAgenda (precisa de TEST_DATAB
     const tenant = novoTenant()
     const novo = agendamentoDeTeste(tenant, { codigo: 'STATUS', inicio: NOVE_HORAS, fim: NOVE_E_MEIA, status: 'CONFIRMED' })
     await banco.repositorios.agenda.criarSeLivre(tenant, DIA, () => novo)
-    expect(await banco.repositorios.agenda.atualizarStatus(tenant, novo._id, ['AWAITING_CONTACT'], 'CANCELLED')).toBe(false)
+    expect(await banco.repositorios.agenda.atualizarStatus(tenant, novo._id, ['PENDING_APPROVAL'], 'CANCELLED')).toBe(false)
     expect(await banco.repositorios.agenda.atualizarStatus(tenant, novo._id, ['CONFIRMED'], 'COMPLETED')).toBe(true)
     expect((await banco.repositorios.agenda.buscarPorCodigo(tenant, 'STATUS'))?.status).toBe('COMPLETED')
   })
@@ -90,16 +90,6 @@ describe.skipIf(!URL_DE_TESTE)('PostgresRepositorioAgenda (precisa de TEST_DATAB
     const novo = agendamentoDeTeste(dono, { codigo: 'ALHEIO', inicio: NOVE_HORAS, fim: NOVE_E_MEIA })
     await banco.repositorios.agenda.criarSeLivre(dono, DIA, () => novo)
     expect(await banco.repositorios.agenda.atualizarStatus(intruso, novo._id, ['CONFIRMED'], 'CANCELLED')).toBe(false)
-  })
-
-  it('cancela só os aguardando contato criados antes do limite e diz quantos', async () => {
-    const tenant = novoTenant()
-    const velho = agendamentoDeTeste(tenant, { codigo: 'VELHO1', inicio: NOVE_HORAS, fim: NOVE_E_MEIA, status: 'AWAITING_CONTACT', criadoEm: new Date('2026-11-20T10:00:00Z') })
-    const recente = agendamentoDeTeste(tenant, { codigo: 'NOVO01', inicio: '2026-11-22T14:00:00.000Z', fim: '2026-11-22T14:30:00.000Z', status: 'AWAITING_CONTACT', criadoEm: new Date('2026-11-21T14:00:00Z') })
-    for (const novo of [velho, recente]) await banco.repositorios.agenda.criarSeLivre(tenant, DIA, () => novo)
-    expect(await banco.repositorios.agenda.cancelarSemContatoCriadosAntes(tenant, new Date('2026-11-21T00:00:00Z'))).toBe(1)
-    expect((await banco.repositorios.agenda.buscarPorCodigo(tenant, 'VELHO1'))?.status).toBe('CANCELLED')
-    expect((await banco.repositorios.agenda.buscarPorCodigo(tenant, 'NOVO01'))?.status).toBe('AWAITING_CONTACT')
   })
 
   it('conta, lista e transfere os agendamentos do cliente', async () => {

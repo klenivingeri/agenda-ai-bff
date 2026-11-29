@@ -9,20 +9,16 @@ import { PageHeader } from '@/components/ui/PageHeader.tsx'
 import { Skeleton } from '@/components/ui/Skeleton.tsx'
 import { useToast } from '@/components/ui/toastContext.ts'
 import { useRecurso } from '@/hooks/useRecurso.ts'
-import { lerContato } from '@/lib/clienteDoNavegador.ts'
-import { linkDoWhatsapp } from '@/lib/whatsapp.ts'
 import { ErroDeApi } from '@/services/apiClient.ts'
 import { buscarAgendamento, cancelarAgendamento } from '@/services/agendamentoService.ts'
-import { storage } from '@/services/storageService.ts'
 import { useSite } from '@/site/siteContext.ts'
-import { AvisoDoWhatsapp } from './agendamento/AvisoDoWhatsapp.tsx'
 import { AvisoDeNotificacoes } from '@/components/AvisoDeNotificacoes.tsx'
 import { ConviteDeInstalacao } from '@/components/ConviteDeInstalacao.tsx'
 import { ConviteParaEntrar } from './agendamento/ConviteParaEntrar.tsx'
 import { CartaoDoAgendamento } from './agendamento/CartaoDoAgendamento.tsx'
 import { MapaDoEndereco } from './agendamento/MapaDoEndereco.tsx'
 import { ModalDeCancelamento } from './agendamento/ModalDeCancelamento.tsx'
-import { estaAtivo, precisaDoWhatsapp, textoDoWhatsapp } from './agendamento/statusDoAgendamento.ts'
+import { estaAtivo } from './agendamento/statusDoAgendamento.ts'
 
 /** 404 vira `null` (tela "não encontrado"); qualquer outra falha segue como erro com "Tentar de novo". */
 async function buscarOuNulo(codigo: string): Promise<AgendamentoDto | null> {
@@ -55,14 +51,12 @@ function useCancelamento(codigo: string, aoCancelado: () => Promise<void>) {
 }
 
 function DetalheDoAgendamento({ agendamento, aoCancelado }: DetalheProps) {
-  const { fusoHorario: fuso, whatsappBarbearia, enderecoBarbearia } = useSite().site.configuracao
+  const { fusoHorario: fuso, enderecoBarbearia } = useSite().site.configuracao
   const cancelamento = useCancelamento(agendamento.codigo, aoCancelado)
-  const link = linkDoWhatsapp(whatsappBarbearia, textoDoWhatsapp(agendamento, fuso, lerContato(storage)?.nome ?? null))
   const botaoDeCancelar = <Button variante="secundario" className="w-full" onClick={cancelamento.abrir}>Cancelar agendamento</Button>
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      {precisaDoWhatsapp(agendamento) && <AvisoDoWhatsapp link={link} />}
       <CartaoDoAgendamento agendamento={agendamento} fuso={fuso} acoes={estaAtivo(agendamento) && botaoDeCancelar} />
       <MapaDoEndereco endereco={enderecoBarbearia} />
       {estaAtivo(agendamento) && <AvisoDeNotificacoes />}

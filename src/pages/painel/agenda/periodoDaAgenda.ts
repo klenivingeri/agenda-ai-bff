@@ -72,6 +72,5 @@ export function contarDoDia(cancelados: readonly AgendamentoPainelDto[], data: s
 
 export const ehCancelado = (agendamento: Pick<AgendamentoPainelDto, 'status'>): boolean => agendamento.status === 'CANCELLED'
 
-/** Ainda espera alguém da barbearia agir (contato ou aprovação): ganha destaque na agenda. */
-export const estaPendente = (agendamento: Pick<AgendamentoPainelDto, 'status'>): boolean =>
-  agendamento.status === 'AWAITING_CONTACT' || agendamento.status === 'PENDING_APPROVAL'
+/** Espera o "Aceitar" da equipe: ganha destaque na agenda. */
+export const estaPendente = (agendamento: Pick<AgendamentoPainelDto, 'status'>): boolean => agendamento.status === 'PENDING_APPROVAL'

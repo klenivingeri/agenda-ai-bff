@@ -41,7 +41,7 @@ export function FormularioDoCliente({ cliente, aoSalvar }: FormularioDoClientePr
   return (
     <form onSubmit={envio.enviar} className="space-y-3" noValidate>
       <CampoDeTexto rotulo="Nome" required value={nome} onChange={(e) => definirNome(e.target.value)} />
-      <CampoDeTexto rotulo="Telefone (WhatsApp)" type="tel" required dica="Trocar o telefone volta o contato para não confirmado: o número novo precisa ser confirmado de novo." value={telefone} onChange={(e) => definirTelefone(e.target.value)} />
+      <CampoDeTexto rotulo="Telefone (WhatsApp)" type="tel" required value={telefone} onChange={(e) => definirTelefone(e.target.value)} />
       <MensagemDeErro mensagem={envio.erro} />
       <Button type="submit" carregando={envio.carregando} className="w-full">
         Salvar

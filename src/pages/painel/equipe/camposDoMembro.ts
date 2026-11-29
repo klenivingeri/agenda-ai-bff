@@ -28,7 +28,6 @@ export interface CamposDoMembro {
   ativo: boolean
   atende: boolean
   recebeAvisos: boolean
-  confirmaContato: boolean
   /** Sempre 7, de domingo (0) a sábado (6). */
   dias: CamposDoDia[]
   folgas: FolgaDto[]
@@ -72,7 +71,6 @@ export function camposDoMembro(membro: MembroAdminDto | null, funcionamento: rea
     ativo: membro?.ativo ?? true,
     atende: membro?.atende ?? true,
     recebeAvisos: membro?.permissoes.recebeAvisos ?? false,
-    confirmaContato: membro?.permissoes.confirmaContato ?? false,
     dias: membro ? diasDoMembro(membro.horarios) : diasHerdados(funcionamento),
     folgas: membro?.folgas ?? [],
   }
@@ -124,7 +122,7 @@ export function paraMembroPedido(campos: CamposDoMembro, funcionamento: readonly
     atende: campos.atende,
     horarios,
     folgas: lerFolgas(campos.folgas),
-    permissoes: { recebeAvisos: campos.recebeAvisos, confirmaContato: campos.confirmaContato },
+    permissoes: { recebeAvisos: campos.recebeAvisos },
   }
 }
 

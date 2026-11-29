@@ -15,7 +15,7 @@ const membro: MembroAdminDto = {
     { diaSemana: 6, expediente: { inicio: '09:00', fim: '13:00' }, almoco: null },
   ],
   folgas: [{ data: '2026-12-25', motivo: 'Natal' }],
-  permissoes: { recebeAvisos: true, confirmaContato: false },
+  permissoes: { recebeAvisos: true },
 }
 
 describe('equipe: formulário do membro', () => {
@@ -25,7 +25,7 @@ describe('equipe: formulário do membro', () => {
     expect(pedido.horarios[1]).toEqual(membro.horarios[0])
     expect(pedido.horarios[6]).toEqual(membro.horarios[1])
     expect(pedido.horarios[0]).toEqual({ diaSemana: 0, expediente: null, almoco: null })
-    expect(pedido).toMatchObject({ nome: 'João', papel: 'MANAGER', folgas: membro.folgas, permissoes: { recebeAvisos: true, confirmaContato: false } })
+    expect(pedido).toMatchObject({ nome: 'João', papel: 'MANAGER', folgas: membro.folgas, permissoes: { recebeAvisos: true } })
   })
 
   it('membro novo herda os dias e as horas da barbearia, com almoço quando cabe', () => {

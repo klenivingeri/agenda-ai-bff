@@ -13,7 +13,7 @@ const MS_POR_MINUTO = 60_000
 const MAXIMO_DE_TENTATIVAS_DO_CODIGO = 5
 
 /** Uma pessoa do pedido já resolvida: barbeiro do cadastro, duração e preço do catálogo e o intervalo que ela ocupa. */
-interface Planejado {
+export interface Planejado {
   pedido: AgendamentoDaEquipePedidoDto
   barbeiro: MembroEquipeDoc
   reserva: ReservaCalculada
@@ -31,13 +31,13 @@ function barbeiroForaDaAgenda(indice: number, pedido: AgendamentoDaEquipePedidoD
   return new ErroHttp(404, 'BARBEIRO_NAO_ENCONTRADO', `Pessoa ${indice + 1} (${pedido.nome}): barbeiro ${JSON.stringify(pedido.barbeiroId)} não atende nesta barbearia (recebido: id fora dos barbeiros ativos que atendem).`)
 }
 
-interface Catalogos {
+export interface Catalogos {
   barbeiros: ReadonlyMap<string, MembroEquipeDoc>
   servicos: ReadonlyMap<string, ServicoDoc>
   fuso: string
 }
 
-function planejar(pedido: AgendamentoDaEquipePedidoDto, indice: number, { barbeiros, servicos, fuso }: Catalogos): Planejado {
+export function planejar(pedido: AgendamentoDaEquipePedidoDto, indice: number, { barbeiros, servicos, fuso }: Catalogos): Planejado {
   const barbeiro = barbeiros.get(pedido.barbeiroId)
   if (!barbeiro) throw barbeiroForaDaAgenda(indice, pedido)
   const reserva = calcularReserva([{ nome: pedido.nome, itens: pedido.itens }], servicos)
@@ -48,7 +48,7 @@ function planejar(pedido: AgendamentoDaEquipePedidoDto, indice: number, { barbei
 
 const intervaloDoPlano = (plano: Planejado): Intervalo => ({ barbeiroId: plano.barbeiro._id.toHexString(), inicio: plano.inicioMs, fim: plano.fimMs })
 
-const batemComOPlano = (plano: Planejado, outros: readonly Intervalo[]): boolean =>
+export const batemComOPlano = (plano: Planejado, outros: readonly Intervalo[]): boolean =>
   outros.some((outro) => outro.barbeiroId === plano.barbeiro._id.toHexString() && outro.inicio < plano.fimMs && outro.fim > plano.inicioMs)
 
 function horarioOcupado(indice: number, plano: Planejado, criadosAntes: number): ErroHttp {
@@ -81,16 +81,16 @@ function documentoDoAgendamento(tenant: string, clienteId: string, codigo: strin
   }
 }
 
-/** Quem a equipe agenda já tem contato confirmado por ela. O ID do cliente é novo: não existe navegador por trás. */
-async function gravarCliente(tenant: string, membro: MembroEquipeDoc, clienteId: string, pedido: AgendamentoDaEquipePedidoDto, dependencias: DependenciasDaReserva): Promise<void> {
+/** O ID do cliente é novo: não existe navegador por trás de quem a equipe agenda. */
+async function gravarCliente(tenant: string, clienteId: string, pedido: AgendamentoDaEquipePedidoDto, dependencias: DependenciasDaReserva): Promise<void> {
   const { repositorios, chaveDeDados, agora } = dependencias
-  await repositorios.clientes.salvar({ _id: new ObjectId(), tenant, clienteId, nome: pedido.nome, telefoneCifrado: cifrar(pedido.telefone, chaveDeDados), contatoConfirmadoEm: agora, contatoConfirmadoPor: membro._id, criadoEm: agora })
+  await repositorios.clientes.salvar({ _id: new ObjectId(), tenant, clienteId, nome: pedido.nome, telefoneCifrado: cifrar(pedido.telefone, chaveDeDados), criadoEm: agora })
 }
 
 /** Grava a pessoa e devolve o código curto. A decisão final de "está livre" é do repositório, dentro da transação. */
 async function gravarPessoa(membro: MembroEquipeDoc, plano: Planejado, indice: number, fuso: string, dependencias: DependenciasDaReserva): Promise<string> {
   const clienteId = randomUUID()
-  await gravarCliente(membro.tenant, membro, clienteId, plano.pedido, dependencias)
+  await gravarCliente(membro.tenant, clienteId, plano.pedido, dependencias)
   const { de, ate } = janelaDoDia(plano.inicioMs, fuso)
   for (let tentativa = 0; tentativa < MAXIMO_DE_TENTATIVAS_DO_CODIGO; tentativa += 1) {
     const montado: { agendamento: AgendamentoDoc | null } = { agendamento: null }
@@ -105,6 +105,21 @@ async function gravarPessoa(membro: MembroEquipeDoc, plano: Planejado, indice: n
   throw new ErroHttp(503, 'CODIGO_INDISPONIVEL', `Não foi possível gerar um código de agendamento depois de ${MAXIMO_DE_TENTATIVAS_DO_CODIGO} tentativas. Tente de novo.`)
 }
 
+/** Barbeiros que atendem, serviços ativos e o fuso da barbearia: o que a equipe precisa para planejar um horário. */
+export async function carregarCatalogos(tenant: string, repositorios: Repositorios): Promise<Catalogos> {
+  const [configuracao, barbeiros, servicosAtivos] = await Promise.all([
+    repositorios.configuracoes.buscar(tenant),
+    repositorios.equipe.listarBarbeirosAtivos(tenant),
+    repositorios.catalogo.listarServicosAtivos(tenant),
+  ])
+  if (!configuracao) throw new ErroHttp(404, 'TENANT_SEM_CONFIGURACAO', `Barbearia ${JSON.stringify(tenant)} sem configuração. Rode o script tenant:criar.`)
+  return {
+    barbeiros: new Map(barbeiros.map((barbeiro) => [barbeiro._id.toHexString(), barbeiro])),
+    servicos: new Map(servicosAtivos.map((servico) => [servico._id.toHexString(), servico])),
+    fuso: configuracao.fusoHorario,
+  }
+}
+
 /**
  * Agendamentos que a equipe marca em qualquer dia e horário (evento, grupo): cada pessoa vira um agendamento já confirmado,
  * com o barbeiro escolhido. Fora do fluxo do site: ignora o prazo (`diasParaAgendar`), o expediente, as folgas e o limite de
@@ -112,20 +127,10 @@ async function gravarPessoa(membro: MembroEquipeDoc, plano: Planejado, indice: n
  */
 export async function criarAgendamentosDaEquipe(membro: MembroEquipeDoc, pedido: AgendamentosDaEquipePedidoDto, dependencias: DependenciasDaReserva): Promise<AgendamentosDaEquipeRespostaDto> {
   const { repositorios } = dependencias
-  const [configuracao, barbeiros, servicosAtivos] = await Promise.all([
-    repositorios.configuracoes.buscar(membro.tenant),
-    repositorios.equipe.listarBarbeirosAtivos(membro.tenant),
-    repositorios.catalogo.listarServicosAtivos(membro.tenant),
-  ])
-  if (!configuracao) throw new ErroHttp(404, 'TENANT_SEM_CONFIGURACAO', `Barbearia ${JSON.stringify(membro.tenant)} sem configuração. Rode o script tenant:criar.`)
-  const catalogos = {
-    barbeiros: new Map(barbeiros.map((barbeiro) => [barbeiro._id.toHexString(), barbeiro])),
-    servicos: new Map(servicosAtivos.map((servico) => [servico._id.toHexString(), servico])),
-    fuso: configuracao.fusoHorario,
-  }
+  const catalogos = await carregarCatalogos(membro.tenant, repositorios)
   const planos = pedido.agendamentos.map((item, indice) => planejar(item, indice, catalogos))
-  await exigirSemConflitos(membro.tenant, planos, configuracao.fusoHorario, repositorios)
+  await exigirSemConflitos(membro.tenant, planos, catalogos.fuso, repositorios)
   const codigos: string[] = []
-  for (const [indice, plano] of planos.entries()) codigos.push(await gravarPessoa(membro, plano, indice, configuracao.fusoHorario, dependencias))
+  for (const [indice, plano] of planos.entries()) codigos.push(await gravarPessoa(membro, plano, indice, catalogos.fuso, dependencias))
   return { codigos }
 }

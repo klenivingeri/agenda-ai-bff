@@ -6,12 +6,10 @@ const ocupacao = (barbeiroId: string | null): Ocupacao => ({ barbeiroId, inicio:
 
 describe('statusInicial', () => {
   it.each([
-    ['AUTO', true, 'CONFIRMED'],
-    ['AUTO', false, 'AWAITING_CONTACT'],
-    ['MANUAL', true, 'PENDING_APPROVAL'],
-    ['MANUAL', false, 'PENDING_APPROVAL'],
-  ] as const)('modo %s com contato confirmado=%s nasce %s', (modo, confirmado, esperado) => {
-    expect(statusInicial(modo, confirmado)).toBe(esperado)
+    ['AUTO', 'CONFIRMED'],
+    ['MANUAL', 'PENDING_APPROVAL'],
+  ] as const)('modo %s nasce %s', (modo, esperado) => {
+    expect(statusInicial(modo)).toBe(esperado)
   })
 })
 

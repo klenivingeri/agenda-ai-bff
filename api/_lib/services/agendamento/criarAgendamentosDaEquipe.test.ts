@@ -18,7 +18,7 @@ const semana = Array.from({ length: 7 }, (_, diaSemana) => ({ diaSemana, expedie
 function barbeiro(tenant: string, nome: string): MembroEquipeDoc {
   return {
     _id: new ObjectId(), tenant, nome, email: `${nome}@x.com`, papel: 'BARBER', ativo: true, atende: true,
-    horarios: semana, folgas: [], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date(),
+    horarios: semana, folgas: [], permissoes: { recebeAvisos: false }, criadoEm: new Date(),
   }
 }
 
@@ -52,7 +52,7 @@ function pessoa(cenarioAtual: Cenario, extra: Partial<AgendamentoDaEquipePedidoD
 }
 
 describe('criarAgendamentosDaEquipe', () => {
-  it('agenda fora do prazo e do expediente, já confirmado, e o cliente sem telefone já tem o contato confirmado', async () => {
+  it('agenda fora do prazo e do expediente, já confirmado, e guarda o cliente sem telefone', async () => {
     const c = await cenario()
     const { codigos } = await criarAgendamentosDaEquipe(c.dono, { agendamentos: [pessoa(c)] }, c.dependencias)
     expect(codigos).toEqual(['EQP001'])
@@ -61,8 +61,7 @@ describe('criarAgendamentosDaEquipe', () => {
     expect(criado?.blocos[0]?.inicio.toISOString()).toBe('2026-12-04T01:00:00.000Z')
     expect(criado?.blocos[0]?.barbeiroId?.equals(c.joao._id)).toBe(true)
     const cliente = await c.repositorios.clientes.buscarPorClienteId(c.tenant, criado?.clienteId ?? '')
-    expect(cliente).toMatchObject({ nome: 'Padrinho', contatoConfirmadoPor: c.dono._id })
-    expect(cliente?.contatoConfirmadoEm).toEqual(AGORA)
+    expect(cliente).toMatchObject({ nome: 'Padrinho' })
     expect(decifrar(cliente?.telefoneCifrado ?? '', CHAVE)).toBe('')
   })
 

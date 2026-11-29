@@ -7,7 +7,6 @@ import {
   type GradeMinutos,
   type ModoAgenda,
   type ModoConfirmacao,
-  type NotificacaoEquipe,
   type TipoAviso,
 } from '../../../../shared/contracts.ts'
 import { camposDoFuncionamento, paraFuncionamentoPedido, type CamposDoFuncionamento } from './camposDoFuncionamento.ts'
@@ -34,8 +33,6 @@ export interface CamposDaConfiguracao {
   limiteAgendamentosAtivos: string
   whatsappBarbearia: string
   enderecoBarbearia: string
-  prazoLiberacaoMin: string
-  notificacoes: NotificacaoEquipe
   funcionamento: CamposDoFuncionamento[]
 }
 
@@ -100,8 +97,6 @@ function camposDeConfirmacao(configuracao: ConfiguracaoAdminDto) {
     limiteAgendamentosAtivos: String(configuracao.limiteAgendamentosAtivos),
     whatsappBarbearia: configuracao.whatsappBarbearia,
     enderecoBarbearia: configuracao.enderecoBarbearia,
-    prazoLiberacaoMin: String(configuracao.prazoLiberacaoMin),
-    notificacoes: configuracao.notificacoes,
   }
 }
 
@@ -156,8 +151,6 @@ export function paraConfiguracaoPedido(campos: CamposDaConfiguracao): Configurac
     modoConfirmacao: campos.modoConfirmacao,
     limiteAgendamentosAtivos: lerInteiroDigitado(campos.limiteAgendamentosAtivos, 'Limite de agendamentos ativos', 1, LIMITES_CONFIGURACAO.limiteAgendamentosAtivosMax),
     ...lerContatoDaBarbearia(campos),
-    prazoLiberacaoMin: lerInteiroDigitado(campos.prazoLiberacaoMin, 'Prazo de liberação', 0, LIMITES_CONFIGURACAO.prazoLiberacaoMaxMin),
-    notificacoes: campos.notificacoes,
     funcionamento: paraFuncionamentoPedido(campos.funcionamento),
   }
 }

@@ -108,13 +108,16 @@ export interface RepositorioAgenda {
    * a trava de aviso (advisory lock) do tenant, para dois pedidos simultâneos não levarem o mesmo horário.
    */
   criarSeLivre(tenant: string, janela: JanelaDaAgenda, montar: (ocupacoes: Ocupacao[]) => AgendamentoDoc | null): Promise<ResultadoDaCriacao>
+  /**
+   * Troca blocos, duração e preço de um agendamento (mesma trava e transação do `criarSeLivre`) só se o novo horário cabe,
+   * sem contar o próprio agendamento. `montar` recebe as ocupações atuais dos outros e devolve o documento novo ou `null`.
+   */
+  substituirSeLivre(tenant: string, id: ObjectId, janela: JanelaDaAgenda, montar: (ocupacoes: Ocupacao[]) => AgendamentoDoc | null): Promise<'ATUALIZADO' | 'OCUPADO'>
   buscarPorCodigo(tenant: string, codigo: string): Promise<AgendamentoDoc | null>
   /** Painel: todos os status, dos que têm algum bloco tocando `[de, ate)`, em ordem de início. */
   listarNoPeriodo(tenant: string, de: Date, ate: Date): Promise<AgendamentoDoc[]>
   /** Agendamentos que ainda ocupam a agenda e terminam depois de `aPartirDe`, de qualquer cliente. Base do contador de pendências. */
   listarAtivosAPartirDe(tenant: string, aPartirDe: Date): Promise<AgendamentoDoc[]>
-  /** Cancela os `AWAITING_CONTACT` criados antes de `limite` (prazo de liberação sem contato). Devolve quantos. */
-  cancelarSemContatoCriadosAntes(tenant: string, limite: Date): Promise<number>
   /** Do mais recente para o mais antigo. */
   listarDoCliente(tenant: string, clienteId: string): Promise<AgendamentoDoc[]>
   /** Troca o status só se o atual está em `de` (evita sobrescrever uma mudança concorrente). Devolve se trocou. */

@@ -103,8 +103,6 @@ export function paraConfiguracaoAdminDto(configuracao: ConfiguracaoDoc): Configu
     limiteAgendamentosAtivos: configuracao.limiteAgendamentosAtivos,
     whatsappBarbearia: configuracao.whatsappBarbearia,
     enderecoBarbearia: configuracao.enderecoBarbearia,
-    prazoLiberacaoMin: configuracao.prazoLiberacaoMin,
-    notificacoes: configuracao.notificacoes,
     funcionamento: configuracao.funcionamento,
     fusoHorario: configuracao.fusoHorario,
   }
@@ -123,12 +121,12 @@ function paraBlocoDto(bloco: BlocoAgendamentoDoc, nomes: ReadonlyMap<string, str
     barbeiroNome: barbeiroId === null ? null : (nomes.get(barbeiroId) ?? null),
     inicio: bloco.inicio.toISOString(),
     fim: bloco.fim.toISOString(),
-    servicos: bloco.servicos.map(({ nome, preco, duracaoMin, respostas }) => ({ nome, preco, duracaoMin, respostas })),
+    servicos: bloco.servicos.map(({ servicoId, nome, preco, duracaoMin, respostas }) => ({ servicoId: servicoId.toHexString(), nome, preco, duracaoMin, respostas })),
   }
 }
 
 /** Agendamento como o cliente vê: sem `_id`, `tenant` nem `clienteId` (o segredo do navegador não volta). Início e fim vêm dos blocos. */
-export function paraAgendamentoDto(agendamento: AgendamentoDoc, contatoConfirmado: boolean, nomes: ReadonlyMap<string, string>): AgendamentoDto {
+export function paraAgendamentoDto(agendamento: AgendamentoDoc, nomes: ReadonlyMap<string, string>): AgendamentoDto {
   const primeiro = agendamento.blocos[0]
   const ultimo = agendamento.blocos[agendamento.blocos.length - 1]
   return {
@@ -138,7 +136,6 @@ export function paraAgendamentoDto(agendamento: AgendamentoDoc, contatoConfirmad
     fim: (ultimo?.fim ?? agendamento.criadoEm).toISOString(),
     duracaoMin: agendamento.duracaoMin,
     preco: agendamento.preco,
-    contatoConfirmado,
     blocos: agendamento.blocos.map((bloco) => paraBlocoDto(bloco, nomes)),
     criadoEm: agendamento.criadoEm.toISOString(),
   }
@@ -147,11 +144,11 @@ export function paraAgendamentoDto(agendamento: AgendamentoDoc, contatoConfirmad
 /** Agendamento para a equipe: o do cliente mais quem é e o telefone (já decifrado), e as ações permitidas a quem está vendo. */
 export function paraAgendamentoPainelDto(
   agendamento: AgendamentoDoc,
-  cliente: { nome: string; telefone: string; contatoConfirmado: boolean },
+  cliente: { nome: string; telefone: string; verificado: boolean },
   nomes: ReadonlyMap<string, string>,
   acoes: AcaoDoAgendamento[],
 ): AgendamentoPainelDto {
-  return { ...paraAgendamentoDto(agendamento, cliente.contatoConfirmado, nomes), cliente: { nome: cliente.nome, telefone: cliente.telefone }, acoes }
+  return { ...paraAgendamentoDto(agendamento, nomes), cliente: { nome: cliente.nome, telefone: cliente.telefone, verificado: cliente.verificado }, acoes }
 }
 
 export function paraMembroAdminDto(membro: MembroEquipeDoc): MembroAdminDto {

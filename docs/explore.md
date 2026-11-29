@@ -147,6 +147,9 @@ O dono escolhe como a agenda abre os horários, para evitar "buracos mortos" no 
 * **[Em aberto]** Com a opção ligada, também existe "Qualquer um" ou o cliente é obrigado a escolher um barbeiro?
 
 ### 2.5. Fluxo de Confirmação & Web Push Direcionado
+
+> **[Removido em 29/11/2026]** A confirmação de contato pelo WhatsApp (status `AWAITING_CONTACT`, ação `CONFIRMAR_CONTATO`, permissão `confirmaContato`, prazo de liberação e a opção de avisos "só quando precisa confirmar") saiu: o login com Google a substituiu. O agendamento nasce `CONFIRMED` (modo automático) ou `PENDING_APPROVAL` (manual); a equipe sempre é avisada. O selo de verificado continua, só para quem entrou com a conta Google. O texto abaixo que fala de confirmar contato é histórico.
+
 O dono configura o modo de confirmação da barbearia:
 * **Confirmação Automática (`AUTO`):** Ao agendar, o status já nasce como `CONFIRMED` e o horário é bloqueado imediatamente. **Exceção [Decidido]:** se o cliente **não tem o número confirmado** (2.6), mesmo no `AUTO` o agendamento nasce **aguardando confirmação** (`AWAITING_CONTACT`) e o cliente vê que está aguardando. O horário já fica reservado na agenda. Quando o barbeiro clica em **"Confirmar contato"**, o agendamento passa a `CONFIRMED`. Clientes com número já confirmado seguem o `AUTO` normal.
 * **Aprovação Manual (`MANUAL`):**

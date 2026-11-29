@@ -35,7 +35,7 @@ export const entrarComGoogle: ExecutorDeRota = async ({ requisicao, ambiente, ob
   return respostaJson(perfil, 200, { 'set-cookie': cookieDeCliente(token, requisicaoEhSegura(requisicao)) })
 }
 
-/** GET /cliente/perfil: conta (se entrou) ou só o cadastro do navegador, com o selo de contato confirmado. */
+/** GET /cliente/perfil: conta (se entrou) ou só o cadastro do navegador, com o selo de verificado (conta Google). */
 export const consultarPerfil: ExecutorDeRota = async ({ requisicao, ambiente, obterRepositorios }) => {
   const repositorios = await obterRepositorios()
   const tenant = await resolverTenantPublico(requisicao, repositorios.barbearias)

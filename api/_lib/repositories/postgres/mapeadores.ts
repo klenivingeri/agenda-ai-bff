@@ -202,15 +202,13 @@ export interface LinhaCliente {
   cliente_id: string
   nome: string
   telefone_cifrado: string
-  contato_confirmado_em: Date | null
-  contato_confirmado_por: string | null
   criado_em: Date
 }
 
 export function clienteDeLinha(linha: LinhaCliente): ClienteDoc {
   return {
     _id: paraObjectId(linha.id), tenant: linha.tenant, clienteId: linha.cliente_id, nome: linha.nome, telefoneCifrado: linha.telefone_cifrado,
-    contatoConfirmadoEm: linha.contato_confirmado_em, contatoConfirmadoPor: paraObjectIdOuNulo(linha.contato_confirmado_por), criadoEm: linha.criado_em,
+    criadoEm: linha.criado_em,
   }
 }
 

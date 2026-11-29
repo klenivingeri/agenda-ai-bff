@@ -62,7 +62,7 @@ export function MeusAgendamentos() {
 
   return (
     <>
-      <PageHeader titulo="Meus agendamentos" acoes={perfil?.contatoConfirmado ? <SeloDeContato /> : undefined} />
+      <PageHeader titulo="Meus agendamentos" acoes={perfil?.verificado ? <SeloDeContato /> : undefined} />
       <div className="mx-auto max-w-xl space-y-4">
         <TopoDoPerfil carregando={estadoDoPerfil.situacao === 'carregando'} perfil={perfil} />
         <PillTabs abas={ABAS} ativa={aba} aoMudar={definirAba} rotulo="Agendamentos" />

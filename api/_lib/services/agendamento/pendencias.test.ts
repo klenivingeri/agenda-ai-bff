@@ -1,22 +1,18 @@
 import { ObjectId } from '../../models/objectId.ts'
 import { describe, expect, it } from 'vitest'
 import type { StatusAgendamento } from '../../../../shared/contracts.ts'
-import type { AgendamentoDoc, ClienteDoc, MembroEquipeDoc } from '../../models/documentos.ts'
+import type { AgendamentoDoc, MembroEquipeDoc } from '../../models/documentos.ts'
 import { contarPendencias, recebeAvisos } from './pendencias.ts'
 
 function membro(papel: MembroEquipeDoc['papel'], recebeAvisosPermissao = false): MembroEquipeDoc {
   return {
     _id: new ObjectId(), tenant: 't', nome: 'M', email: 'm@x.com', papel, ativo: true, atende: true, horarios: [], folgas: [],
-    permissoes: { recebeAvisos: recebeAvisosPermissao, confirmaContato: false }, criadoEm: new Date(),
+    permissoes: { recebeAvisos: recebeAvisosPermissao }, criadoEm: new Date(),
   }
 }
 
-const agendamento = (clienteId: string, status: StatusAgendamento = 'CONFIRMED'): AgendamentoDoc => ({
-  _id: new ObjectId(), tenant: 't', codigo: 'ABC234', clienteId, status, blocos: [], duracaoMin: 30, preco: 0, criadoEm: new Date(),
-})
-
-const cliente = (clienteId: string, confirmado: boolean): ClienteDoc => ({
-  _id: new ObjectId(), tenant: 't', clienteId, nome: 'C', telefoneCifrado: 'x', contatoConfirmadoEm: confirmado ? new Date() : null, contatoConfirmadoPor: null, criadoEm: new Date(),
+const agendamento = (status: StatusAgendamento): AgendamentoDoc => ({
+  _id: new ObjectId(), tenant: 't', codigo: 'ABC234', clienteId: 'c', status, blocos: [], duracaoMin: 30, preco: 0, criadoEm: new Date(),
 })
 
 describe('recebeAvisos', () => {
@@ -26,19 +22,11 @@ describe('recebeAvisos', () => {
 })
 
 describe('contarPendencias', () => {
-  const clientes = [cliente('novo', false), cliente('antigo', true)]
-
-  it('conta os ativos de clientes com contato não confirmado, e só eles', () => {
-    const ativos = [agendamento('novo', 'AWAITING_CONTACT'), agendamento('novo', 'PENDING_APPROVAL'), agendamento('antigo'), agendamento('antigo', 'PENDING_APPROVAL')]
-    expect(contarPendencias(ativos, clientes, 'PRECISA_CONFIRMAR_CONTATO')).toBe(2)
+  it('conta só o que espera o "Aceitar" da equipe', () => {
+    expect(contarPendencias([agendamento('PENDING_APPROVAL'), agendamento('CONFIRMED'), agendamento('PENDING_APPROVAL')])).toBe(2)
   })
 
-  it('com a notificação em "todos", o que espera aprovação ou contato também conta', () => {
-    const ativos = [agendamento('novo', 'AWAITING_CONTACT'), agendamento('antigo'), agendamento('antigo', 'PENDING_APPROVAL')]
-    expect(contarPendencias(ativos, clientes, 'TODOS')).toBe(2)
-  })
-
-  it('cliente sem cadastro conta como não confirmado', () => {
-    expect(contarPendencias([agendamento('sumiu')], [], 'PRECISA_CONFIRMAR_CONTATO')).toBe(1)
+  it('sem agendamento esperando, é zero', () => {
+    expect(contarPendencias([agendamento('CONFIRMED')])).toBe(0)
   })
 })

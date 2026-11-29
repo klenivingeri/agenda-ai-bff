@@ -52,7 +52,6 @@ function CamposDePermissoes({ formulario: { campos, mudar } }: DadosProps) {
   return (
     <>
       <Interruptor rotulo="Recebe avisos de agendamento" descricao="Recebe notificação quando um cliente agenda ou cancela." marcado={campos.recebeAvisos} aoMudar={(recebeAvisos) => mudar({ recebeAvisos })} />
-      <Interruptor rotulo="Pode confirmar contato do cliente" descricao="Pode marcar que o cliente já falou com a barbearia, confirmando o agendamento." marcado={campos.confirmaContato} aoMudar={(confirmaContato) => mudar({ confirmaContato })} />
     </>
   )
 }

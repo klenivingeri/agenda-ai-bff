@@ -86,7 +86,7 @@ const novoMembro = (email: string, extra: Partial<NovoMembroPedidoDto> = {}): No
   atende: true,
   horarios: dias,
   folgas: [],
-  permissoes: { recebeAvisos: false, confirmaContato: false },
+  permissoes: { recebeAvisos: false },
   ...extra,
 })
 

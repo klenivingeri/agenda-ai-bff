@@ -22,7 +22,7 @@ export function AbaSobre(props: PropsDaAba) {
     <div className="space-y-4">
       <CampoDeTexto rotulo="Subtítulo" dica="Aparece abaixo do nome na Home." maxLength={LIMITES_CONFIGURACAO.subtitulo} value={campos.subtitulo} onChange={(e) => mudar({ subtitulo: e.target.value })} />
       <CampoDaMarca {...props} />
-      <CampoDeTexto rotulo="WhatsApp da barbearia" type="tel" dica="Com DDD e código do país. Ex.: 5511999998888. O cliente confirma o contato por ele." value={campos.whatsappBarbearia} onChange={(e) => mudar({ whatsappBarbearia: e.target.value })} />
+      <CampoDeTexto rotulo="WhatsApp da barbearia" type="tel" dica="Com DDD e código do país. Ex.: 5511999998888." value={campos.whatsappBarbearia} onChange={(e) => mudar({ whatsappBarbearia: e.target.value })} />
       <CampoDeEndereco endereco={campos.enderecoBarbearia} aoMudar={(enderecoBarbearia) => mudar({ enderecoBarbearia })} />
     </div>
   )

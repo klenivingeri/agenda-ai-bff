@@ -35,15 +35,13 @@ async function montar(): Promise<Cenario> {
   return { aplicacao, repositorios, tenant, cookie: { cookie: (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '' } }
 }
 
-function semear(cenario: Cenario, clienteId: string, nome: string, telefone: string, confirmado = true): void {
+function semear(cenario: Cenario, clienteId: string, nome: string, telefone: string): void {
   cenario.repositorios.clientes.itens.push({
     _id: new ObjectId(),
     tenant: cenario.tenant,
     clienteId,
     nome,
     telefoneCifrado: cifrar(telefone, CHAVE),
-    contatoConfirmadoEm: confirmado ? new Date() : null,
-    contatoConfirmadoPor: null,
     criadoEm: new Date('2026-01-01T12:00:00Z'),
   })
 }
@@ -73,12 +71,12 @@ describe('clientes do painel: listar e buscar', () => {
   it('lista em ordem alfabética com o telefone decifrado e só os do tenant', async () => {
     const cenario = await montar()
     semear(cenario, 'b', 'Bruno', '5511911112222')
-    semear(cenario, 'a', 'Ana', '5511933334444', false)
+    semear(cenario, 'a', 'Ana', '5511933334444')
     cenario.repositorios.clientes.itens.push({ ...cenario.repositorios.clientes.itens[0]!, tenant: 'outra', clienteId: 'x', nome: 'Intruso' })
     const { clientes, total } = (await (await pedir(cenario, 'GET', '/painel/clientes')).json()) as ClientesPaginaDto
     expect(clientes.map((cliente) => cliente.nome)).toEqual(['Ana', 'Bruno'])
     expect(total).toBe(2)
-    expect(clientes[0]).toMatchObject({ clienteId: 'a', telefone: '5511933334444', contatoConfirmado: false })
+    expect(clientes[0]).toMatchObject({ clienteId: 'a', telefone: '5511933334444', verificado: false })
   })
 
   it('busca por parte do nome ou por parte do telefone, mesmo digitado com máscara', async () => {
@@ -153,23 +151,21 @@ describe('clientes do painel: detalhe', () => {
 })
 
 describe('clientes do painel: editar', () => {
-  it('troca o nome e mantém a confirmação quando o telefone é o mesmo', async () => {
+  it('troca o nome e mantém o telefone', async () => {
     const cenario = await montar()
     semear(cenario, 'a', 'Ana', '5511933334444')
     const resposta = await pedir(cenario, 'PUT', '/painel/clientes/a', { nome: 'Ana Maria', telefone: '5511933334444' })
-    // Cliente sem e-mail não tem o selo, mas a confirmação da barbearia é preservada.
-    expect(await resposta.json()).toMatchObject({ nome: 'Ana Maria', telefone: '5511933334444', contatoConfirmado: false })
-    expect(cenario.repositorios.clientes.itens[0]!.contatoConfirmadoEm).not.toBeNull()
+    // Cliente sem e-mail não tem o selo de verificado.
+    expect(await resposta.json()).toMatchObject({ nome: 'Ana Maria', telefone: '5511933334444', verificado: false })
   })
 
-  it('telefone novo é gravado cifrado e volta a "contato não confirmado"', async () => {
+  it('telefone novo é gravado cifrado', async () => {
     const cenario = await montar()
     semear(cenario, 'a', 'Ana', '5511933334444')
     const resposta = await pedir(cenario, 'PUT', '/painel/clientes/a', { nome: 'Ana', telefone: '5511955556666' })
-    expect(await resposta.json()).toMatchObject({ telefone: '5511955556666', contatoConfirmado: false })
+    expect(await resposta.json()).toMatchObject({ telefone: '5511955556666', verificado: false })
     const guardado = cenario.repositorios.clientes.itens[0]!
     expect(guardado.telefoneCifrado).not.toContain('5511955556666')
-    expect(guardado.contatoConfirmadoEm).toBeNull()
   })
 
   it('recusa telefone fora do formato e nome vazio, sem alterar nada', async () => {

@@ -30,8 +30,6 @@ export function criarConfiguracaoPadrao(tenant: string, nomeDaBarbearia: string)
     limiteAgendamentosAtivos: 1,
     whatsappBarbearia: '',
     enderecoBarbearia: '',
-    prazoLiberacaoMin: 0,
-    notificacoes: 'PRECISA_CONFIRMAR_CONTATO',
     funcionamento: [...FUNCIONAMENTO_PADRAO],
     fusoHorario: 'America/Sao_Paulo',
   }

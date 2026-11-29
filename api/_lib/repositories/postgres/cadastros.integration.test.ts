@@ -153,12 +153,11 @@ describe.skipIf(!URL_DE_TESTE)('repositórios PostgreSQL de cadastro (precisa de
   })
 
   describe('clientes, estatísticas e push', () => {
-    it('salva o cliente criando ou substituindo, com a data de confirmação e quem confirmou', async () => {
+    it('salva o cliente criando ou substituindo, e atualizando nome e telefone', async () => {
       const tenant = novoTenant()
-      const confirmador = new ObjectId()
-      const cliente: ClienteDoc = { _id: new ObjectId(), tenant, clienteId: 'nav-1', nome: 'Carlos', telefoneCifrado: 'cifrado', contatoConfirmadoEm: null, contatoConfirmadoPor: null, criadoEm: new Date('2026-11-01T10:00:00Z') }
+      const cliente: ClienteDoc = { _id: new ObjectId(), tenant, clienteId: 'nav-1', nome: 'Carlos', telefoneCifrado: 'cifrado', criadoEm: new Date('2026-11-01T10:00:00Z') }
       await banco.repositorios.clientes.salvar(cliente)
-      const confirmado = { ...cliente, contatoConfirmadoEm: new Date('2026-11-02T10:00:00Z'), contatoConfirmadoPor: confirmador }
+      const confirmado = { ...cliente, nome: 'Carlos Souza', telefoneCifrado: 'outro' }
       await banco.repositorios.clientes.salvar(confirmado)
       expect(await banco.repositorios.clientes.listar(tenant)).toEqual([confirmado])
       expect(await banco.repositorios.clientes.listarPorClienteIds(tenant, ['nav-1', 'outro'])).toEqual([confirmado])

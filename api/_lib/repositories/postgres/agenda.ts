@@ -53,6 +53,19 @@ async function reservarSeLivre(
   return 'CRIADO'
 }
 
+const ATUALIZAR_AGENDAMENTO = 'UPDATE agendamentos SET duracao_min = $3, preco = $4, inicio = $5, fim = $6, blocos = $7::jsonb WHERE tenant = $1 AND id = $2'
+
+/** Como `reservarSeLivre`, mas troca o agendamento existente: as ocupações que `montar` vê não incluem o próprio. */
+async function trocarSeLivre(conexao: ExecutorDeSql, tenant: string, id: ObjectId, janela: JanelaDaAgenda, montar: (ocupacoes: Ocupacao[]) => AgendamentoDoc | null): Promise<'ATUALIZADO' | 'OCUPADO'> {
+  await conexao.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [tenant])
+  const dosOutros = (await listarAtivosNaJanela(conexao, tenant, janela.de, janela.ate)).filter((item) => !item._id.equals(id))
+  const novo = montar(ocupacoesDosAgendamentos(dosOutros, janela.de, janela.ate))
+  if (!novo) return 'OCUPADO'
+  const { inicio, fim } = periodoDosBlocos(novo)
+  await conexao.query(ATUALIZAR_AGENDAMENTO, [tenant, id.toHexString(), novo.duracaoMin, novo.preco, inicio, fim, emJson(novo.blocos)])
+  return 'ATUALIZADO'
+}
+
 export class PostgresRepositorioAgenda implements RepositorioAgenda {
   private readonly pool: Pool
   constructor(pool: Pool) {
@@ -73,6 +86,10 @@ export class PostgresRepositorioAgenda implements RepositorioAgenda {
     }
   }
 
+  async substituirSeLivre(tenant: string, id: ObjectId, janela: JanelaDaAgenda, montar: (ocupacoes: Ocupacao[]) => AgendamentoDoc | null): Promise<'ATUALIZADO' | 'OCUPADO'> {
+    return emTransacao(this.pool, (conexao) => trocarSeLivre(conexao, tenant, id, janela, montar))
+  }
+
   async buscarPorCodigo(tenant: string, codigo: string): Promise<AgendamentoDoc | null> {
     const { rows } = await this.pool.query<LinhaAgendamento>('SELECT * FROM agendamentos WHERE tenant = $1 AND codigo = $2', [tenant, codigo])
     return rows[0] ? agendamentoDeLinha(rows[0]) : null
@@ -86,11 +103,6 @@ export class PostgresRepositorioAgenda implements RepositorioAgenda {
   async listarAtivosAPartirDe(tenant: string, aPartirDe: Date): Promise<AgendamentoDoc[]> {
     const { rows } = await this.pool.query<LinhaAgendamento>('SELECT * FROM agendamentos WHERE tenant = $1 AND status = ANY($2::text[]) AND fim > $3', [tenant, STATUS_ATIVOS, aPartirDe])
     return rows.map(agendamentoDeLinha)
-  }
-
-  async cancelarSemContatoCriadosAntes(tenant: string, limite: Date): Promise<number> {
-    const sql = "UPDATE agendamentos SET status = 'CANCELLED' WHERE tenant = $1 AND status = 'AWAITING_CONTACT' AND criado_em < $2"
-    return linhasAfetadas(await this.pool.query(sql, [tenant, limite]))
   }
 
   async listarDoCliente(tenant: string, clienteId: string): Promise<AgendamentoDoc[]> {

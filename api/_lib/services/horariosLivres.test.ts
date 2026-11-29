@@ -20,7 +20,7 @@ const semana = Array.from({ length: 7 }, (_, diaSemana) => ({
 function barbeiro(tenant: string, extra: Partial<MembroEquipeDoc> = {}): MembroEquipeDoc {
   return {
     _id: new ObjectId(), tenant, nome: 'João', email: `${new ObjectId().toHexString()}@x.com`, papel: 'BARBER', ativo: true,
-    atende: true, horarios: semana, folgas: [], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date(), ...extra,
+    atende: true, horarios: semana, folgas: [], permissoes: { recebeAvisos: false }, criadoEm: new Date(), ...extra,
   }
 }
 
@@ -78,10 +78,10 @@ describe('listarHorariosLivres', () => {
     expect(horasDoDia(dias[1])).toContain('09:00')
   })
 
-  it('agendamento cancelado não ocupa a agenda; aguardando contato ocupa', async () => {
+  it('agendamento cancelado não ocupa a agenda; aguardando aprovação ocupa', async () => {
     const { repositorios, tenant, joao } = await cenario()
     agendar(repositorios, tenant, joao._id, '2026-11-22T13:00:00Z', '2026-11-22T14:00:00Z', 'CANCELLED')
-    agendar(repositorios, tenant, joao._id, '2026-11-22T14:00:00Z', '2026-11-22T15:00:00Z', 'AWAITING_CONTACT')
+    agendar(repositorios, tenant, joao._id, '2026-11-22T14:00:00Z', '2026-11-22T15:00:00Z', 'PENDING_APPROVAL')
     const horas = horasDoDia((await listarHorariosLivres(tenant, SEM_BARBEIRO, AGORA, repositorios)).dias[1])
     expect(horas).toContain('10:00')
     expect(horas).not.toContain('11:00')

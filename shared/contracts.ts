@@ -18,9 +18,6 @@ export type ModoAgenda = (typeof MODOS_AGENDA)[number]
 export const MODOS_CONFIRMACAO = ['AUTO', 'MANUAL'] as const
 export type ModoConfirmacao = (typeof MODOS_CONFIRMACAO)[number]
 
-export const NOTIFICACOES_EQUIPE = ['TODOS', 'PRECISA_CONFIRMAR_CONTATO'] as const
-export type NotificacaoEquipe = (typeof NOTIFICACOES_EQUIPE)[number]
-
 export const TIPOS_AVISO = ['INFO', 'ALERTA'] as const
 export type TipoAviso = (typeof TIPOS_AVISO)[number]
 
@@ -139,7 +136,6 @@ export interface IntegracoesDto {
 /** Permissões individuais, exceções ao padrão por cargo (docs/explore.md, 2.6). */
 export interface PermissoesDto {
   recebeAvisos: boolean
-  confirmaContato: boolean
 }
 
 /** Quem está logado no painel. Sem nenhum dado interno. */
@@ -163,7 +159,7 @@ export interface PerfilClienteDto {
   nome: string | null
   telefone: string | null
   /** O selo de verificado: só quem tem conta Google, ou seja, e-mail no banco (docs/explore.md, 2.6). */
-  contatoConfirmado: boolean
+  verificado: boolean
 }
 
 /** Login da equipe: a credencial (ID token) que o botão do Google entrega ao navegador. O e-mail tem de estar cadastrado na equipe. */
@@ -294,7 +290,6 @@ export const LIMITES_CONFIGURACAO = {
   janelaSequenciaMaxHoras: 12,
   limiteAgendamentosAtivosMax: 20,
   diasParaAgendarMax: 60,
-  prazoLiberacaoMaxMin: 10080,
 } as const
 
 /** Configuração inteira da barbearia como o admin edita. `fusoHorario` só é lido: ainda não tem tela. */
@@ -317,8 +312,6 @@ export interface ConfiguracaoAdminDto {
   whatsappBarbearia: string
   /** Endereço em texto livre (até `LIMITES_CONFIGURACAO.endereco`), ou vazio. */
   enderecoBarbearia: string
-  prazoLiberacaoMin: number
-  notificacoes: NotificacaoEquipe
   /** Sempre 7 dias, de domingo (0) a sábado (6). */
   funcionamento: FuncionamentoDiaDto[]
   fusoHorario: string
@@ -369,10 +362,10 @@ export interface NovoMembroPedidoDto extends MembroPedidoDto {
   email: string
 }
 
-/** Status do agendamento (docs/explore.md, seção 3). Só os três primeiros ocupam a agenda. */
-export const STATUS_AGENDAMENTO = ['AWAITING_CONTACT', 'PENDING_APPROVAL', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'] as const
+/** Status do agendamento (docs/explore.md, seção 3). Só os dois primeiros ocupam a agenda. */
+export const STATUS_AGENDAMENTO = ['PENDING_APPROVAL', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'] as const
 export type StatusAgendamento = (typeof STATUS_AGENDAMENTO)[number]
-export const STATUS_QUE_OCUPAM_AGENDA: readonly StatusAgendamento[] = ['AWAITING_CONTACT', 'PENDING_APPROVAL', 'CONFIRMED']
+export const STATUS_QUE_OCUPAM_AGENDA: readonly StatusAgendamento[] = ['PENDING_APPROVAL', 'CONFIRMED']
 
 /** Limites do pedido de agendamento, usados pelo formulário do cliente e pela validação do BFF. */
 export const LIMITES_AGENDAMENTO = {
@@ -430,6 +423,9 @@ export interface AgendamentosDaEquipePedidoDto {
   agendamentos: AgendamentoDaEquipePedidoDto[]
 }
 
+/** Pedido de `PUT /painel/agendamentos/:codigo` (admin e gerente): muda dia, horário, barbeiro e serviços; o cliente e o código ficam. */
+export type EdicaoDeAgendamentoPedidoDto = Pick<AgendamentoDaEquipePedidoDto, 'data' | 'hora' | 'barbeiroId' | 'itens'>
+
 export interface AgendamentosDaEquipeRespostaDto {
   /** Códigos curtos dos agendamentos criados, na ordem do pedido. */
   codigos: string[]
@@ -442,6 +438,8 @@ export interface RespostaReservadaDto {
 }
 
 export interface ServicoReservadoDto {
+  /** Serviço do catálogo que originou a reserva: a edição pela equipe o usa para preencher o formulário. */
+  servicoId: string
   nome: string
   preco: number
   duracaoMin: number
@@ -466,19 +464,18 @@ export interface AgendamentoDto {
   fim: string
   duracaoMin: number
   preco: number
-  /** O contato não precisa mais de confirmação: o cliente tem conta Google ou a barbearia já confirmou o número. */
-  contatoConfirmado: boolean
   blocos: BlocoDoAgendamentoDto[]
   criadoEm: string
 }
 
 /** O que a equipe faz com um agendamento no painel (docs/explore.md, seção 3 e 2.5). */
-export const ACOES_DO_AGENDAMENTO = ['CONFIRMAR_CONTATO', 'ACEITAR', 'RECUSAR', 'CONCLUIR', 'FALTOU', 'CANCELAR'] as const
+export const ACOES_DO_AGENDAMENTO = ['ACEITAR', 'RECUSAR', 'CONCLUIR', 'FALTOU', 'CANCELAR'] as const
 export type AcaoDoAgendamento = (typeof ACOES_DO_AGENDAMENTO)[number]
 
 /** Agendamento como a equipe vê: com o cliente e as ações que **este** usuário pode fazer agora (o BFF decide, a tela só mostra). */
 export interface AgendamentoPainelDto extends AgendamentoDto {
-  cliente: { nome: string; telefone: string }
+  /** `verificado`: o cliente entrou com a conta Google (o selo). */
+  cliente: { nome: string; telefone: string; verificado: boolean }
   acoes: AcaoDoAgendamento[]
 }
 
@@ -495,7 +492,7 @@ export interface AgendaDoPainelDto {
   barbeiros: { id: string; nome: string }[]
   agendamentos: AgendamentoPainelDto[]
   /**
-   * O contador da Agenda: agendamentos ativos de clientes cujo contato ainda não foi confirmado (docs/explore.md, 2.6).
+   * O contador da Agenda: agendamentos que esperam o "Aceitar" da equipe (modo de confirmação manual).
    * `null` para quem não recebe avisos (barbeiro sem a permissão): esse usuário não vê o contador.
    */
   pendentes: number | null

@@ -27,7 +27,7 @@ function paraClienteDto(cliente: ClienteDoc, chave: string | undefined): Cliente
     clienteId: cliente.clienteId,
     nome: cliente.nome,
     telefone: decifrar(cliente.telefoneCifrado, chave),
-    contatoConfirmado: clienteVerificado(cliente),
+    verificado: clienteVerificado(cliente),
     criadoEm: cliente.criadoEm.toISOString(),
   }
 }
@@ -95,12 +95,12 @@ export async function detalharCliente(repositorios: Repositorios, tenant: string
   }
 }
 
-/** Troca nome e telefone. Telefone novo volta a "contato não confirmado": o número precisa ser confirmado de novo pelo WhatsApp. */
+/** Troca nome e telefone. O telefone é guardado cifrado. */
 export async function editarCliente(repositorios: Repositorios, tenant: string, clienteId: string, pedido: ClientePedidoDto, chave: string | undefined): Promise<ClientePainelDto> {
   const cliente = await exigirCliente(repositorios, tenant, clienteId)
   const mudouTelefone = decifrar(cliente.telefoneCifrado, chave) !== pedido.telefone
   const atualizado: ClienteDoc = { ...cliente, nome: pedido.nome }
-  if (mudouTelefone) Object.assign(atualizado, { telefoneCifrado: cifrar(pedido.telefone, chave), contatoConfirmadoEm: null, contatoConfirmadoPor: null })
+  if (mudouTelefone) Object.assign(atualizado, { telefoneCifrado: cifrar(pedido.telefone, chave) })
   await repositorios.clientes.salvar(atualizado)
   return paraClienteDto(atualizado, chave)
 }

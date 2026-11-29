@@ -9,18 +9,22 @@ import { Button } from './Button.tsx'
 interface CabecalhoProps {
   idDoTitulo: string
   titulo: string
+  acoes?: ReactNode
   aoFechar: () => void
 }
 
-function CabecalhoDoModal({ idDoTitulo, titulo, aoFechar }: CabecalhoProps) {
+function CabecalhoDoModal({ idDoTitulo, titulo, acoes, aoFechar }: CabecalhoProps) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
       <h2 id={idDoTitulo} className="text-lg font-bold text-text-default">
         {titulo}
       </h2>
-      <Button variante="fantasma" tamanho="icone" aria-label="Fechar" onClick={aoFechar}>
-        <X aria-hidden="true" className="h-5 w-5" />
-      </Button>
+      <div className="flex items-center gap-1">
+        {acoes}
+        <Button variante="fantasma" tamanho="icone" aria-label="Fechar" onClick={aoFechar}>
+          <X aria-hidden="true" className="h-5 w-5" />
+        </Button>
+      </div>
     </div>
   )
 }
@@ -47,6 +51,8 @@ function useFecharPeloFundo(aoFechar: () => void) {
 
 interface ModalProps {
   titulo: string
+  /** Botões de ícone ao lado do X do cabeçalho (ex.: editar). */
+  acoes?: ReactNode
   aoFechar: () => void
   children: ReactNode
 }
@@ -55,7 +61,7 @@ interface ModalProps {
  * Modal único do app: folha no celular, janela no computador. Fecha no X, no Esc e ao tocar no fundo.
  * Quem usa decide quando montar: `{aberto && <Modal ... />}`.
  */
-export function Modal({ titulo, aoFechar, children }: ModalProps) {
+export function Modal({ titulo, acoes, aoFechar, children }: ModalProps) {
   const idDoTitulo = useId()
   const janela = useRef<HTMLDivElement>(null)
   useTeclaEscape(aoFechar)
@@ -67,7 +73,7 @@ export function Modal({ titulo, aoFechar, children }: ModalProps) {
   return createPortal(
     <div className={CLASSES_DO_FUNDO} onPointerDown={aoPressionar} onClick={aoClicar}>
       <div ref={janela} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={idDoTitulo} className={CLASSES_DA_JANELA}>
-        <CabecalhoDoModal idDoTitulo={idDoTitulo} titulo={titulo} aoFechar={aoFechar} />
+        <CabecalhoDoModal idDoTitulo={idDoTitulo} titulo={titulo} acoes={acoes} aoFechar={aoFechar} />
         {children}
       </div>
     </div>,

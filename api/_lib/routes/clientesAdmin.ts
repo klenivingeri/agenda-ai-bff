@@ -28,7 +28,7 @@ export const consultarCliente: ExecutorDeRota = async (contexto) => {
   return respostaJson(await detalharCliente(repositorios, membro.tenant, contexto.parametros.clienteId ?? '', contexto.ambiente.dataEncryptionKey, new Date()))
 }
 
-/** PUT /painel/clientes/:clienteId { nome, telefone }. Telefone novo volta a "contato não confirmado". */
+/** PUT /painel/clientes/:clienteId { nome, telefone }. */
 export const editarDadosDoCliente: ExecutorDeRota = async (contexto) => {
   const { membro, repositorios } = await autorizarPagina(contexto, 'clientes')
   const pedido = lerClientePedido(await lerCorpoJson(contexto.requisicao))

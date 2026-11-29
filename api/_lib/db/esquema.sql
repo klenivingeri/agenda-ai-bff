@@ -115,8 +115,6 @@ CREATE TABLE IF NOT EXISTS clientes (
   cliente_id text NOT NULL,
   nome text NOT NULL,
   telefone_cifrado text NOT NULL,
-  contato_confirmado_em timestamptz,
-  contato_confirmado_por text,
   criado_em timestamptz NOT NULL,
   UNIQUE (tenant, cliente_id)
 );
@@ -150,3 +148,8 @@ CREATE TABLE IF NOT EXISTS sistema (
   id text PRIMARY KEY,
   conteudo jsonb NOT NULL
 );
+
+-- A confirmação de contato acabou (o login com Google a substituiu): agendamentos que esperavam por ela passam a confirmados.
+UPDATE agendamentos SET status = 'CONFIRMED' WHERE status = 'AWAITING_CONTACT';
+ALTER TABLE clientes DROP COLUMN IF EXISTS contato_confirmado_em;
+ALTER TABLE clientes DROP COLUMN IF EXISTS contato_confirmado_por;

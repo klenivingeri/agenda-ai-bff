@@ -21,7 +21,7 @@ function LinhaDoCliente({ cliente, aoAbrir }: { cliente: ClientePainelDto; aoAbr
             <h3 className="truncate text-sm font-semibold text-text-default">{cliente.nome}</h3>
             <p className="truncate text-xs text-neutro-500">{formatarTelefone(cliente.telefone)}</p>
           </div>
-          {cliente.contatoConfirmado && <SeloDeContatoVerificado />}
+          {cliente.verificado && <SeloDeContatoVerificado />}
         </Card>
       </button>
     </li>

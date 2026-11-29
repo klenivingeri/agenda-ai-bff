@@ -4,7 +4,7 @@ import { agruparPorDia, contarDoDia, dataNoFuso, filtrarCancelados, filtrarPorBa
 
 function agendamento(codigo: string, inicio: string, barbeiroId: string | null = 'b1', barbeiroNome = 'João'): AgendamentoPainelDto {
   const bloco = { pessoa: 'Eu', barbeiroId, barbeiroNome, inicio, fim: inicio, servicos: [] }
-  return { codigo, status: 'CONFIRMED', inicio, fim: inicio, duracaoMin: 30, preco: 0, contatoConfirmado: true, criadoEm: inicio, blocos: [bloco], cliente: { nome: 'C', telefone: '5511999998888' }, acoes: [] }
+  return { codigo, status: 'CONFIRMED', inicio, fim: inicio, duracaoMin: 30, preco: 0, criadoEm: inicio, blocos: [bloco], cliente: { nome: 'C', telefone: '5511999998888', verificado: false }, acoes: [] }
 }
 
 describe('periodoDaVisao', () => {
@@ -57,7 +57,7 @@ describe('filtrarCancelados', () => {
   const lista = [
     { ...agendamento('A', '2026-11-20T12:00:00Z'), status: 'CONFIRMED' as const },
     { ...agendamento('B', '2026-11-20T13:00:00Z'), status: 'CANCELLED' as const },
-    { ...agendamento('C', '2026-11-20T14:00:00Z'), status: 'AWAITING_CONTACT' as const },
+    { ...agendamento('C', '2026-11-20T14:00:00Z'), status: 'PENDING_APPROVAL' as const },
   ]
 
   it('esconde só os cancelados quando pedido', () => {

@@ -6,7 +6,8 @@ import type { ExecutorDeRota } from '../http/roteador.ts'
 import { executarAcaoDoPainel, listarAgendaDoPainel, type PeriodoDaAgenda } from '../services/agendamento/agendaDoPainel.ts'
 import { sortearCodigo } from '../services/agendamento/codigoCurto.ts'
 import { criarAgendamentosDaEquipe } from '../services/agendamento/criarAgendamentosDaEquipe.ts'
-import { lerPedidoDaEquipe } from '../services/agendamento/validacaoPedidoDaEquipe.ts'
+import { editarAgendamentoDaEquipe } from '../services/agendamento/editarAgendamentoDaEquipe.ts'
+import { lerEdicaoDaEquipe, lerPedidoDaEquipe } from '../services/agendamento/validacaoPedidoDaEquipe.ts'
 import { exigirPapelQueAgenda } from '../services/autenticacao.ts'
 import { avisarClienteDaConfirmacao } from '../services/push/avisos.ts'
 import { lerEnumerado, lerNumero, lerTextoNoFormato } from '../services/leituraDeCampos.ts'
@@ -38,7 +39,18 @@ export const agendarPelaEquipe: ExecutorDeRota = async (contexto) => {
   return respostaJson(await criarAgendamentosDaEquipe(membro, pedido, dependencias), 201)
 }
 
-/** POST /painel/agendamentos/:codigo/acao { acao }: confirmar contato, aceitar, recusar, concluir, faltou ou cancelar. */
+/** PUT /painel/agendamentos/:codigo { data, hora, barbeiroId, itens }: a equipe (admin e gerente) muda dia, horário, barbeiro e serviços. */
+export const editarAgendamentoPelaEquipe: ExecutorDeRota = async (contexto) => {
+  const { membro, repositorios } = await autorizarPagina(contexto, 'agenda')
+  exigirPapelQueAgenda(membro)
+  const pedido = lerEdicaoDaEquipe(await lerCorpoJson(contexto.requisicao))
+  const dependencias = { repositorios, chaveDeDados: contexto.ambiente.dataEncryptionKey, agora: new Date(), sortearCodigo }
+  const codigo = contexto.parametros.codigo ?? ''
+  await editarAgendamentoDaEquipe(membro, codigo, pedido, dependencias)
+  return respostaJson({ codigo })
+}
+
+/** POST /painel/agendamentos/:codigo/acao { acao }: aceitar, recusar, concluir, faltou ou cancelar. */
 export const agirNoAgendamento: ExecutorDeRota = async (contexto) => {
   const { membro, repositorios } = await autorizarPagina(contexto, 'agenda')
   const corpo = await lerCorpoJson(contexto.requisicao)

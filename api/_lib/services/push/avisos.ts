@@ -1,5 +1,5 @@
 import type { AgendamentoDoc, InscricaoPushDoc } from '../../models/documentos.ts'
-import { deveAvisarEquipe, recebeAvisos } from '../agendamento/pendencias.ts'
+import { recebeAvisos } from '../agendamento/pendencias.ts'
 import { enviarAviso, type DependenciasDePush } from './envio.ts'
 
 /** O agendamento que o cliente acabou de criar, como a rota o conhece. */
@@ -8,7 +8,6 @@ export interface NovoAgendamento {
   nomeDoCliente: string
   /** ISO do início do primeiro atendimento. */
   inicio: string
-  contatoConfirmado: boolean
 }
 
 /** "27/11, 14:30" no fuso da barbearia (o do aparelho de quem recebe pode ser outro). */
@@ -23,10 +22,10 @@ async function aparelhosDaEquipe(tenant: string, { repositorios }: DependenciasD
   return porMembro.flat()
 }
 
-/** Avisa a equipe de um agendamento novo, se a configuração "Avisos de agendamento para a equipe" manda. */
+/** Avisa a equipe de um agendamento novo. */
 export async function avisarEquipeDoNovoAgendamento(novo: NovoAgendamento, dependencias: DependenciasDePush): Promise<void> {
   const configuracao = await dependencias.repositorios.configuracoes.buscar(novo.tenant)
-  if (!configuracao || !deveAvisarEquipe(configuracao.notificacoes, novo.contatoConfirmado)) return
+  if (!configuracao) return
   const aviso = { titulo: 'Novo agendamento', corpo: `${novo.nomeDoCliente} · ${quando(novo.inicio, configuracao.fusoHorario)}`, url: '/painel' }
   await enviarAviso(novo.tenant, await aparelhosDaEquipe(novo.tenant, dependencias), aviso, dependencias)
 }

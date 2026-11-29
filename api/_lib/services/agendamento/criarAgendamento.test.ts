@@ -20,7 +20,7 @@ const semana = Array.from({ length: 7 }, (_, diaSemana) => ({ diaSemana, expedie
 function barbeiro(tenant: string, nome: string): MembroEquipeDoc {
   return {
     _id: new ObjectId(), tenant, nome, email: `${nome}@x.com`, papel: 'BARBER', ativo: true, atende: true,
-    horarios: semana, folgas: [], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date(),
+    horarios: semana, folgas: [], permissoes: { recebeAvisos: false }, criadoEm: new Date(),
   }
 }
 
@@ -53,16 +53,16 @@ function pedido(servicos: ServicoDoc[], extra: Partial<PedidoAgendamentoDto> = {
 }
 
 describe('criarAgendamento', () => {
-  it('conta Google já é cliente verificado: no modo automático nasce confirmado, sem esperar o contato', async () => {
+  it('no modo automático o agendamento já nasce confirmado, para conta Google ou não', async () => {
     const { tenant, cabelo, dependencias } = await cenario()
     const criado = await criarAgendamento(tenant, 'ana@x.com', pedido([cabelo]), dependencias)
-    expect(criado).toMatchObject({ status: 'CONFIRMED', contatoConfirmado: true })
+    expect(criado).toMatchObject({ status: 'CONFIRMED' })
   })
 
-  it('cria o agendamento com preço e duração recalculados no servidor e contato aguardando', async () => {
+  it('cria o agendamento com preço e duração recalculados no servidor', async () => {
     const { tenant, cabelo, barba, dependencias } = await cenario()
     const criado = await criarAgendamento(tenant, CLIENTE, pedido([cabelo, barba]), dependencias)
-    expect(criado).toMatchObject({ status: 'AWAITING_CONTACT', duracaoMin: 45, preco: 65, contatoConfirmado: false, inicio: INICIO, fim: '2026-11-22T12:45:00.000Z' })
+    expect(criado).toMatchObject({ status: 'CONFIRMED', duracaoMin: 45, preco: 65, inicio: INICIO, fim: '2026-11-22T12:45:00.000Z' })
     expect(criado.codigo).toHaveLength(6)
     expect(criado.blocos[0]?.barbeiroNome).toMatch(/João|Pedro/)
   })
@@ -87,16 +87,13 @@ describe('criarAgendamento', () => {
     expect(criado.blocos[0]?.barbeiroId).toBe(criado.blocos[1]?.barbeiroId)
   })
 
-  it('no modo MANUAL nasce aguardando aprovação; com contato já confirmado no AUTO, nasce confirmado', async () => {
-    const { repositorios, tenant, cabelo, configuracao, dependencias } = await cenario()
+  it('no modo MANUAL nasce aguardando aprovação; no AUTO, confirmado', async () => {
+    const { tenant, cabelo, configuracao, dependencias } = await cenario()
     configuracao.modoConfirmacao = 'MANUAL'
     expect((await criarAgendamento(tenant, CLIENTE, pedido([cabelo]), dependencias)).status).toBe('PENDING_APPROVAL')
     configuracao.modoConfirmacao = 'AUTO'
-    const cliente = await repositorios.clientes.buscarPorClienteId(tenant, OUTRO_CLIENTE)
-    expect(cliente).toBeNull()
-    await repositorios.clientes.salvar({ _id: new ObjectId(), tenant, clienteId: OUTRO_CLIENTE, nome: 'Ana', telefoneCifrado: 'x', contatoConfirmadoEm: AGORA, contatoConfirmadoPor: new ObjectId(), criadoEm: AGORA })
     const confirmado = await criarAgendamento(tenant, OUTRO_CLIENTE, pedido([cabelo], { inicio: '2026-11-22T14:00:00.000Z' }), dependencias)
-    expect(confirmado).toMatchObject({ status: 'CONFIRMED', contatoConfirmado: true })
+    expect(confirmado).toMatchObject({ status: 'CONFIRMED' })
   })
 
   it('o segundo pedido do mesmo horário vai para outro barbeiro e o terceiro é recusado com 409', async () => {

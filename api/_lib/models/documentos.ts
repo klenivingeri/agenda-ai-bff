@@ -7,7 +7,6 @@ import type {
   HorarioSemanalDto,
   ModoAgenda,
   ModoConfirmacao,
-  NotificacaoEquipe,
   OpcaoPerguntaDto,
   Papel,
   StatusAgendamento,
@@ -74,8 +73,6 @@ export interface ConfiguracaoDoc {
   limiteAgendamentosAtivos: number
   whatsappBarbearia: string
   enderecoBarbearia: string
-  prazoLiberacaoMin: number
-  notificacoes: NotificacaoEquipe
   funcionamento: FuncionamentoDiaDto[]
   fusoHorario: string
 }
@@ -119,7 +116,6 @@ export interface FolgaDoc {
 
 export interface PermissoesDoc {
   recebeAvisos: boolean
-  confirmaContato: boolean
 }
 
 export interface MembroEquipeDoc {
@@ -178,7 +174,7 @@ export interface AgendamentoDoc {
   criadoEm: Date
 }
 
-/** Cadastro simples de quem agenda sem login. O contato confirmado liga ao ID do navegador, não ao número (docs/explore.md, 2.6). */
+/** Cadastro simples de quem agenda sem login. O selo de verificado é de quem tem conta Google (docs/explore.md, 2.6). */
 export interface ClienteDoc {
   _id: ObjectId
   tenant: string
@@ -186,8 +182,6 @@ export interface ClienteDoc {
   nome: string
   /** Telefone cifrado em repouso (AES-256-GCM). */
   telefoneCifrado: string
-  contatoConfirmadoEm: Date | null
-  contatoConfirmadoPor: ObjectId | null
   criadoEm: Date
 }
 

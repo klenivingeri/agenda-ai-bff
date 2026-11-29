@@ -178,6 +178,15 @@ export class FakeRepositorioAgenda implements RepositorioAgenda {
     return 'CRIADO'
   }
 
+  async substituirSeLivre(tenant: string, id: ObjectId, janela: JanelaDaAgenda, montar: (ocupacoes: Ocupacao[]) => AgendamentoDoc | null): Promise<'ATUALIZADO' | 'OCUPADO'> {
+    const atual = this.itens.find((item) => item.tenant === tenant && item._id.equals(id))
+    const dosOutros = this.itens.filter((item) => item.tenant === tenant && item !== atual)
+    const novo = montar(ocupacoesDosAgendamentos(dosOutros, janela.de, janela.ate))
+    if (!novo || !atual) return 'OCUPADO'
+    Object.assign(atual, { blocos: novo.blocos, duracaoMin: novo.duracaoMin, preco: novo.preco })
+    return 'ATUALIZADO'
+  }
+
   async buscarPorCodigo(tenant: string, codigo: string): Promise<AgendamentoDoc | null> {
     return this.itens.find((item) => item.tenant === tenant && item.codigo === codigo) ?? null
   }
@@ -190,14 +199,6 @@ export class FakeRepositorioAgenda implements RepositorioAgenda {
   async listarAtivosAPartirDe(tenant: string, aPartirDe: Date): Promise<AgendamentoDoc[]> {
     const ativos = this.itens.filter((item) => item.tenant === tenant && STATUS_QUE_OCUPAM_AGENDA.includes(item.status))
     return ativos.filter((item) => fimDoAgendamento(item) > aPartirDe)
-  }
-
-  async cancelarSemContatoCriadosAntes(tenant: string, limite: Date): Promise<number> {
-    const vencidos = this.itens.filter((item) => item.tenant === tenant && item.status === 'AWAITING_CONTACT' && item.criadoEm < limite)
-    vencidos.forEach((item) => {
-      item.status = 'CANCELLED'
-    })
-    return vencidos.length
   }
 
   async listarDoCliente(tenant: string, clienteId: string): Promise<AgendamentoDoc[]> {

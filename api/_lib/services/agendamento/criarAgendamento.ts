@@ -7,9 +7,7 @@ import { dataLocalDe, instanteDeHoraLocal, somarDias } from '../disponibilidade/
 import { calcularDia, regrasDaConfiguracao, selecionarBarbeiros } from '../horariosLivres.ts'
 import { cifrar } from '../cifra.ts'
 import { nomesDaEquipe, paraAgendamentoDto } from '../mapeadores.ts'
-import { contatoDispensaConfirmacao } from '../cliente/verificacao.ts'
 import { calcularReserva, type ReservaCalculada } from './calculoReserva.ts'
-import { liberarHorariosSemContato } from './prazoDeLiberacao.ts'
 import { escolherBarbeiro, exigirLoginParaAgendar, statusInicial, type LoginDoCliente } from './regrasDaReserva.ts'
 
 const MAXIMO_DE_TENTATIVAS_DO_CODIGO = 5
@@ -67,7 +65,7 @@ async function exigirDentroDoLimite(tenant: string, clienteId: string, configura
   throw new ErroHttp(409, 'LIMITE_DE_AGENDAMENTOS', `Você já tem ${ativos} agendamento(s) ativo(s) (limite: ${configuracao.limiteAgendamentosAtivos}). Conclua ou cancele um para marcar outro.`)
 }
 
-/** Cria o cadastro simples ou atualiza nome e telefone, preservando a confirmação de contato (ela é do ID do navegador, não do número). */
+/** Cria o cadastro simples ou atualiza nome e telefone. */
 async function gravarCliente(tenant: string, clienteId: string, pedido: PedidoAgendamentoDto, dependencias: DependenciasDaReserva): Promise<ClienteDoc> {
   const existente = await dependencias.repositorios.clientes.buscarPorClienteId(tenant, clienteId)
   const cliente: ClienteDoc = {
@@ -76,8 +74,6 @@ async function gravarCliente(tenant: string, clienteId: string, pedido: PedidoAg
     clienteId,
     nome: pedido.nome,
     telefoneCifrado: cifrar(pedido.telefone, dependencias.chaveDeDados),
-    contatoConfirmadoEm: existente?.contatoConfirmadoEm ?? null,
-    contatoConfirmadoPor: existente?.contatoConfirmadoPor ?? null,
     criadoEm: existente?.criadoEm ?? dependencias.agora,
   }
   await dependencias.repositorios.clientes.salvar(cliente)
@@ -105,7 +101,6 @@ interface DadosDoDocumento {
   tenant: string
   clienteId: string
   codigo: string
-  confirmadoAntes: boolean
   agora: Date
 }
 
@@ -126,7 +121,7 @@ function decidirReserva(inicioMs: number, contexto: ContextoDaReserva, dados: Da
     tenant: dados.tenant,
     codigo: dados.codigo,
     clienteId: dados.clienteId,
-    status: statusInicial(configuracao.modoConfirmacao, dados.confirmadoAntes),
+    status: statusInicial(configuracao.modoConfirmacao),
     blocos: montarBlocos(inicioMs, reserva, new ObjectId(barbeiroId)),
     duracaoMin: reserva.duracaoMin,
     preco: reserva.preco,
@@ -156,12 +151,11 @@ async function gravarComCodigoNovo(inicioMs: number, contexto: ContextoDaReserva
 export async function criarAgendamento(tenant: string, clienteId: string, pedido: PedidoAgendamentoDto, dependencias: DependenciasDoPedidoDoCliente): Promise<AgendamentoDto> {
   const contexto = await carregarContexto(tenant, pedido, dependencias.repositorios)
   exigirLoginParaAgendar(contexto.configuracao.exigeLoginParaAgendar, dependencias.login)
-  await liberarHorariosSemContato(tenant, contexto.configuracao, dependencias.agora, dependencias.repositorios)
   const inicioMs = new Date(pedido.inicio).getTime()
   exigirHorarioOferecivel(inicioMs, dependencias.agora, contexto.configuracao.fusoHorario, contexto.configuracao.diasParaAgendar)
   await exigirDentroDoLimite(tenant, clienteId, contexto.configuracao, dependencias)
-  const cliente = await gravarCliente(tenant, clienteId, pedido, dependencias)
-  const base = { tenant, clienteId, confirmadoAntes: contatoDispensaConfirmacao(cliente), agora: dependencias.agora }
+  await gravarCliente(tenant, clienteId, pedido, dependencias)
+  const base = { tenant, clienteId, agora: dependencias.agora }
   const agendamento = await gravarComCodigoNovo(inicioMs, contexto, base, dependencias)
-  return paraAgendamentoDto(agendamento, base.confirmadoAntes, nomesDaEquipe(contexto.candidatos))
+  return paraAgendamentoDto(agendamento, nomesDaEquipe(contexto.candidatos))
 }

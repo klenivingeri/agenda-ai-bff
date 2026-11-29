@@ -1,14 +1,13 @@
-import type { AcaoDoAgendamento, AgendaDoPainelDto, AgendamentoPainelDto, NotificacaoEquipe } from '../../../../shared/contracts.ts'
+import type { AcaoDoAgendamento, AgendaDoPainelDto, AgendamentoPainelDto } from '../../../../shared/contracts.ts'
 import { ErroHttp } from '../../http/ErroHttp.ts'
 import type { AgendamentoDoc, ClienteDoc, MembroEquipeDoc } from '../../models/documentos.ts'
 import type { Repositorios } from '../../repositories/contratos.ts'
 import { decifrar } from '../cifra.ts'
+import { clienteVerificado } from '../cliente/verificacao.ts'
 import { dataLocalDe, instanteDeHoraLocal, somarDias } from '../disponibilidade/tempoLocal.ts'
 import { nomesDaEquipe, paraAgendamentoPainelDto } from '../mapeadores.ts'
-import { contatoDispensaConfirmacao } from '../cliente/verificacao.ts'
 import { acoesDisponiveis, transicao } from './maquinaDeStatus.ts'
 import { contarPendencias, recebeAvisos } from './pendencias.ts'
-import { liberarHorariosSemContato } from './prazoDeLiberacao.ts'
 
 export interface DependenciasDaAgenda {
   repositorios: Repositorios
@@ -21,10 +20,8 @@ export interface DependenciasDaAgenda {
 type NomesDaEquipe = ReadonlyMap<string, string>
 
 function dtoDoPainel(agendamento: AgendamentoDoc, cliente: ClienteDoc | undefined, membro: MembroEquipeDoc, nomes: NomesDaEquipe, chave: string | undefined): AgendamentoPainelDto {
-  const contatoConfirmado = contatoDispensaConfirmacao(cliente)
   const telefone = cliente ? decifrar(cliente.telefoneCifrado, chave) : ''
-  const acoes = acoesDisponiveis(membro, agendamento, contatoConfirmado)
-  return paraAgendamentoPainelDto(agendamento, { nome: cliente?.nome ?? 'Cliente', telefone, contatoConfirmado }, nomes, acoes)
+  return paraAgendamentoPainelDto(agendamento, { nome: cliente?.nome ?? 'Cliente', telefone, verificado: clienteVerificado(cliente) }, nomes, acoesDisponiveis(membro, agendamento))
 }
 
 export interface PeriodoDaAgenda {
@@ -41,7 +38,6 @@ export async function listarAgendaDoPainel(membro: MembroEquipeDoc, periodo: Per
   const { repositorios, chaveDeDados, agora } = dependencias
   const configuracao = await repositorios.configuracoes.buscar(membro.tenant)
   if (!configuracao) throw new ErroHttp(404, 'TENANT_SEM_CONFIGURACAO', `Barbearia ${JSON.stringify(membro.tenant)} sem configuração. Rode o script tenant:criar.`)
-  await liberarHorariosSemContato(membro.tenant, configuracao, agora, repositorios)
   const fuso = configuracao.fusoHorario
   const de = new Date(instanteDeHoraLocal(periodo.data, 0, fuso))
   const ate = new Date(instanteDeHoraLocal(somarDias(periodo.data, periodo.dias), 0, fuso))
@@ -49,7 +45,7 @@ export async function listarAgendaDoPainel(membro: MembroEquipeDoc, periodo: Per
   const clientes = await repositorios.clientes.listarPorClienteIds(membro.tenant, [...new Set(agendamentos.map((item) => item.clienteId))])
   const nomes = nomesDaEquipe(await repositorios.equipe.listar(membro.tenant))
   const barbeiros = configuracao.clienteEscolheBarbeiro ? await barbeirosParaFiltro(membro.tenant, repositorios) : []
-  const pendentes = await contarPendenciasDoMembro(membro, configuracao.notificacoes, dependencias)
+  const pendentes = await contarPendenciasDoMembro(membro, dependencias)
   const porId = new Map(clientes.map((cliente) => [cliente.clienteId, cliente]))
   return { hoje: dataLocalDe(agora.getTime(), fuso), fusoHorario: fuso, diasParaAgendar: configuracao.diasParaAgendar, barbeiros, agendamentos: agendamentos.map((item) => dtoDoPainel(item, porId.get(item.clienteId), membro, nomes, chaveDeDados)), pendentes }
 }
@@ -61,20 +57,9 @@ async function barbeirosParaFiltro(tenant: string, repositorios: Repositorios): 
 }
 
 /** Contador de pendências para quem recebe avisos; `null` para os outros. */
-async function contarPendenciasDoMembro(membro: MembroEquipeDoc, notificacao: NotificacaoEquipe, { repositorios, agora }: DependenciasDaAgenda): Promise<number | null> {
+async function contarPendenciasDoMembro(membro: MembroEquipeDoc, { repositorios, agora }: DependenciasDaAgenda): Promise<number | null> {
   if (!recebeAvisos(membro)) return null
-  const ativos = await repositorios.agenda.listarAtivosAPartirDe(membro.tenant, agora)
-  const clientes = await repositorios.clientes.listarPorClienteIds(membro.tenant, [...new Set(ativos.map((item) => item.clienteId))])
-  return contarPendencias(ativos, clientes, notificacao)
-}
-
-/** Marca o contato do cliente como confirmado (por quem e quando) e libera os outros agendamentos dele que esperavam só isso. */
-async function confirmarContatoDoCliente(membro: MembroEquipeDoc, clienteId: string, agora: Date, repositorios: Repositorios): Promise<void> {
-  const cliente = await repositorios.clientes.buscarPorClienteId(membro.tenant, clienteId)
-  if (cliente) await repositorios.clientes.salvar({ ...cliente, contatoConfirmadoEm: agora, contatoConfirmadoPor: membro._id })
-  const doCliente = await repositorios.agenda.listarDoCliente(membro.tenant, clienteId)
-  const esperando = doCliente.filter((item) => item.status === 'AWAITING_CONTACT')
-  await Promise.all(esperando.map((item) => repositorios.agenda.atualizarStatus(membro.tenant, item._id, ['AWAITING_CONTACT'], 'CONFIRMED')))
+  return contarPendencias(await repositorios.agenda.listarAtivosAPartirDe(membro.tenant, agora))
 }
 
 /**
@@ -103,15 +88,12 @@ export async function executarAcaoDoPainel(membro: MembroEquipeDoc, codigo: stri
   const { repositorios, chaveDeDados, agora, aoConfirmar } = dependencias
   const agendamento = await repositorios.agenda.buscarPorCodigo(membro.tenant, codigo.toUpperCase())
   if (!agendamento) throw new ErroHttp(404, 'AGENDAMENTO_NAO_ENCONTRADO', `Agendamento ${JSON.stringify(codigo)} não encontrado.`)
-  const cliente = await repositorios.clientes.buscarPorClienteId(membro.tenant, agendamento.clienteId)
-  const contatoConfirmado = contatoDispensaConfirmacao(cliente)
-  const destino = transicao(acao, agendamento.status, contatoConfirmado)
-  if (!destino || !acoesDisponiveis(membro, agendamento, contatoConfirmado).includes(acao)) throw acaoNaoPermitida(acao, agendamento)
+  const destino = transicao(acao, agendamento.status)
+  if (!destino || !acoesDisponiveis(membro, agendamento).includes(acao)) throw acaoNaoPermitida(acao, agendamento)
   if (acao === 'CONCLUIR') await garantirMesAbertoParaConcluir(agendamento, agora, repositorios)
-  const trocou = await repositorios.agenda.atualizarStatus(membro.tenant, agendamento._id, [agendamento.status], destino.para)
+  const trocou = await repositorios.agenda.atualizarStatus(membro.tenant, agendamento._id, [agendamento.status], destino)
   if (!trocou) throw new ErroHttp(409, 'STATUS_MUDOU', 'O agendamento mudou enquanto você agia. Atualize a agenda e tente de novo.')
-  if (destino.confirmaContato) await confirmarContatoDoCliente(membro, agendamento.clienteId, agora, repositorios)
-  if (destino.para === 'CONFIRMED') await aoConfirmar?.(agendamento)
+  if (destino === 'CONFIRMED') await aoConfirmar?.(agendamento)
   const [atualizado, equipe] = await Promise.all([repositorios.agenda.buscarPorCodigo(membro.tenant, agendamento.codigo), repositorios.equipe.listar(membro.tenant)])
   const clienteAtual = await repositorios.clientes.buscarPorClienteId(membro.tenant, agendamento.clienteId)
   return dtoDoPainel(atualizado ?? agendamento, clienteAtual ?? undefined, membro, nomesDaEquipe(equipe), chaveDeDados)

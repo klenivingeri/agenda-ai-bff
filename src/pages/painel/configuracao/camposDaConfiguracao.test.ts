@@ -18,8 +18,6 @@ const configuracao: ConfiguracaoAdminDto = {
   limiteAgendamentosAtivos: 2,
   whatsappBarbearia: '5511999998888',
   enderecoBarbearia: 'Rua das Flores, 123',
-  prazoLiberacaoMin: 60,
-  notificacoes: 'TODOS',
   funcionamento: [...FUNCIONAMENTO_PADRAO],
   fusoHorario: 'America/Sao_Paulo',
 }

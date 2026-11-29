@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ServicoDto } from '../../../../shared/contracts.ts'
-import { itemDoServico, novaPessoa, paraPedidoDaEquipe, type CamposDaPessoa, type CamposDoAgendamentoDaEquipe } from './camposDoAgendamentoDaEquipe.ts'
+import type { AgendamentoPainelDto, CategoriaDto, ServicoDto } from '../../../../shared/contracts.ts'
+import { camposDaEdicao, itemDoServico, novaPessoa, paraPedidoDaEquipe, paraPedidoDeEdicao, type CamposDaPessoa, type CamposDoAgendamentoDaEquipe } from './camposDoAgendamentoDaEquipe.ts'
 
 const barbeiros = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
 
@@ -57,5 +57,29 @@ describe('paraPedidoDaEquipe', () => {
 
   it('recusa data vazia', () => {
     expect(() => paraPedidoDaEquipe({ data: '', pessoas: [pessoa()] })).toThrow(/Escolha o dia/)
+  })
+})
+
+describe('camposDaEdicao', () => {
+  const servicoComPergunta = { id: 's1', perguntas: [{ id: 'p1', enunciado: 'Tamanho', opcoes: [{ rotulo: 'Curto' }, { rotulo: 'Longo' }] }] } as unknown as ServicoDto
+  const categorias = [{ id: 'c1', nome: 'Cabelo', servicos: [servicoComPergunta] }] as unknown as CategoriaDto[]
+  const agendamento = {
+    blocos: [{
+      pessoa: 'Ana', barbeiroId: 'b1', inicio: '2026-12-04T01:00:00.000Z',
+      servicos: [
+        { servicoId: 's1', nome: 'Corte', respostas: [{ pergunta: 'Tamanho', opcao: 'Longo' }] },
+        { servicoId: 'apagado', nome: 'Antigo', respostas: [] },
+      ],
+    }],
+  } as unknown as AgendamentoPainelDto
+
+  it('preenche dia e hora no fuso da barbearia, barbeiro e serviços, voltando a resposta à posição da opção', () => {
+    const { data, pessoas } = camposDaEdicao(agendamento, categorias, 'America/Sao_Paulo')
+    expect(data).toBe('2026-12-03')
+    expect(pessoas).toEqual([{ chave: 0, nome: 'Ana', telefone: '', hora: '22:00', barbeiroId: 'b1', itens: [{ servicoId: 's1', respostas: { p1: 1 } }] }])
+  })
+
+  it('o pedido de edição leva só dia, hora, barbeiro e serviços', () => {
+    expect(paraPedidoDeEdicao(camposDaEdicao(agendamento, categorias, 'America/Sao_Paulo'))).toEqual({ data: '2026-12-03', hora: '22:00', barbeiroId: 'b1', itens: [{ servicoId: 's1', respostas: { p1: 1 } }] })
   })
 })

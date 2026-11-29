@@ -6,7 +6,8 @@ export interface ClientePainelDto {
   clienteId: string
   nome: string
   telefone: string
-  contatoConfirmado: boolean
+  /** Selo de verificado: o cliente entrou com a conta Google. */
+  verificado: boolean
   criadoEm: string
 }
 

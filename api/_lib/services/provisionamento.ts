@@ -66,7 +66,7 @@ export async function gerarChavesVapidDoTenant(repositorios: Repositorios, tenan
   return repositorios.barbearias.gravarChavesVapidSeAusentes(tenant, publica, cifrar(privada, chaveDeDados))
 }
 
-/** Cria o primeiro admin de uma barbearia, só pelo e-mail: ele entra com a conta Google. Ele não atende (não aparece como barbeiro) e já pode confirmar contato e receber avisos. */
+/** Cria o primeiro admin de uma barbearia, só pelo e-mail: ele entra com a conta Google. Ele não atende (não aparece como barbeiro) e já recebe avisos. */
 export async function criarAdmin(repositorios: Repositorios, novo: NovoAdmin): Promise<void> {
   const email = normalizarEmail(novo.email)
   if (!(await repositorios.barbearias.buscarAtiva(novo.tenant))) {
@@ -82,7 +82,7 @@ export async function criarAdmin(repositorios: Repositorios, novo: NovoAdmin): P
     atende: false,
     horarios: [],
     folgas: [],
-    permissoes: { recebeAvisos: true, confirmaContato: true },
+    permissoes: { recebeAvisos: true },
     criadoEm: new Date(),
   })
 }

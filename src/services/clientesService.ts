@@ -15,7 +15,7 @@ export function buscarCliente(clienteId: string): Promise<ClienteDetalheDto> {
   return clienteApi.chamar<ClienteDetalheDto>(caminhoDoCliente(clienteId))
 }
 
-/** Telefone novo volta a "contato não confirmado" (o servidor decide). */
+/** Troca nome e telefone do cliente. */
 export function editarCliente(clienteId: string, pedido: ClientePedidoDto): Promise<ClientePainelDto> {
   return clienteApi.chamar<ClientePainelDto>(caminhoDoCliente(clienteId), { metodo: 'PUT', corpo: pedido })
 }

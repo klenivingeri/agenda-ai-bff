@@ -45,7 +45,7 @@ const novoBarbeiro = (extra: Partial<NovoMembroPedidoDto> = {}): NovoMembroPedid
   atende: true,
   horarios: dias,
   folgas: [{ data: '2026-12-25', motivo: 'Natal' }],
-  permissoes: { recebeAvisos: false, confirmaContato: false },
+  permissoes: { recebeAvisos: false },
   ...extra,
 })
 
@@ -132,9 +132,9 @@ describe('equipe do painel: editar', () => {
   it('edita papel e permissões de outro membro e preserva o e-mail', async () => {
     const cenario = await montar()
     const criado = (await (await incluir(cenario, novoBarbeiro())).json()) as MembroAdminDto
-    const pedido = pedidoDeEdicao({ papel: 'MANAGER', permissoes: { recebeAvisos: true, confirmaContato: true } })
+    const pedido = pedidoDeEdicao({ papel: 'MANAGER', permissoes: { recebeAvisos: true } })
     const resposta = await cenario.aplicacao(enviar('PUT', `/painel/equipe/${criado.id}`, pedido, cenario.cookie))
-    expect(await resposta.json()).toMatchObject({ papel: 'MANAGER', email: 'joao@casa.com', permissoes: { confirmaContato: true } })
+    expect(await resposta.json()).toMatchObject({ papel: 'MANAGER', email: 'joao@casa.com', permissoes: { recebeAvisos: true } })
     expect(await entrar(cenario.aplicacao, cenario.tenant, 'joao@casa.com')).toContain('bh_sessao=')
   })
 

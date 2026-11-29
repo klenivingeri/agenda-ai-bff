@@ -19,9 +19,11 @@ async function montar() {
   const repositorios = new FakeRepositorios()
   const tenant = await criarTenant(repositorios, { nome: 'Casa' })
   await criarAdmin(repositorios, { tenant, nome: 'Dono', email: 'dono@casa.com' })
+  // Confirmação manual: o agendamento do cliente nasce esperando o "Aceitar" (é o que gera pendência).
+  Object.assign(repositorios.configuracoes.itens[0]!, { modoConfirmacao: 'MANUAL' })
   const joao: MembroEquipeDoc = {
     _id: new ObjectId(), tenant, nome: 'João', email: 'j@x.com', papel: 'BARBER', ativo: true, atende: true,
-    horarios: semana, folgas: [], permissoes: { recebeAvisos: false, confirmaContato: false }, criadoEm: new Date(),
+    horarios: semana, folgas: [], permissoes: { recebeAvisos: false }, criadoEm: new Date(),
   }
   const cabelo: ServicoDoc = { _id: new ObjectId(), tenant, categoriaId: new ObjectId(), subcategoria: null, nome: 'Cabelo', descricao: '', preco: 40, duracaoBaseMin: 30, ordem: 0, ativo: true, restricaoCombinacao: [], perguntas: [] }
   repositorios.equipe.itens.push(joao)
@@ -72,7 +74,7 @@ describe('GET /painel/agenda', () => {
     const { agendamentos, pendentes, fusoHorario, hoje } = await lerAgenda(cenario)
     expect(pendentes).toBe(1)
     expect([fusoHorario, hoje]).toEqual(['America/Sao_Paulo', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)])
-    expect(agendamentos[0]).toMatchObject({ codigo: criado.codigo, cliente: { nome: 'Carlos', telefone: '5511999998888' }, acoes: ['CONFIRMAR_CONTATO', 'CANCELAR'] })
+    expect(agendamentos[0]).toMatchObject({ codigo: criado.codigo, cliente: { nome: 'Carlos', telefone: '5511999998888', verificado: false }, acoes: ['ACEITAR', 'RECUSAR'] })
   })
 
   it('o contador some para o barbeiro sem a permissão de avisos e volta com ela', async () => {
@@ -96,32 +98,29 @@ describe('GET /painel/agenda', () => {
 })
 
 describe('POST /painel/agendamentos/:codigo/acao', () => {
-  it('confirmar contato confirma o agendamento e o cliente, e libera o botão nos próximos', async () => {
+  it('aceitar confirma o agendamento e libera as ações seguintes', async () => {
     const cenario = await montar()
     const criado = await agendarAmanha(cenario)
-    const resposta = await cenario.chamar('POST', `/painel/agendamentos/${criado.codigo}/acao`, { acao: 'CONFIRMAR_CONTATO' }, cenario.admin)
+    const resposta = await cenario.chamar('POST', `/painel/agendamentos/${criado.codigo}/acao`, { acao: 'ACEITAR' }, cenario.admin)
     expect(resposta.status).toBe(200)
-    expect((await resposta.json()) as AgendamentoPainelDto).toMatchObject({ status: 'CONFIRMED', contatoConfirmado: true, acoes: ['CONCLUIR', 'FALTOU', 'CANCELAR'] })
-    const cliente = await cenario.repositorios.clientes.buscarPorClienteId(cenario.tenant, CLIENTE)
-    expect(cliente?.contatoConfirmadoEm).toBeInstanceOf(Date)
-    expect(cliente?.contatoConfirmadoPor).not.toBeNull()
+    expect((await resposta.json()) as AgendamentoPainelDto).toMatchObject({ status: 'CONFIRMED', acoes: ['CONCLUIR', 'FALTOU', 'CANCELAR'] })
   })
 
   it('recusa ação que o status não permite, com 409, e ação desconhecida, com 400', async () => {
     const cenario = await montar()
     const criado = await agendarAmanha(cenario)
-    const aceitar = await cenario.chamar('POST', `/painel/agendamentos/${criado.codigo}/acao`, { acao: 'ACEITAR' }, cenario.admin)
-    expect(aceitar.status).toBe(409)
-    expect(((await aceitar.json()) as ErroApiDto).erro.codigo).toBe('ACAO_NAO_PERMITIDA')
+    const concluir = await cenario.chamar('POST', `/painel/agendamentos/${criado.codigo}/acao`, { acao: 'CONCLUIR' }, cenario.admin)
+    expect(concluir.status).toBe(409)
+    expect(((await concluir.json()) as ErroApiDto).erro.codigo).toBe('ACAO_NAO_PERMITIDA')
     expect((await cenario.chamar('POST', `/painel/agendamentos/${criado.codigo}/acao`, { acao: 'VOAR' }, cenario.admin)).status).toBe(400)
   })
 
-  it('concluir só depois de confirmado; cancelar pelo painel tira a pendência', async () => {
+  it('concluir só depois de aceito; recusar pelo painel tira a pendência', async () => {
     const cenario = await montar()
     const criado = await agendarAmanha(cenario)
     const agir = (acao: string) => cenario.chamar('POST', `/painel/agendamentos/${criado.codigo}/acao`, { acao }, cenario.admin)
     expect((await agir('CONCLUIR')).status).toBe(409)
-    expect((await agir('CANCELAR')).status).toBe(200)
+    expect((await agir('RECUSAR')).status).toBe(200)
     expect((await lerAgenda(cenario)).pendentes).toBe(0)
   })
 
@@ -146,21 +145,6 @@ describe('POST /painel/agendamentos/:codigo/acao', () => {
     const cenario = await montar()
     expect((await cenario.chamar('POST', '/painel/agendamentos/ZZZZZZ/acao', { acao: 'CANCELAR' }, cenario.admin)).status).toBe(404)
     expect((await cenario.chamar('POST', '/painel/agendamentos/ZZZZZZ/acao', { acao: 'CANCELAR' })).status).toBe(401)
-  })
-})
-
-describe('prazo de liberação sem contato', () => {
-  it('cancela ao ler a agenda o agendamento que passou do prazo', async () => {
-    const cenario = await montar()
-    const configuracao = await cenario.repositorios.configuracoes.buscar(cenario.tenant)
-    if (!configuracao) throw new Error('configuração ausente')
-    configuracao.prazoLiberacaoMin = 30
-    const criado = await agendarAmanha(cenario)
-    const guardado = cenario.repositorios.agenda.itens[0]
-    if (guardado) guardado.criadoEm = new Date(Date.now() - 31 * 60_000)
-    const { agendamentos, pendentes } = await lerAgenda(cenario)
-    expect(agendamentos.find((item) => item.codigo === criado.codigo)?.status).toBe('CANCELLED')
-    expect(pendentes).toBe(0)
   })
 })
 

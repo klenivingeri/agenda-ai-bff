@@ -4,7 +4,6 @@ import {
   LIMITES_CONFIGURACAO,
   MODOS_AGENDA,
   MODOS_CONFIRMACAO,
-  NOTIFICACOES_EQUIPE,
   TIPOS_AVISO,
   type AparenciaDto,
   type ConfiguracaoPedidoDto,
@@ -75,15 +74,13 @@ function lerAgenda(dados: Record<string, unknown>) {
   }
 }
 
-/** Confirmação e contato (docs/explore.md, 2.5 e 2.6). */
+/** Confirmação do agendamento, limite por cliente e contato da barbearia (docs/explore.md, 2.5 e 2.6). */
 function lerConfirmacaoEContato(dados: Record<string, unknown>) {
   return {
     modoConfirmacao: lerEnumerado(dados.modoConfirmacao, 'modoConfirmacao', MODOS_CONFIRMACAO),
     limiteAgendamentosAtivos: lerNumero(dados.limiteAgendamentosAtivos, 'limiteAgendamentosAtivos', inteiro(1, LIMITES_CONFIGURACAO.limiteAgendamentosAtivosMax)),
     whatsappBarbearia: lerTextoNoFormato(dados.whatsappBarbearia, 'whatsappBarbearia', FORMATO_WHATSAPP, 'só dígitos com código do país (10 a 15), ou vazio'),
     enderecoBarbearia: lerTextoLivre(dados.enderecoBarbearia, 'enderecoBarbearia', LIMITES_CONFIGURACAO.endereco),
-    prazoLiberacaoMin: lerNumero(dados.prazoLiberacaoMin, 'prazoLiberacaoMin', inteiro(0, LIMITES_CONFIGURACAO.prazoLiberacaoMaxMin)),
-    notificacoes: lerEnumerado(dados.notificacoes, 'notificacoes', NOTIFICACOES_EQUIPE),
   }
 }
 

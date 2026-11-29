@@ -3,7 +3,7 @@ import { agendarPelaEquipe, agirNoAgendamento, consultarAgendaDoPainel } from '.
 import { cancelarMeuAgendamento, consultarStatusDoAgendamento, incluirAgendamento, listarMeusAgendamentos } from './agendamentos.ts'
 import { consultarSessao, entrarNoPainel, sairDoPainel, trocarTema } from './auth.ts'
 import { consultarPerfil, entrarComGoogle, sairDaConta } from './cliente.ts'
-import { cancelarSolicitacao, consultarAssinatura, solicitarPlano } from './assinaturaAdmin.ts'
+import { consultarAssinatura, iniciarAssinaturaDoMercadoPago, vincularAssinaturaDoMercadoPago } from './assinaturaAdmin.ts'
 import { consultarCliente, consultarClientes, editarDadosDoCliente, excluirDadosDoCliente } from './clientesAdmin.ts'
 import { consultarCatalogoAdmin, editarCategoria, editarServico, incluirCategoria, incluirServico } from './catalogoAdmin.ts'
 import { consultarConfiguracaoAdmin, editarConfiguracao } from './configuracaoAdmin.ts'
@@ -12,6 +12,7 @@ import { consultarEstatisticasDoMembro, consultarMinhasEstatisticas } from './es
 import { consultarEquipe, editarMembro, incluirMembro } from './equipeAdmin.ts'
 import { consultarHorariosLivres } from './horariosLivres.ts'
 import { consultarArquivoDeMarca, consultarManifestDoPainel, consultarManifestDoSite, consultarPaginaDoSite } from './marca.ts'
+import { receberAvisoDoMercadoPago } from './mercadoPago.ts'
 import { inscreverClienteNoPush, inscreverEquipeNoPush } from './push.ts'
 import { consultarSaude } from './saude.ts'
 import { consultarPaginaDoEniv } from './paginaDoEniv.ts'
@@ -25,6 +26,7 @@ export const ROTAS: TabelaDeRotas = {
   'GET /site/manifest-painel.webmanifest': consultarManifestDoPainel,
   'GET /site/pagina': consultarPaginaDoSite,
   'GET /site/marca/:arquivo': consultarArquivoDeMarca,
+  'POST /mercadopago/webhook': receberAvisoDoMercadoPago,
   'GET /horarios': consultarHorariosLivres,
   'POST /agendamentos': incluirAgendamento,
   'GET /agendamentos': listarMeusAgendamentos,
@@ -55,8 +57,8 @@ export const ROTAS: TabelaDeRotas = {
   'GET /painel/configuracao': consultarConfiguracaoAdmin,
   'PUT /painel/configuracao': editarConfiguracao,
   'GET /painel/assinatura': consultarAssinatura,
-  'POST /painel/assinatura/solicitacao': solicitarPlano,
-  'DELETE /painel/assinatura/solicitacao': cancelarSolicitacao,
+  'POST /painel/assinatura/iniciar': iniciarAssinaturaDoMercadoPago,
+  'POST /painel/assinatura/vinculo': vincularAssinaturaDoMercadoPago,
   'GET /painel/equipe': consultarEquipe,
   'POST /painel/equipe': incluirMembro,
   'PUT /painel/equipe/:id': editarMembro,

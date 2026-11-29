@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { centavosParaReais, descreverDataDaAssinatura, descreverViradaDaFatura, periodoCobra, situacaoDaAssinatura } from './assinatura.ts'
+import { centavosParaReais, descreverDataDaAssinatura, periodoCobra, situacaoDaAssinatura } from './assinatura.ts'
 
 describe('assinatura', () => {
   const validaAte = '2026-12-01T00:00:00.000Z'
@@ -15,7 +15,6 @@ describe('assinatura', () => {
 
   it('mostra a data sem escorregar de dia e converte centavos', () => {
     expect(descreverDataDaAssinatura(validaAte)).toBe('01/12/2026')
-    expect(descreverViradaDaFatura(validaAte)).toBe('02/12/2026')
     expect(centavosParaReais(1790)).toBe(17.9)
     expect([periodoCobra('gratis'), periodoCobra('mensal')]).toEqual([false, true])
   })

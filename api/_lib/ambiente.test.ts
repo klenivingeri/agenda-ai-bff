@@ -25,6 +25,12 @@ describe('lerAmbiente', () => {
     expect(() => lerAmbiente({ ...valido, DATA_ENCRYPTION_KEY: 'curta' })).toThrow(/DATA_ENCRYPTION_KEY inválida \(5 caracteres\)/)
   })
 
+  it('o token do Mercado Pago é opcional e lido (aparado) de COOKIE_SECRET_MERCADOPAGO', () => {
+    expect(lerAmbiente(valido).mercadoPagoToken).toBeUndefined()
+    expect(lerAmbiente({ ...valido, COOKIE_SECRET_MERCADOPAGO: '  ' }).mercadoPagoToken).toBeUndefined()
+    expect(lerAmbiente({ ...valido, COOKIE_SECRET_MERCADOPAGO: ' APP_USR-x ' }).mercadoPagoToken).toBe('APP_USR-x')
+  })
+
   it('recusa segredo curto dizendo o tamanho', () => {
     expect(() => lerAmbiente({ ...valido, SESSION_SECRET: 'curto' })).toThrow(/SESSION_SECRET curta demais \(5 caracteres\)/)
   })

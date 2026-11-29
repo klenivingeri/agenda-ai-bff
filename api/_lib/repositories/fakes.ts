@@ -1,6 +1,6 @@
 import type { ObjectId } from '../models/objectId.ts'
 import { STATUS_QUE_OCUPAM_AGENDA, type StatusAgendamento } from '../../../shared/contracts.ts'
-import type { AgendamentoDoc, BarbeariaDoc, CategoriaDoc, ClienteDoc, ConfiguracaoDoc, EstatisticaMensalDoc, InscricaoPushDoc, MembroEquipeDoc, ServicoDoc } from '../models/documentos.ts'
+import type { AgendamentoDoc, AssinaturaDoc, BarbeariaDoc, CategoriaDoc, ClienteDoc, ConfiguracaoDoc, EstatisticaMensalDoc, InscricaoPushDoc, MembroEquipeDoc, ServicoDoc } from '../models/documentos.ts'
 import type {
   DadosDeCobrancaDoSistema,
   JanelaDaAgenda,
@@ -46,17 +46,14 @@ export class FakeRepositorioBarbearias implements RepositorioBarbearias {
     this.itens.push(barbearia)
   }
 
-  async solicitarPlano(tenant: string, funcionarios: number, em: Date): Promise<boolean> {
-    const barbearia = this.itens.find((item) => item.tenant === tenant)
-    if (!barbearia) return false
-    barbearia.solicitacaoDePlano = { funcionarios, em }
-    return true
+  async buscarPorAssinaturaDoMercadoPago(preapprovalId: string): Promise<BarbeariaDoc | null> {
+    return this.itens.find((item) => item.assinatura?.mercadoPago?.preapprovalId === preapprovalId) ?? null
   }
 
-  async cancelarSolicitacaoDePlano(tenant: string): Promise<boolean> {
+  async gravarAssinatura(tenant: string, assinatura: AssinaturaDoc): Promise<boolean> {
     const barbearia = this.itens.find((item) => item.tenant === tenant)
     if (!barbearia) return false
-    delete barbearia.solicitacaoDePlano
+    barbearia.assinatura = assinatura
     return true
   }
 
@@ -284,12 +281,11 @@ export class FakeRepositorioInscricoesPush implements RepositorioInscricoesPush 
 }
 
 export class FakeRepositorioSistema implements RepositorioSistema {
-  chavePix = ''
   valoresPadrao: DadosDeCobrancaDoSistema['valoresPadrao'] = {}
   whatsappDoEniv = ''
 
   async lerCobranca(): Promise<DadosDeCobrancaDoSistema> {
-    return { chavePix: this.chavePix, valoresPadrao: this.valoresPadrao }
+    return { valoresPadrao: this.valoresPadrao }
   }
 
   async lerWhatsappDoEniv(): Promise<string> {

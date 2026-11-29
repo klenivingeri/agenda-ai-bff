@@ -1,6 +1,6 @@
 import type { Pool } from 'pg'
 import { foiChaveDuplicada, type ExecutorDeSql } from '../../db/pool.ts'
-import type { BarbeariaDoc } from '../../models/documentos.ts'
+import type { AssinaturaDoc, BarbeariaDoc } from '../../models/documentos.ts'
 import type { RepositorioBarbearias } from '../contratos.ts'
 import { emTransacao, linhasAfetadas } from './apoio.ts'
 import { barbeariaDeLinha, emJson, type LinhaBarbearia } from './mapeadores.ts'
@@ -11,8 +11,8 @@ const SELECIONAR_BARBEARIA = `
   FROM barbearias b`
 
 const INSERIR_BARBEARIA = `
-  INSERT INTO barbearias (id, tenant, nome, ativa, criado_em, google_client_id, vapid_public_key, vapid_privada_cifrada, assinatura, solicitacao_de_plano)
-  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb)`
+  INSERT INTO barbearias (id, tenant, nome, ativa, criado_em, google_client_id, vapid_public_key, vapid_privada_cifrada, assinatura)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)`
 
 export class PostgresRepositorioBarbearias implements RepositorioBarbearias {
   private readonly pool: Pool
@@ -50,13 +50,13 @@ export class PostgresRepositorioBarbearias implements RepositorioBarbearias {
     return true
   }
 
-  async solicitarPlano(tenant: string, funcionarios: number, em: Date): Promise<boolean> {
-    const resultado = await this.pool.query('UPDATE barbearias SET solicitacao_de_plano = $2::jsonb WHERE tenant = $1', [tenant, emJson({ funcionarios, em })])
-    return linhasAfetadas(resultado) === 1
+  async buscarPorAssinaturaDoMercadoPago(preapprovalId: string): Promise<BarbeariaDoc | null> {
+    const { rows } = await this.pool.query<LinhaBarbearia>(`${SELECIONAR_BARBEARIA} WHERE b.assinatura->'mercadoPago'->>'preapprovalId' = $1`, [preapprovalId])
+    return rows[0] ? barbeariaDeLinha(rows[0]) : null
   }
 
-  async cancelarSolicitacaoDePlano(tenant: string): Promise<boolean> {
-    const resultado = await this.pool.query('UPDATE barbearias SET solicitacao_de_plano = NULL WHERE tenant = $1', [tenant])
+  async gravarAssinatura(tenant: string, assinatura: AssinaturaDoc): Promise<boolean> {
+    const resultado = await this.pool.query('UPDATE barbearias SET assinatura = $2::jsonb WHERE tenant = $1', [tenant, emJson(assinatura)])
     return linhasAfetadas(resultado) === 1
   }
 
@@ -68,9 +68,9 @@ export class PostgresRepositorioBarbearias implements RepositorioBarbearias {
 }
 
 function valoresDaBarbearia(barbearia: BarbeariaDoc): unknown[] {
-  const { _id, tenant, nome, ativa, criadoEm, googleClientId, vapidPublicKey, vapidPrivadaCifrada, assinatura, solicitacaoDePlano } = barbearia
+  const { _id, tenant, nome, ativa, criadoEm, googleClientId, vapidPublicKey, vapidPrivadaCifrada, assinatura } = barbearia
   const jsonOuNulo = (valor: unknown): string | null => (valor === undefined ? null : emJson(valor))
-  return [_id.toHexString(), tenant, nome, ativa, criadoEm, googleClientId ?? null, vapidPublicKey ?? null, vapidPrivadaCifrada ?? null, jsonOuNulo(assinatura), jsonOuNulo(solicitacaoDePlano)]
+  return [_id.toHexString(), tenant, nome, ativa, criadoEm, googleClientId ?? null, vapidPublicKey ?? null, vapidPrivadaCifrada ?? null, jsonOuNulo(assinatura)]
 }
 
 /** Repetir o host na mesma barbearia não faz nada (idempotente); em outra barbearia é erro. */

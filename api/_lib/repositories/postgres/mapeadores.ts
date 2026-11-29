@@ -34,7 +34,6 @@ export const emJson = (valor: unknown): string => JSON.stringify(valor)
 type EmJson<Doc, Campos extends keyof Doc, Texto> = Omit<Doc, Campos> & { [Campo in Campos]: Texto }
 
 type AssinaturaEmJson = EmJson<AssinaturaDoc, 'inicio' | 'validaAte', string>
-type SolicitacaoEmJson = { funcionarios: number; em: string }
 
 export interface LinhaBarbearia {
   id: string
@@ -46,7 +45,6 @@ export interface LinhaBarbearia {
   vapid_public_key: string | null
   vapid_privada_cifrada: string | null
   assinatura: AssinaturaEmJson | null
-  solicitacao_de_plano: SolicitacaoEmJson | null
   na_vitrine: boolean
   dominios: string[]
 }
@@ -54,11 +52,6 @@ export interface LinhaBarbearia {
 function assinaturaDeJson(assinatura: AssinaturaEmJson | null): AssinaturaDoc | undefined {
   if (!assinatura) return undefined
   return { ...assinatura, inicio: paraData(assinatura.inicio), validaAte: paraData(assinatura.validaAte) }
-}
-
-function solicitacaoDeJson(solicitacao: SolicitacaoEmJson | null): BarbeariaDoc['solicitacaoDePlano'] {
-  if (!solicitacao) return undefined
-  return { funcionarios: solicitacao.funcionarios, em: paraData(solicitacao.em) }
 }
 
 export function barbeariaDeLinha(linha: LinhaBarbearia): BarbeariaDoc {
@@ -69,7 +62,6 @@ export function barbeariaDeLinha(linha: LinhaBarbearia): BarbeariaDoc {
     vapidPublicKey: linha.vapid_public_key ?? undefined,
     vapidPrivadaCifrada: linha.vapid_privada_cifrada ?? undefined,
     assinatura: assinaturaDeJson(linha.assinatura),
-    solicitacaoDePlano: solicitacaoDeJson(linha.solicitacao_de_plano),
   }
 }
 

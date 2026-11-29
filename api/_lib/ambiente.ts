@@ -12,6 +12,10 @@ export interface Ambiente {
   vapidPrivateKey?: string
   /** Contato do padrão VAPID (`mailto:...`). Sem ele nenhum push é enviado. */
   vapidSubject?: string
+  /** Access token do Mercado Pago (`TEST-...` ou `APP_USR-...`), em `COOKIE_SECRET_MERCADOPAGO` (nome herdado). Opcional: sem ele vincular a assinatura e o webhook respondem 503. Segredo. */
+  mercadoPagoToken?: string
+  /** Origem pública (`https://casa.com.br`) usada no retorno do checkout em vez do host da requisição. O Mercado Pago recusa `localhost` e `http`: só serve no desenvolvimento, com um túnel https. */
+  mercadoPagoBackUrlBase?: string
 }
 
 type VariaveisDeAmbiente = Record<string, string | undefined>
@@ -53,5 +57,7 @@ export function lerAmbiente(variaveis: VariaveisDeAmbiente): Ambiente {
     vapidPublicKey: variaveis.VAPID_PUBLIC_KEY?.trim() || undefined,
     vapidPrivateKey: variaveis.VAPID_PRIVATE_KEY?.trim() || undefined,
     vapidSubject: variaveis.VAPID_SUBJECT?.trim() || undefined,
+    mercadoPagoToken: variaveis.COOKIE_SECRET_MERCADOPAGO?.trim() || undefined,
+    mercadoPagoBackUrlBase: variaveis.MERCADOPAGO_BACK_URL_BASE?.trim().replace(/\/+$/, '') || undefined,
   }
 }

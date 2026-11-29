@@ -3,10 +3,10 @@ import type { DadosDeCobrancaDoSistema, RepositorioSistema } from '../contratos.
 
 interface LinhaDoSistema {
   id: string
-  conteudo: { chave?: unknown; adminCentavos?: number; funcionarioCentavos?: number; whatsapp?: unknown }
+  conteudo: { adminCentavos?: number; funcionarioCentavos?: number; ilimitadoCentavos?: number; whatsapp?: unknown }
 }
 
-/** Lê as linhas `pix`, `valores` e `eniv` que o painel do dono grava; sem elas, chave e WhatsApp vazios e valores padrão. */
+/** Lê as linhas `valores` e `eniv` que o painel do dono grava; sem elas, valores padrão e WhatsApp vazio. */
 export class PostgresRepositorioSistema implements RepositorioSistema {
   private readonly executor: ExecutorDeSql
   constructor(executor: ExecutorDeSql) {
@@ -14,13 +14,9 @@ export class PostgresRepositorioSistema implements RepositorioSistema {
   }
 
   async lerCobranca(): Promise<DadosDeCobrancaDoSistema> {
-    const { rows } = await this.executor.query<LinhaDoSistema>("SELECT id, conteudo FROM sistema WHERE id IN ('pix', 'valores')")
-    const pix = rows.find((linha) => linha.id === 'pix')?.conteudo
+    const { rows } = await this.executor.query<LinhaDoSistema>("SELECT id, conteudo FROM sistema WHERE id IN ('valores')")
     const valores = rows.find((linha) => linha.id === 'valores')?.conteudo
-    return {
-      chavePix: typeof pix?.chave === 'string' ? pix.chave : '',
-      valoresPadrao: { adminCentavos: valores?.adminCentavos, funcionarioCentavos: valores?.funcionarioCentavos },
-    }
+    return { valoresPadrao: { adminCentavos: valores?.adminCentavos, funcionarioCentavos: valores?.funcionarioCentavos, ilimitadoCentavos: valores?.ilimitadoCentavos } }
   }
 
   async lerWhatsappDoEniv(): Promise<string> {

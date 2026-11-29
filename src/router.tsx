@@ -17,6 +17,7 @@ import { Clientes } from '@/pages/painel/Clientes.tsx'
 import { Configuracao } from '@/pages/painel/Configuracao.tsx'
 import { EntrarPainel } from '@/pages/painel/EntrarPainel.tsx'
 import { Equipe } from '@/pages/painel/Equipe.tsx'
+import { RetornoDaAssinatura } from '@/pages/painel/RetornoDaAssinatura.tsx'
 import { PerfilDoMembro } from '@/pages/painel/PerfilDoMembro.tsx'
 import { PerfilPainel } from '@/pages/painel/PerfilPainel.tsx'
 import { Servicos } from '@/pages/painel/Servicos.tsx'
@@ -46,6 +47,7 @@ const rotasDoPainel: RouteObject[] = [
   { path: 'equipe/:id', element: protegida('equipe', <PerfilDoMembro />) },
   { path: 'configuracao', element: protegida('configuracao', <Configuracao />) },
   { path: 'assinatura', element: protegida('assinatura', <Assinatura />) },
+  { path: 'assinatura/retorno', element: protegida('assinatura', <RetornoDaAssinatura />) },
   { path: 'perfil', element: protegida('perfil', <PerfilPainel />) },
   { path: '*', element: <NaoEncontrada /> },
 ]

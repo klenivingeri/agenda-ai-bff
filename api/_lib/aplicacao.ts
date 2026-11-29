@@ -6,6 +6,7 @@ import type { Repositorios } from './repositories/contratos.ts'
 import { criarRepositoriosPostgres } from './repositories/postgres/index.ts'
 import { ROTAS } from './routes/index.ts'
 import { criarVerificadorGoogle, type VerificadorGoogle } from './services/googleVerificador.ts'
+import { ClienteMercadoPago, type ApiDeAssinaturas } from './services/mercadoPago.ts'
 import { transportarPorWebPush, type TransportePush } from './services/push/envio.ts'
 
 export interface DependenciasDaAplicacao {
@@ -14,18 +15,19 @@ export interface DependenciasDaAplicacao {
   rotas: TabelaDeRotas
   verificarGoogle?: VerificadorGoogle
   transportarPush?: TransportePush
+  mercadoPago?: ApiDeAssinaturas
 }
 
 export type AplicacaoFetch = (requisicao: Request) => Promise<Response>
 
 /** Monta o `fetch` da API com as dependências injetadas. Qualquer erro vira resposta padronizada. */
 export function criarAplicacao(dependencias: DependenciasDaAplicacao): AplicacaoFetch {
-  const { ambiente, obterRepositorios, rotas, verificarGoogle, transportarPush } = dependencias
+  const { ambiente, obterRepositorios, rotas, verificarGoogle, transportarPush, mercadoPago } = dependencias
   return async (requisicao) => {
     try {
       const caminho = extrairCaminho(requisicao.url)
       const { executar, parametros } = localizarRota(rotas, requisicao.method, caminho)
-      return await executar({ requisicao, caminho, parametros, ambiente, obterRepositorios, verificarGoogle, transportarPush })
+      return await executar({ requisicao, caminho, parametros, ambiente, obterRepositorios, verificarGoogle, transportarPush, mercadoPago })
     } catch (erro) {
       return respostaDeErro(erro)
     }
@@ -45,5 +47,6 @@ export function criarProvedorDeRepositorios(ambiente: Ambiente): () => Promise<R
 export function criarAplicacaoPadrao(obterRepositoriosDoChamador?: () => Promise<Repositorios>): AplicacaoFetch {
   const ambiente = lerAmbiente(process.env)
   const obterRepositorios = obterRepositoriosDoChamador ?? criarProvedorDeRepositorios(ambiente)
-  return criarAplicacao({ ambiente, obterRepositorios, rotas: ROTAS, verificarGoogle: criarVerificadorGoogle(), transportarPush: transportarPorWebPush })
+  const mercadoPago = ambiente.mercadoPagoToken ? new ClienteMercadoPago(ambiente.mercadoPagoToken) : undefined
+  return criarAplicacao({ ambiente, obterRepositorios, rotas: ROTAS, verificarGoogle: criarVerificadorGoogle(), transportarPush: transportarPorWebPush, mercadoPago })
 }

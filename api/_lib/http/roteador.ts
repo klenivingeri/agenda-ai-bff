@@ -1,6 +1,7 @@
 import type { Ambiente } from '../ambiente.ts'
 import type { Repositorios } from '../repositories/contratos.ts'
 import type { VerificadorGoogle } from '../services/googleVerificador.ts'
+import type { ApiDeAssinaturas } from '../services/mercadoPago.ts'
 import type { TransportePush } from '../services/push/envio.ts'
 import { ErroHttp } from './ErroHttp.ts'
 
@@ -15,6 +16,8 @@ export interface ContextoDaRota {
   verificarGoogle?: VerificadorGoogle
   /** Ausente nos testes: sem transporte, nenhum push é enviado. */
   transportarPush?: TransportePush
+  /** Ausente quando não há token do Mercado Pago no ambiente (e nos testes que não cobrem a assinatura). */
+  mercadoPago?: ApiDeAssinaturas
 }
 
 export type ExecutorDeRota = (contexto: ContextoDaRota) => Promise<Response>

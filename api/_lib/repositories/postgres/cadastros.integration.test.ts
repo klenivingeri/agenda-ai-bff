@@ -43,17 +43,17 @@ describe.skipIf(!URL_DE_TESTE)('repositórios PostgreSQL de cadastro (precisa de
       await expect(adicionarDominioAoTenant(banco.repositorios, 'tenant-que-nao-existe', 'x.exemplo.com')).rejects.toThrow(/Barbearia não encontrada/)
     })
 
-    it('guarda e apaga o pedido de plano, e as chaves VAPID só uma vez', async () => {
+    it('guarda a assinatura, acha a barbearia pela assinatura do Mercado Pago e grava as chaves VAPID só uma vez', async () => {
       const tenant = novoTenant()
       await criarTenant(banco.repositorios, { nome: 'Casa', tenant })
-      const em = new Date('2026-11-21T15:00:00Z')
-      expect(await banco.repositorios.barbearias.solicitarPlano(tenant, 3, em)).toBe(true)
-      expect((await banco.repositorios.barbearias.buscarAtiva(tenant))?.solicitacaoDePlano).toEqual({ funcionarios: 3, em })
-      expect(await banco.repositorios.barbearias.cancelarSolicitacaoDePlano(tenant)).toBe(true)
-      expect((await banco.repositorios.barbearias.buscarAtiva(tenant))?.solicitacaoDePlano).toBeUndefined()
+      const assinatura = { periodo: 'mensal' as const, inicio: new Date('2026-11-21T00:00:00Z'), validaAte: new Date('2026-12-20T00:00:00Z'), funcionariosPermitidos: 3, mercadoPago: { preapprovalId: `pre-${tenant}`, status: 'authorized' } }
+      expect(await banco.repositorios.barbearias.gravarAssinatura(tenant, assinatura)).toBe(true)
+      expect((await banco.repositorios.barbearias.buscarAtiva(tenant))?.assinatura).toEqual(assinatura)
+      expect((await banco.repositorios.barbearias.buscarPorAssinaturaDoMercadoPago(`pre-${tenant}`))?.tenant).toBe(tenant)
+      expect(await banco.repositorios.barbearias.buscarPorAssinaturaDoMercadoPago('outra')).toBeNull()
       expect(await banco.repositorios.barbearias.gravarChavesVapidSeAusentes(tenant, 'publica', 'privada')).toBe(true)
       expect(await banco.repositorios.barbearias.gravarChavesVapidSeAusentes(tenant, 'outra', 'outra')).toBe(false)
-      expect(await banco.repositorios.barbearias.solicitarPlano('tenant-que-nao-existe', 1, em)).toBe(false)
+      expect(await banco.repositorios.barbearias.gravarAssinatura('tenant-que-nao-existe', assinatura)).toBe(false)
     })
 
     it('a configuração volta com as datas do aviso revividas e só muda dentro do tenant', async () => {
@@ -71,12 +71,12 @@ describe.skipIf(!URL_DE_TESTE)('repositórios PostgreSQL de cadastro (precisa de
       expect((await banco.repositorios.configuracoes.buscar(tenant))?.whatsappBarbearia).toBe('5511999990000')
     })
 
-    it('sem as linhas do painel, a cobrança vem vazia; com elas, lê a chave e os valores', async () => {
-      await banco.pool.query("DELETE FROM sistema WHERE id IN ('pix', 'valores')")
-      expect(await banco.repositorios.sistema.lerCobranca()).toEqual({ chavePix: '', valoresPadrao: { adminCentavos: undefined, funcionarioCentavos: undefined } })
-      await banco.pool.query(`INSERT INTO sistema (id, conteudo) VALUES ('pix', '{"chave":"abc"}'), ('valores', '{"adminCentavos":9000,"funcionarioCentavos":2000}')`)
-      expect(await banco.repositorios.sistema.lerCobranca()).toEqual({ chavePix: 'abc', valoresPadrao: { adminCentavos: 9000, funcionarioCentavos: 2000 } })
-      await banco.pool.query("DELETE FROM sistema WHERE id IN ('pix', 'valores')")
+    it('sem as linhas do painel, a cobrança vem vazia; com elas, lê os valores', async () => {
+      await banco.pool.query("DELETE FROM sistema WHERE id = 'valores'")
+      expect(await banco.repositorios.sistema.lerCobranca()).toEqual({ valoresPadrao: { adminCentavos: undefined, funcionarioCentavos: undefined, ilimitadoCentavos: undefined } })
+      await banco.pool.query("INSERT INTO sistema (id, conteudo) VALUES ('valores', '{\"adminCentavos\":9000,\"funcionarioCentavos\":2000,\"ilimitadoCentavos\":12000}')")
+      expect(await banco.repositorios.sistema.lerCobranca()).toEqual({ valoresPadrao: { adminCentavos: 9000, funcionarioCentavos: 2000, ilimitadoCentavos: 12000 } })
+      await banco.pool.query("DELETE FROM sistema WHERE id = 'valores'")
     })
   })
 

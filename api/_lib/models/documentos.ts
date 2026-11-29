@@ -35,8 +35,6 @@ export interface BarbeariaDoc {
   naVitrine?: boolean
   /** Gravada pelo painel do dono (agenda-ai-painel). Ausente: a barbearia ainda não tem assinatura definida. */
   assinatura?: AssinaturaDoc
-  /** Pedido do admin para subir de plano. Fica fora de `assinatura` porque a barbearia pode ainda não ter uma; o painel do dono apaga ao salvar a assinatura. */
-  solicitacaoDePlano?: { funcionarios: number; em: Date }
 }
 
 export interface AssinaturaDoc {
@@ -47,6 +45,8 @@ export interface AssinaturaDoc {
   valores?: Partial<ValoresDaAssinatura>
   /** Funcionários (fora o admin) que podem estar ativos. Ausente: sem trava (registros anteriores a esta regra). */
   funcionariosPermitidos?: number
+  /** Assinatura do Mercado Pago que paga esta barbearia. Ausente: ainda não assinou (período grátis ou definido à mão pelo dono). */
+  mercadoPago?: { preapprovalId: string; status: string }
 }
 
 export interface AvisoDoc {

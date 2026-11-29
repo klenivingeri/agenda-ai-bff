@@ -24,8 +24,8 @@ export function montarManifest(nome: string | null): Record<string, unknown> {
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#ffffff',
-    theme_color: '#ffffff',
+    background_color: '#f5f3ef',
+    theme_color: '#f5f3ef',
     icons: ICONES.map(({ arquivo, ...restante }) => ({ src: `${PREFIXO_DOS_ARQUIVOS}/${arquivo}`, ...restante })),
   }
 }

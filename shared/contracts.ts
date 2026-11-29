@@ -529,18 +529,26 @@ export interface HorariosLivresDto {
 
 /** Assinatura da barbearia como o admin a vê (página Assinatura). Valores em centavos; datas em ISO. */
 export interface AssinaturaDto {
-  periodo: 'gratis' | 'mensal' | 'trimestral' | 'semestral' | 'anual'
+  periodo: 'gratis' | 'mensal'
   inicio: string
   /** Último dia em que a assinatura vale. */
   validaAte: string
-  valores: { adminCentavos: number; funcionarioCentavos: number }
   /** Funcionários (fora o admin) que a assinatura libera. `null`: o dono ainda não definiu e não há trava. */
   funcionariosPermitidos: number | null
   /** Funcionários ativos agora (fora o admin): o que já ocupa das vagas. */
   funcionariosAtivos: number
-  /** Admin + funcionários liberados (ou, sem trava, os ativos). `0` no período grátis só no total do período. */
+  /** Valor mensal do plano (admin + funcionários liberados, ou o preço fixo do Ilimitado). */
   mensalidadeCentavos: number
-  totalDoPeriodoCentavos: number
+  /** `true` com a assinatura do Mercado Pago ativa (renova sozinha); `false` se o admin ainda não assinou ou cancelou. */
+  renovacaoAutomatica: boolean
+}
+
+/** Um plano que o admin pode assinar. */
+export interface PlanoParaAssinarDto {
+  /** Funcionários (fora o admin) que o plano libera; é também a chave do plano. */
+  funcionarios: number
+  nome: string
+  mensalidadeCentavos: number
 }
 
 export interface AssinaturaDoPainelDto {
@@ -548,15 +556,22 @@ export interface AssinaturaDoPainelDto {
   assinatura: AssinaturaDto | null
   /** Usuários ativos agora, contando o admin: o "1" de "1/1". Vem mesmo sem assinatura definida. */
   usuariosEmUso: number
-  /** Plano que o admin pediu para subir (funcionários liberados), à espera do dono; `null` sem pedido. */
-  planoSolicitado: number | null
-  /** Chave Pix do dono do sistema; vazia até ele cadastrar. */
-  chavePix: string
+  planos: PlanoParaAssinarDto[]
 }
 
-/** POST /painel/assinatura/solicitacao: o plano que o admin quer, pelos funcionários que ele libera (1 a 3; tem que ser maior que o atual). */
-export interface SolicitacaoDePlanoPedidoDto {
+/** POST /painel/assinatura/iniciar: o plano escolhido, pelos funcionários que ele libera (fora o admin). */
+export interface IniciarAssinaturaPedidoDto {
   funcionarios: number
+}
+
+/** `checkoutUrl` é o checkout do Mercado Pago para autorizar a assinatura nova; `null` quando a assinatura que já cobre a barbearia só trocou de valor. */
+export interface IniciarAssinaturaRespostaDto {
+  checkoutUrl: string | null
+}
+
+/** POST /painel/assinatura/vinculo: o `preapproval_id` que o Mercado Pago põe na URL ao devolver o admin depois do checkout. */
+export interface VinculoDaAssinaturaPedidoDto {
+  preapprovalId: string
 }
 
 /** Barbearia que aparece na página do Eniv: o nome, o endereço do site dela e o logo (servido pelo próprio site dela). */

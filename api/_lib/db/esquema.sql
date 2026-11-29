@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS barbearias (
   vapid_public_key text,
   vapid_privada_cifrada text,
   assinatura jsonb,
-  solicitacao_de_plano jsonb,
+  solicitacao_de_plano jsonb, -- sem uso desde a assinatura pelo Mercado Pago; fica para não quebrar o painel antigo até ser atualizado
   na_vitrine boolean NOT NULL DEFAULT false
 );
 ALTER TABLE barbearias ADD COLUMN IF NOT EXISTS na_vitrine boolean NOT NULL DEFAULT false;
@@ -145,7 +145,7 @@ CREATE TABLE IF NOT EXISTS inscricoes_push (
 );
 CREATE INDEX IF NOT EXISTS inscricoes_push_dono ON inscricoes_push (tenant, tipo, dono_id);
 
--- Valores do sistema inteiro (chave Pix e valores padrão da assinatura), gravados pelo painel do dono. Ids: 'pix' e 'valores'.
+-- Valores do sistema inteiro, gravados pelo painel do dono. Ids: 'valores' (padrão da assinatura), 'mercadopago' (planos e links de checkout) e 'eniv'.
 CREATE TABLE IF NOT EXISTS sistema (
   id text PRIMARY KEY,
   conteudo jsonb NOT NULL

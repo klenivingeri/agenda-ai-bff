@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import type { CatalogoAdminDto, CategoriaAdminDto, ServicoAdminDto } from '../../../../shared/contracts.ts'
 import { Button } from '@/components/ui/Button.tsx'
@@ -45,44 +44,44 @@ function ListaDaAba({ aba, catalogo, aoAbrir, aoMudarAba }: ListaDaAbaProps) {
 }
 
 interface BotaoDeNovoProps {
-  naAbaDeCategorias: boolean
+  aba: string
   semCategorias: boolean
-  aoClicar: () => void
+  aoCriar: (edicao: Edicao) => void
 }
 
-/** "Novo serviço" fica desligado enquanto não há categoria, porque todo serviço pertence a uma. */
-function BotaoDeNovo({ naAbaDeCategorias, semCategorias, aoClicar }: BotaoDeNovoProps) {
+/** Cria o que a aba lista; fica no cabeçalho da página, ao lado de "Estatísticas". "Novo serviço" fica desligado enquanto não há categoria, porque todo serviço pertence a uma. */
+export function BotaoDeNovo({ aba, semCategorias, aoCriar }: BotaoDeNovoProps) {
+  const naAbaDeCategorias = aba === 'categorias'
   return (
-    <div className="flex justify-end">
-      <Button disabled={!naAbaDeCategorias && semCategorias} onClick={aoClicar}>
-        <Plus aria-hidden="true" className="h-4 w-4" /> {naAbaDeCategorias ? 'Nova categoria' : 'Novo serviço'}
-      </Button>
-    </div>
+    <Button disabled={!naAbaDeCategorias && semCategorias} onClick={() => aoCriar({ tipo: naAbaDeCategorias ? 'categoria' : 'servico', item: null })}>
+      <Plus aria-hidden="true" className="h-4 w-4" /> {naAbaDeCategorias ? 'Nova categoria' : 'Novo serviço'}
+    </Button>
   )
 }
 
 interface EditorDoCatalogoProps {
   catalogo: CatalogoAdminDto
+  /** Aba aberta e o que está aberto no modal: ficam na página, que também tem o botão de criar. */
+  aba: string
+  aoMudarAba: (aba: string) => void
+  edicao: Edicao | null
+  aoEditar: (edicao: Edicao | null) => void
   /** Busca o catálogo de novo; roda depois de salvar, antes de fechar o modal. */
   aoAtualizar: () => Promise<void>
 }
 
 /** Abas Categorias e Serviços do painel, com os modais de criar e editar. */
-export function EditorDoCatalogo({ catalogo, aoAtualizar }: EditorDoCatalogoProps) {
-  const [aba, definirAba] = useState('categorias')
-  const [edicao, definirEdicao] = useState<Edicao | null>(null)
-  const naAbaDeCategorias = aba === 'categorias'
+export function EditorDoCatalogo({ catalogo, aba, aoMudarAba, edicao, aoEditar, aoAtualizar }: EditorDoCatalogoProps) {
   const concluir = async () => {
     await aoAtualizar()
-    definirEdicao(null)
+    aoEditar(null)
   }
 
   return (
     <div className="space-y-4">
-      <PillTabs abas={ABAS} ativa={aba} aoMudar={definirAba} rotulo="Catálogo" />
-      <BotaoDeNovo naAbaDeCategorias={naAbaDeCategorias} semCategorias={catalogo.categorias.length === 0} aoClicar={() => definirEdicao({ tipo: naAbaDeCategorias ? 'categoria' : 'servico', item: null })} />
-      <ListaDaAba aba={aba} catalogo={catalogo} aoAbrir={definirEdicao} aoMudarAba={definirAba} />
-      <ModaisDoCatalogo edicao={edicao} catalogo={catalogo} aoFechar={() => definirEdicao(null)} aoConcluir={concluir} />
+      <PillTabs abas={ABAS} ativa={aba} aoMudar={aoMudarAba} rotulo="Catálogo" />
+      <ListaDaAba aba={aba} catalogo={catalogo} aoAbrir={aoEditar} aoMudarAba={aoMudarAba} />
+      <ModaisDoCatalogo edicao={edicao} catalogo={catalogo} aoFechar={() => aoEditar(null)} aoConcluir={concluir} />
     </div>
   )
 }

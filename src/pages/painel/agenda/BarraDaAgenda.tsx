@@ -13,11 +13,14 @@ const VISOES = [
 interface SeletorDeVisaoProps {
   visao: VisaoDaAgenda
   aoMudar: (visao: VisaoDaAgenda) => void
+  /** Abas com agendamento para confirmar ganham a bolinha. */
+  avisos: Record<VisaoDaAgenda, boolean>
 }
 
 /** Dia, Semana e Mês; fica ao lado do título da agenda. */
-export function SeletorDeVisao({ visao, aoMudar }: SeletorDeVisaoProps) {
-  return <PillTabs abas={VISOES} ativa={visao} aoMudar={(id) => aoMudar(id as VisaoDaAgenda)} rotulo="Visão da agenda" />
+export function SeletorDeVisao({ visao, aoMudar, avisos }: SeletorDeVisaoProps) {
+  const abas = VISOES.map((aba) => ({ ...aba, aviso: avisos[aba.id] ? 'tem agendamento para confirmar' : undefined }))
+  return <PillTabs abas={abas} ativa={visao} aoMudar={(id) => aoMudar(id as VisaoDaAgenda)} rotulo="Visão da agenda" />
 }
 
 interface BarraDaAgendaProps {

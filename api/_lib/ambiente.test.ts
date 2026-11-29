@@ -31,6 +31,11 @@ describe('lerAmbiente', () => {
     expect(lerAmbiente({ ...valido, COOKIE_SECRET_MERCADOPAGO: ' APP_USR-x ' }).mercadoPagoToken).toBe('APP_USR-x')
   })
 
+  it('o e-mail do pagador de teste do Mercado Pago é opcional e aparado', () => {
+    expect(lerAmbiente(valido).mercadoPagoEmailPagador).toBeUndefined()
+    expect(lerAmbiente({ ...valido, MERCADOPAGO_EMAIL_PAGADOR: ' a@testuser.com ' }).mercadoPagoEmailPagador).toBe('a@testuser.com')
+  })
+
   it('recusa segredo curto dizendo o tamanho', () => {
     expect(() => lerAmbiente({ ...valido, SESSION_SECRET: 'curto' })).toThrow(/SESSION_SECRET curta demais \(5 caracteres\)/)
   })

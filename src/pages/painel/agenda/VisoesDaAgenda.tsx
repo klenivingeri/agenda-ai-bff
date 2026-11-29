@@ -30,8 +30,6 @@ export interface VisaoProps {
   hoje: string
   /** Quantos dias o site oferece, contando hoje: o calendário do Mês esmaece os dias seguintes. */
   diasParaAgendar: number
-  /** Pendências do painel, mostradas no primeiro dia da tela; `null` quando o painel não informa. */
-  pendentes: number | null
   /** O nome de quem atende só aparece nos cartões quando a barbearia deixa o cliente escolher o barbeiro (sem escolha, a informação não ajuda). */
   mostrarBarbeiro: boolean
   /** Os cancelados estão escondidos da tela (a lista já chega filtrada); o botão mostra e esconde. */
@@ -48,15 +46,15 @@ function Pendencias({ pendentes }: { pendentes: number }) {
   return <Badge variante="alerta">{pendentes} para confirmar</Badge>
 }
 
-/** Título do dia à esquerda; à direita, o resumo de pendências e, na ponta, os botões (`acao`). */
-function CabecalhoDoDia({ data, hoje, pendentes, acao }: { data: string; hoje: string; pendentes: number | null; acao?: ReactNode }) {
+/** Título do dia à esquerda; à direita, quantos do dia esperam confirmação (some se nenhum) e, na ponta, os botões (`acao`). */
+function CabecalhoDoDia({ data, hoje, pendentes, acao }: { data: string; hoje: string; pendentes: number; acao?: ReactNode }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-2">
       <h3 className={cn('text-sm font-bold first-letter:uppercase', data === hoje ? 'text-brand-default' : 'text-text-default')}>
         {data === hoje ? 'Hoje · ' : ''}{descreverDiaCurto(data)}
       </h3>
       <div className="flex items-center gap-2">
-        {pendentes !== null && pendentes > 0 && <Pendencias pendentes={pendentes} />}
+        {pendentes > 0 && <Pendencias pendentes={pendentes} />}
         {acao}
       </div>
     </div>
@@ -67,8 +65,6 @@ interface DiaDaAgendaProps {
   data: string
   itens: AgendamentoPainelDto[]
   visao: VisaoProps
-  /** Pendências deste dia na tela (só o primeiro mostra); `null` esconde. */
-  pendentes: number | null
 }
 
 /** Os botões do dia: trocar entre grade e lista e, só se o dia tem cancelados (escondidos ou não), esconder ou mostrar os cancelados. */
@@ -95,10 +91,10 @@ function CartoesDoDia({ itens, visao }: { itens: AgendamentoPainelDto[]; visao: 
 }
 
 /** Um dia da agenda: título com a data e os agendamentos do dia, na grade de horas ou em cartões. É o que Dia e Semana mostram. */
-function DiaDaAgenda({ data, itens, visao, pendentes }: DiaDaAgendaProps) {
+function DiaDaAgenda({ data, itens, visao }: DiaDaAgendaProps) {
   return (
     <section>
-      <CabecalhoDoDia data={data} hoje={visao.hoje} pendentes={pendentes} acao={<ControlesDoDia visao={visao} data={data} />} />
+      <CabecalhoDoDia data={data} hoje={visao.hoje} pendentes={itens.filter(estaPendente).length} acao={<ControlesDoDia visao={visao} data={data} />} />
       {visao.forma === 'grade' ? <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} /> : <CartoesDoDia itens={itens} visao={visao} />}
     </section>
   )
@@ -132,13 +128,14 @@ function Mes(visao: VisaoProps) {
   const [escolhido, escolher] = useState<string | null>(null)
   const [agendandoEm, agendarEm] = useState<string | null>(null)
   const porDia = new Map(agruparPorDia(visao.agendamentos, visao.fuso))
+  const pendentesDoMes = visao.agendamentos.filter(estaPendente).length
 
   return (
     <div className="space-y-3">
-      {visao.pendentes !== null && <div className="flex justify-end"><Pendencias pendentes={visao.pendentes} /></div>}
+      {pendentesDoMes > 0 && <div className="flex justify-end"><Pendencias pendentes={pendentesDoMes} /></div>}
       <CalendarioDoMes primeiroDia={visao.periodo.data} dias={visao.periodo.dias} hoje={visao.hoje} ultimoDiaAgendavel={somarDiasDaData(visao.hoje, visao.diasParaAgendar - 1)} porDia={porDia} aoEscolher={escolher} aoAgendar={papelPodeAgendarPeloPainel(papel) ? agendarEm : undefined} />
       {agendandoEm && <ModalDeAgendamentoDaEquipe data={agendandoEm} aoFechar={() => agendarEm(null)} aoCriar={visao.aoAlterar} />}
-      {escolhido && <ModalDoDia data={escolhido} itens={porDia.get(escolhido) ?? []} visao={visao} pendentes={null} aoFechar={() => escolher(null)} />}
+      {escolhido && <ModalDoDia data={escolhido} itens={porDia.get(escolhido) ?? []} visao={visao} aoFechar={() => escolher(null)} />}
     </div>
   )
 }
@@ -166,12 +163,12 @@ function Semana(visao: VisaoProps) {
   return (
     <div className="space-y-4">
       <PillTabs abas={abas} ativa={ativo} aoMudar={escolher} rotulo="Dias da semana" />
-      <DiaDaAgenda data={ativo} itens={doDia(visao, ativo)} visao={visao} pendentes={visao.pendentes} />
+      <DiaDaAgenda data={ativo} itens={doDia(visao, ativo)} visao={visao} />
     </div>
   )
 }
 
 export function ConteudoDaAgenda(visao: VisaoProps) {
-  if (visao.visao === 'dia') return <DiaDaAgenda data={visao.periodo.data} itens={doDia(visao, visao.periodo.data)} visao={visao} pendentes={visao.pendentes} />
+  if (visao.visao === 'dia') return <DiaDaAgenda data={visao.periodo.data} itens={doDia(visao, visao.periodo.data)} visao={visao} />
   return visao.visao === 'semana' ? <Semana {...visao} /> : <Mes {...visao} />
 }

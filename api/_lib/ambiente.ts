@@ -16,6 +16,8 @@ export interface Ambiente {
   mercadoPagoToken?: string
   /** Origem pública (`https://casa.com.br`) usada no retorno do checkout em vez do host da requisição. O Mercado Pago recusa `localhost` e `http`: só serve no desenvolvimento, com um túnel https. */
   mercadoPagoBackUrlBase?: string
+  /** E-mail do comprador de teste do Mercado Pago. Só para testar com credenciais de teste, que recusam pagador real; em produção fica vazio e vale o e-mail do admin. */
+  mercadoPagoEmailPagador?: string
 }
 
 type VariaveisDeAmbiente = Record<string, string | undefined>
@@ -59,5 +61,6 @@ export function lerAmbiente(variaveis: VariaveisDeAmbiente): Ambiente {
     vapidSubject: variaveis.VAPID_SUBJECT?.trim() || undefined,
     mercadoPagoToken: variaveis.COOKIE_SECRET_MERCADOPAGO?.trim() || undefined,
     mercadoPagoBackUrlBase: variaveis.MERCADOPAGO_BACK_URL_BASE?.trim().replace(/\/+$/, '') || undefined,
+    mercadoPagoEmailPagador: variaveis.MERCADOPAGO_EMAIL_PAGADOR?.trim() || undefined,
   }
 }

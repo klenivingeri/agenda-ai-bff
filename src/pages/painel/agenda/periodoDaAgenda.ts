@@ -72,5 +72,20 @@ export function contarDoDia(cancelados: readonly AgendamentoPainelDto[], data: s
 
 export const ehCancelado = (agendamento: Pick<AgendamentoPainelDto, 'status'>): boolean => agendamento.status === 'CANCELLED'
 
+/**
+ * Em qual aba cabe cada dia com pendência (a de hoje é a do dia): hoje fica no Dia, o resto da semana de hoje na Semana
+ * e o que passa disso, no Mês. Dá a bolinha de cada aba.
+ */
+export function avisosDasVisoes(diasComPendencia: readonly string[], hoje: string): Record<VisaoDaAgenda, boolean> {
+  const inicio = somarDiasDaData(hoje, -diaDaSemana(hoje))
+  const fim = somarDiasDaData(inicio, 7)
+  const naSemana = (dia: string) => dia >= inicio && dia < fim
+  return {
+    dia: diasComPendencia.includes(hoje),
+    semana: diasComPendencia.some((dia) => dia !== hoje && naSemana(dia)),
+    mes: diasComPendencia.some((dia) => !naSemana(dia)),
+  }
+}
+
 /** Espera o "Aceitar" da equipe: ganha destaque na agenda. */
 export const estaPendente = (agendamento: Pick<AgendamentoPainelDto, 'status'>): boolean => agendamento.status === 'PENDING_APPROVAL'

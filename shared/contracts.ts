@@ -496,6 +496,8 @@ export interface AgendaDoPainelDto {
    * `null` para quem não recebe avisos (barbeiro sem a permissão): esse usuário não vê o contador.
    */
   pendentes: number | null
+  /** Dias ("AAAA-MM-DD", fuso da barbearia) com pendência de hoje em diante, de qualquer período: dão as bolinhas das abas Dia, Semana e Mês. Vazio para quem não recebe avisos. */
+  diasComPendencia: string[]
 }
 
 /** Maior intervalo pedido de uma vez à agenda do painel. */

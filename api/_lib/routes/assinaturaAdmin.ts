@@ -36,7 +36,7 @@ function urlDeRetorno({ requisicao, ambiente }: ContextoDaRota): string {
 export const iniciarAssinaturaDoMercadoPago: ExecutorDeRota = async (contexto) => {
   const { membro, repositorios } = await autorizarPagina(contexto, 'assinatura')
   const { funcionarios } = (await lerCorpoJson(contexto.requisicao)) as Partial<IniciarAssinaturaPedidoDto>
-  const pedido = { tenant: membro.tenant, email: membro.email, funcionarios, backUrl: urlDeRetorno(contexto) }
+  const pedido = { tenant: membro.tenant, email: contexto.ambiente.mercadoPagoEmailPagador ?? membro.email, funcionarios, backUrl: urlDeRetorno(contexto) }
   const resposta: IniciarAssinaturaRespostaDto = await iniciarAssinatura(repositorios, exigirMercadoPago(contexto), pedido)
   return respostaJson(resposta, 201)
 }

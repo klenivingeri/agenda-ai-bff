@@ -7,7 +7,7 @@ import { clienteVerificado } from '../cliente/verificacao.ts'
 import { dataLocalDe, instanteDeHoraLocal, somarDias } from '../disponibilidade/tempoLocal.ts'
 import { nomesDaEquipe, paraAgendamentoPainelDto } from '../mapeadores.ts'
 import { acoesDisponiveis, transicao } from './maquinaDeStatus.ts'
-import { contarPendencias, recebeAvisos } from './pendencias.ts'
+import { contarPendencias, diasDasPendencias, recebeAvisos } from './pendencias.ts'
 
 export interface DependenciasDaAgenda {
   repositorios: Repositorios
@@ -45,9 +45,9 @@ export async function listarAgendaDoPainel(membro: MembroEquipeDoc, periodo: Per
   const clientes = await repositorios.clientes.listarPorClienteIds(membro.tenant, [...new Set(agendamentos.map((item) => item.clienteId))])
   const nomes = nomesDaEquipe(await repositorios.equipe.listar(membro.tenant))
   const barbeiros = configuracao.clienteEscolheBarbeiro ? await barbeirosParaFiltro(membro.tenant, repositorios) : []
-  const pendentes = await contarPendenciasDoMembro(membro, dependencias)
+  const { pendentes, diasComPendencia } = await pendenciasDoMembro(membro, fuso, dependencias)
   const porId = new Map(clientes.map((cliente) => [cliente.clienteId, cliente]))
-  return { hoje: dataLocalDe(agora.getTime(), fuso), fusoHorario: fuso, diasParaAgendar: configuracao.diasParaAgendar, barbeiros, agendamentos: agendamentos.map((item) => dtoDoPainel(item, porId.get(item.clienteId), membro, nomes, chaveDeDados)), pendentes }
+  return { hoje: dataLocalDe(agora.getTime(), fuso), fusoHorario: fuso, diasParaAgendar: configuracao.diasParaAgendar, barbeiros, agendamentos: agendamentos.map((item) => dtoDoPainel(item, porId.get(item.clienteId), membro, nomes, chaveDeDados)), pendentes, diasComPendencia }
 }
 
 /** Barbeiros ativos que atendem, no formato das abas de filtro da Agenda. */
@@ -56,10 +56,11 @@ async function barbeirosParaFiltro(tenant: string, repositorios: Repositorios): 
   return barbeiros.map((barbeiro) => ({ id: barbeiro._id.toHexString(), nome: barbeiro.nome }))
 }
 
-/** Contador de pendências para quem recebe avisos; `null` para os outros. */
-async function contarPendenciasDoMembro(membro: MembroEquipeDoc, { repositorios, agora }: DependenciasDaAgenda): Promise<number | null> {
-  if (!recebeAvisos(membro)) return null
-  return contarPendencias(await repositorios.agenda.listarAtivosAPartirDe(membro.tenant, agora))
+/** Contador e dias das pendências para quem recebe avisos; `null` e nenhum dia para os outros. */
+async function pendenciasDoMembro(membro: MembroEquipeDoc, fuso: string, { repositorios, agora }: DependenciasDaAgenda): Promise<Pick<AgendaDoPainelDto, 'pendentes' | 'diasComPendencia'>> {
+  if (!recebeAvisos(membro)) return { pendentes: null, diasComPendencia: [] }
+  const ativos = await repositorios.agenda.listarAtivosAPartirDe(membro.tenant, agora)
+  return { pendentes: contarPendencias(ativos), diasComPendencia: diasDasPendencias(ativos, fuso) }
 }
 
 /**

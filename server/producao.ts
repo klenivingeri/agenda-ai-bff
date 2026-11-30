@@ -5,10 +5,13 @@ import { resolve } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { lerAmbiente } from '../api/_lib/ambiente.ts'
 import { criarAplicacaoPadrao, criarProvedorDeRepositorios, type AplicacaoFetch } from '../api/_lib/aplicacao.ts'
+import { ErroHttp } from '../api/_lib/http/ErroHttp.ts'
+import { respostaDeErro } from '../api/_lib/http/respostas.ts'
 import type { Repositorios } from '../api/_lib/repositories/contratos.ts'
 import { enviarResposta, paraRequisicao } from './adaptador.ts'
 import { dominioPermitido } from './dominioPermitido.ts'
 import { cabecalhosDoArquivo, resolverArquivoEstatico } from './estaticos.ts'
+import { escolherRegra, ipDoCliente, Limitador } from './limitador.ts'
 
 /**
  * Servidor da VM: o BFF (`/api`), os arquivos do build (`dist/`) e a página com a marca da barbearia, tudo num processo só.
@@ -55,24 +58,43 @@ async function responderDominio(entrada: IncomingMessage, saida: ServerResponse,
   saida.end()
 }
 
+const limitador = new Limitador()
+
+/** Barra o excesso de requisições de um IP com 429. Devolve `true` quando já respondeu. */
+async function barrouPorExcesso(entrada: IncomingMessage, saida: ServerResponse, caminho: string): Promise<boolean> {
+  const { balde, regra } = escolherRegra(entrada.method ?? 'GET', caminho)
+  const resultado = limitador.consumir(balde, ipDoCliente(entrada), regra)
+  if (resultado.permitido) return false
+  const erro = new ErroHttp(429, 'MUITAS_REQUISICOES', 'Muitas requisições. Aguarde um instante e tente de novo.')
+  const resposta = respostaDeErro(erro)
+  resposta.headers.set('retry-after', String(resultado.esperarSegundos))
+  await enviarResposta(resposta, saida)
+  return true
+}
+
 async function atender(entrada: IncomingMessage, saida: ServerResponse, aplicacao: AplicacaoFetch, obterRepositorios: () => Promise<Repositorios>): Promise<void> {
   const caminho = new URL(entrada.url ?? '/', 'http://local').pathname
   const leitura = entrada.method === 'GET' || entrada.method === 'HEAD'
-  if (ehApi(caminho)) return enviarResposta(await aplicacao(await paraRequisicao(entrada)), saida)
   if (caminho === '/interno/dominio-valido' && veioDoCaddy(entrada)) return responderDominio(entrada, saida, obterRepositorios)
-  if (leitura && (await servirArquivo(entrada, saida, caminho))) return
+  if (leitura && !ehApi(caminho) && (await servirArquivo(entrada, saida, caminho))) return
+  if (await barrouPorExcesso(entrada, saida, caminho)) return
+  if (ehApi(caminho)) return enviarResposta(await aplicacao(await paraRequisicao(entrada)), saida)
   if (leitura) return servirPagina(entrada, saida, aplicacao)
   saida.statusCode = 404
   saida.end()
 }
 
+/** Erro esperado (corpo grande demais, por exemplo) responde com o status dele; o resto é 500 sem detalhe. */
+async function responderFalha(erro: unknown, saida: ServerResponse): Promise<void> {
+  if (erro instanceof ErroHttp && !saida.headersSent) return enviarResposta(respostaDeErro(erro), saida)
+  console.error('[servidor] falha ao atender a requisição', erro)
+  if (!saida.headersSent) saida.statusCode = 500
+  saida.end()
+}
+
 function criarServidor(aplicacao: AplicacaoFetch, obterRepositorios: () => Promise<Repositorios>) {
   return createServer((entrada, saida) => {
-    atender(entrada, saida, aplicacao, obterRepositorios).catch((erro: unknown) => {
-      console.error('[servidor] falha ao atender a requisição', erro)
-      if (!saida.headersSent) saida.statusCode = 500
-      saida.end()
-    })
+    atender(entrada, saida, aplicacao, obterRepositorios).catch((erro: unknown) => responderFalha(erro, saida))
   })
 }
 
@@ -80,6 +102,11 @@ const obterRepositorios = criarProvedorDeRepositorios(lerAmbiente(process.env))
 const servidor = criarServidor(criarAplicacaoPadrao(obterRepositorios), obterRepositorios)
 const porta = Number(process.env.PORT ?? PORTA_PADRAO)
 const host = process.env.HOST ?? HOST_PADRAO
+
+// Conexões lentas (slowloris) não podem prender o servidor: cabeçalhos em 10 s, requisição inteira em 30 s, ociosa em 5 s.
+servidor.headersTimeout = 10_000
+servidor.requestTimeout = 30_000
+servidor.keepAliveTimeout = 5_000
 
 servidor.listen(porta, host, () => console.log(`[servidor] http://${host}:${porta}`))
 // O gerenciador de processos (systemd/pm2) manda SIGTERM ao reiniciar: termina as respostas em andamento antes de sair.

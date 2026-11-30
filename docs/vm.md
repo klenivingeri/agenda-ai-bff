@@ -112,3 +112,31 @@ Da sua máquina, na raiz do projeto: `bash scripts/implantar.sh` (envia o códig
 
 O backup diário da instância cobre o banco **inteiro** (todos os projetos que usam `mini-apps`) e a restauração também é da
 instância toda. Teste uma restauração antes de confiar nela. Para uma cópia só deste projeto: `pg_dump` de dentro da VM.
+
+## 8. Site lento, fora do ar ou sob ataque (passo a passo)
+
+Entre na VM por SSH (`ssh -i <chave> <usuario>@<ip_da_vm>`) e siga na ordem. Pare assim que o site voltar.
+
+1. **Ver se o serviço está vivo:** `sudo systemctl status agenda-ai` e `sudo systemctl status caddy`.
+2. **Ver o que está acontecendo:** `journalctl -u agenda-ai -n 100 --no-pager` (erros) e `top` (CPU e memória; `q` sai).
+3. **Reiniciar o app (resolve a maioria dos casos):** `sudo systemctl restart agenda-ai`. Leva poucos segundos; os dados
+   ficam no banco, nada se perde. Os usuários continuam logados.
+4. **Se continuar lento, reiniciar o Caddy:** `sudo systemctl restart caddy`.
+5. **Se ainda assim travar, reiniciar a VM** pelo painel da Magalu Cloud (ou `sudo reboot`). O app e o Caddy sobem sozinhos.
+
+### Suspeita de ataque (muitas requisições)
+
+Veja se há um IP ou poucos IPs fazendo a maior parte das requisições. O limitador do app já responde `429` a quem passa do
+limite (aparece no log do Caddy), então um ataque pequeno costuma ser barrado sozinho.
+
+- **Bloquear um IP** (troque `1.2.3.4`): `sudo ufw deny from 1.2.3.4` (ou a regra equivalente no firewall da Magalu, no painel).
+  Desbloquear: `sudo ufw delete deny from 1.2.3.4`.
+- **Muitos IPs diferentes (ataque distribuído):** bloquear um por um não adianta. Ligue o **Cloudflare** na frente
+  (precisa tratar o IP real no limitador e trancar o firewall da VM para só aceitar os IPs dele) ou aguarde o ataque passar.
+  Enquanto isso, reiniciar o app (passo 3) devolve o serviço quando ele travar.
+- **Conta subindo:** confira o tráfego de saída da VM no painel da Magalu e mantenha um alerta de gasto ligado.
+
+### Depois
+
+Anote a hora, o que viu no log e o que resolveu. Se o problema voltar sempre, os limites de requisições estão em
+`server/limitador.ts` e o do corpo em `server/adaptador.ts`; dá para ajustar e publicar com `bash scripts/implantar.sh`.

@@ -1,4 +1,4 @@
-import { FUNCIONARIOS_DO_PLANO_PADRAO, FUNCIONARIOS_ILIMITADOS, nomeDoPlano } from '../../../../shared/assinatura.ts'
+import { FUNCIONARIOS_DO_PLANO_PADRAO, nomeDoPlano } from '../../../../shared/assinatura.ts'
 import type { AssinaturaDoPainelDto, AssinaturaDto } from '../../../../shared/contracts.ts'
 import { Badge } from '@/components/ui/Badge.tsx'
 import { Card } from '@/components/ui/Card.tsx'
@@ -24,8 +24,8 @@ function SeloDaValidade({ validaAte }: { validaAte: string }) {
   return <Badge variante="sucesso">Em dia</Badge>
 }
 
-/** Usuários em uso sobre o total do plano, contando o admin: o plano de 1 pessoa é "1/1"; no de 2, "1/2" e depois "2/2" quando o funcionário entra. O Ilimitado não tem total. */
-const textoDosUsuarios = (emUso: number, funcionariosLiberados: number): string => (funcionariosLiberados >= FUNCIONARIOS_ILIMITADOS ? `${emUso}` : `${emUso}/${funcionariosLiberados + 1}`)
+/** Usuários em uso sobre o total do plano, contando o admin: o plano de 1 pessoa é "1/1"; no de 2, "1/2" e depois "2/2" quando o funcionário entra. */
+const textoDosUsuarios = (emUso: number, funcionariosLiberados: number): string => `${emUso}/${funcionariosLiberados + 1}`
 
 function DetalhesDaAssinatura({ assinatura, usuariosEmUso, plano }: { assinatura: AssinaturaDto | null; usuariosEmUso: number; plano: number }) {
   return (

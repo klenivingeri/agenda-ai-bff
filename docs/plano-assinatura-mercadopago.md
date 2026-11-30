@@ -12,7 +12,7 @@ O Eniv é multi-cliente: um código, um servidor, um tenant por host (`barberhou
 | Equipe | 1 (2 pessoas) | R$ 37,90 |
 | Time | 2 (3 pessoas) | R$ 57,90 |
 | Casa | 3 (4 pessoas) | R$ 77,90 |
-| Estúdio | ilimitado (5+), `999` | R$ 100,00 |
+| Premium | 9 (5 a 10 pessoas) | R$ 100,00 |
 
 Valores 1 a 4: admin R$ 17,90 + R$ 20,00 por funcionário (a confirmar com o dono). Estúdio é fixo.
 

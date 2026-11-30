@@ -19,7 +19,7 @@ interface Props {
   aoTrocar: () => void
 }
 
-const descreverUsuarios = (funcionarios: number): string => (funcionarios >= FUNCIONARIOS_ILIMITADOS ? '5 pessoas ou mais' : `até ${funcionarios + 1} ${funcionarios === 0 ? 'pessoa' : 'pessoas'}`)
+const descreverUsuarios = (funcionarios: number): string => (funcionarios >= FUNCIONARIOS_ILIMITADOS ? 'de 5 a 10 pessoas' : `até ${funcionarios + 1} ${funcionarios === 0 ? 'pessoa' : 'pessoas'}`)
 
 interface AcaoProps {
   plano: PlanoParaAssinarDto

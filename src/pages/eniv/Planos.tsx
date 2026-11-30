@@ -6,7 +6,7 @@ import { BotaoDeLink, CartaoDeVidro, SecaoDaPagina, TituloDaSecao } from './bloc
 import { DIAS_DE_TESTE } from './contato.ts'
 
 const usuarios = (funcionarios: number): string => {
-  if (funcionarios >= FUNCIONARIOS_ILIMITADOS) return 'Profissionais à vontade'
+  if (funcionarios >= FUNCIONARIOS_ILIMITADOS) return `Você + até ${funcionarios} profissionais`
   return funcionarios === 0 ? 'Só você (admin)' : `Você + ${funcionarios} ${funcionarios === 1 ? 'profissional' : 'profissionais'}`
 }
 

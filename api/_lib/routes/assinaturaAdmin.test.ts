@@ -157,11 +157,11 @@ describe('vínculo da assinatura do Mercado Pago', () => {
   it('trocar de plano cancela a assinatura anterior para não cobrar duas vezes', async () => {
     const cenario = await montar(0)
     cenario.mercadoPago.assinaturas.set('pre-1', assinaturaRemota('pre-1', 1))
-    cenario.mercadoPago.assinaturas.set('pre-2', assinaturaRemota('pre-2', 999, { iniciadaEm: new Date('2026-12-05T13:00:00Z') }))
+    cenario.mercadoPago.assinaturas.set('pre-2', assinaturaRemota('pre-2', 9, { iniciadaEm: new Date('2026-12-05T13:00:00Z') }))
     await vincular(cenario, 'pre-1')
     await vincular(cenario, 'pre-2')
     expect(cenario.mercadoPago.canceladas).toEqual(['pre-1'])
-    expect((await consultar(cenario)).assinatura).toMatchObject({ funcionariosPermitidos: 999, mensalidadeCentavos: 10000 })
+    expect((await consultar(cenario)).assinatura).toMatchObject({ funcionariosPermitidos: 9, mensalidadeCentavos: 10000 })
   })
 
   it('recusa id inválido, assinatura inexistente, de outro sistema, ainda não paga ou de outra barbearia', async () => {
@@ -422,8 +422,8 @@ describe('vagas de funcionário', () => {
     expect(dto.assinatura).toMatchObject({ funcionariosPermitidos: 0, funcionariosAtivos: 0, mensalidadeCentavos: 1790 })
   })
 
-  it('o plano Ilimitado não trava a equipe', async () => {
-    const cenario = await montar(999)
+  it('o plano Premium comporta a equipe de 5 a 10 usuários', async () => {
+    const cenario = await montar(9)
     for (const email of ['a@casa.com', 'b@casa.com', 'c@casa.com', 'd@casa.com', 'e@casa.com']) expect((await incluir(cenario, novoMembro(email))).status).toBe(201)
   })
 

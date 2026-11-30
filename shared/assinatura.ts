@@ -4,14 +4,14 @@
 export const PERIODOS_DA_ASSINATURA = ['gratis', 'mensal'] as const
 export type PeriodoDaAssinatura = (typeof PERIODOS_DA_ASSINATURA)[number]
 
-/** Teto de funcionários do plano Ilimitado (5 pessoas ou mais). Número alto em vez de "sem limite" para as contas de vaga (`ativos < permitidos`) seguirem iguais. */
-export const FUNCIONARIOS_ILIMITADOS = 999
+/** Teto de funcionários do plano Premium: 9 funcionários + o admin = 10 usuários (o plano vale de 5 a 10). É também o que vai no `external_reference` (`casa:9`). */
+export const FUNCIONARIOS_ILIMITADOS = 9
 
 /** Valor mensal padrão do plano Ilimitado (Premium), fixo: não depende de quantos usuários a barbearia tem. O dono muda o valor em Configurações do painel. */
 export const PRECO_ILIMITADO_CENTAVOS = 10000
 
 /**
- * Os planos pelo teto de funcionários (fora o admin). Usuários do plano = funcionários + 1 (o admin conta); o Ilimitado vale para 5 ou mais.
+ * Os planos pelo teto de funcionários (fora o admin). Usuários do plano = funcionários + 1 (o admin conta); o Premium vale de 5 a 10 usuários.
  */
 export const PLANOS_DA_ASSINATURA: readonly { funcionarios: number; nome: string }[] = [
   { funcionarios: 0, nome: 'Simples' },

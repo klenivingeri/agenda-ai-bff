@@ -30,7 +30,7 @@ function HorarioDoItem({ agendamento, fuso }: Pick<ItemDaAgendaProps, 'agendamen
   return (
     <span className="flex w-12 flex-none flex-col">
       <span className="text-sm font-bold text-text-default">{horaNoFuso(agendamento.inicio, fuso)}</span>
-      <span className="text-[0.6875rem] text-neutro-500">{horaNoFuso(agendamento.fim, fuso)}</span>
+      <span className="text-xs text-neutro-500">{horaNoFuso(agendamento.fim, fuso)}</span>
     </span>
   )
 }
@@ -41,10 +41,10 @@ export function ItemDaAgenda({ agendamento, fuso, mostrarBarbeiro, aoAbrir }: It
   const destaque = ehCancelado(agendamento) ? 'ring-1 ring-danger' : estaPendente(agendamento) ? 'ring-1 ring-warning' : 'ring-neutro-200'
 
   return (
-    <button type="button" onClick={aoAbrir} className={cn('flex min-h-11 w-full items-center gap-3 rounded-xl bg-bg-component px-3 py-2.5 text-left ring-1 transition hover:shadow-md', destaque, ehCancelado(agendamento) && 'opacity-70')}>
+    <button type="button" onClick={aoAbrir} className={cn('flex min-h-11 w-full items-center gap-3 rounded-xl bg-bg-component px-3 py-2.5 text-left ring-1 transition hover:shadow-md active:bg-neutro-100', destaque, ehCancelado(agendamento) && 'opacity-70')}>
       <HorarioDoItem agendamento={agendamento} fuso={fuso} />
       <ResumoDoItem agendamento={agendamento} mostrarBarbeiro={mostrarBarbeiro} />
-      <Badge variante={variante} className="flex-none text-[0.6875rem]">{rotulo}</Badge>
+      <Badge variante={variante} className="flex-none text-xs">{rotulo}</Badge>
     </button>
   )
 }

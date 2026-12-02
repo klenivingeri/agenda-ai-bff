@@ -60,7 +60,7 @@
   --neutro-200: #2a2a2f;
   --neutro-300: #3d3d43;
   --neutro-400: #55555c;
-  --neutro-500: #76767d;
+  --neutro-500: #8e8e95;
   --neutro-600: #a3a3a9;
   --neutro-700: #cfcfd3;
   --neutro-800: #e6e6e8;
@@ -176,6 +176,11 @@
     html {
       font-size: 112.5%;
     }
+  }
+
+  button,
+  [role='tab'] {
+    touch-action: manipulation;
   }
 
   :focus-visible {

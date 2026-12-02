@@ -43,14 +43,14 @@ export interface VisaoProps {
 }
 
 function Pendencias({ pendentes }: { pendentes: number }) {
-  return <Badge variante="alerta">{pendentes} para confirmar</Badge>
+  return <span role="status"><Badge variante="alerta">{pendentes} para confirmar</Badge></span>
 }
 
 /** Título do dia à esquerda; à direita, quantos do dia esperam confirmação (some se nenhum) e, na ponta, os botões (`acao`). */
 function CabecalhoDoDia({ data, hoje, pendentes, acao }: { data: string; hoje: string; pendentes: number; acao?: ReactNode }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-2">
-      <h3 className={cn('text-sm font-bold first-letter:uppercase', data === hoje ? 'text-brand-default' : 'text-text-default')}>
+      <h3 className={cn('min-w-0 truncate text-sm font-bold first-letter:uppercase sm:text-base', data === hoje ? 'text-brand-default' : 'text-text-default')}>
         {data === hoje ? 'Hoje · ' : ''}{descreverDiaCurto(data)}
       </h3>
       <div className="flex items-center gap-2">

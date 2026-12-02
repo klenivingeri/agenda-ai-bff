@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn.ts'
 import { descreverDiaCurto, diaDaSemana } from '@/lib/dias.ts'
 import { ehCancelado, estaPendente, somarDiasDaData } from './periodoDaAgenda.ts'
 
-const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+const SEMANA = [['D', 'Dom'], ['S', 'Seg'], ['T', 'Ter'], ['Q', 'Qua'], ['Q', 'Qui'], ['S', 'Sex'], ['S', 'Sáb']] as const
 
 interface DiaDoCalendarioProps {
   data: string
@@ -18,7 +18,7 @@ interface DiaDoCalendarioProps {
 
 /** Dia sem agendamento: só o número, ou um botão que abre o "Agendar" quando `aoAgendar` existe. */
 function DiaVazio({ data, ehHoje, esmaecido, aoAgendar }: { data: string; ehHoje: boolean; esmaecido: string | false; aoAgendar?: () => void }) {
-  const classes = cn('flex h-12 items-center justify-center rounded-lg text-sm', ehHoje ? 'font-bold text-brand-default' : 'text-neutro-400', esmaecido)
+  const classes = cn('flex h-12 items-center justify-center rounded-lg text-sm sm:h-16 sm:text-base', ehHoje ? 'font-bold text-brand-default' : 'text-neutro-500', esmaecido)
   if (!aoAgendar) return <span className={classes}>{Number(data.slice(8))}</span>
   return (
     <button type="button" onClick={aoAgendar} aria-label={`Agendar em ${descreverDiaCurto(data)}`} className={cn(classes, 'transition hover:bg-neutro-100')}>
@@ -35,9 +35,9 @@ function DiaDoCalendario({ data, itens, ehHoje, alemDoPrazo, aoEscolher, aoAgend
   const esmaecido = alemDoPrazo && 'opacity-50'
   if (itens.length === 0) return <DiaVazio data={data} ehHoje={ehHoje} esmaecido={esmaecido} aoAgendar={aoAgendar} />
   return (
-    <button type="button" onClick={aoEscolher} aria-label={`${descreverDiaCurto(data)}: ${agendados} agendamento(s)`} className={cn('flex h-12 flex-col items-center justify-center gap-0.5 rounded-lg bg-bg-component text-sm font-bold ring-1 transition hover:shadow-md', itens.some(estaPendente) ? 'ring-2 ring-warning' : 'ring-neutro-300', cor, esmaecido)}>
+    <button type="button" onClick={aoEscolher} aria-label={`${descreverDiaCurto(data)}: ${agendados} agendamento(s)`} className={cn('flex h-12 flex-col items-center justify-center gap-0.5 rounded-lg bg-bg-component text-sm font-bold ring-1 sm:h-16 sm:text-base transition hover:shadow-md', itens.some(estaPendente) ? 'ring-2 ring-warning' : 'ring-neutro-300', cor, esmaecido)}>
       {numero}
-      {agendados > 0 && <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-default px-1 text-[0.625rem] font-bold text-brand-contrast">{agendados}</span>}
+      {agendados > 0 && <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-default px-1 text-xs leading-none font-bold text-brand-contrast">{agendados}</span>}
     </button>
   )
 }
@@ -59,9 +59,12 @@ interface CalendarioDoMesProps {
 export function CalendarioDoMes({ primeiroDia, dias, hoje, ultimoDiaAgendavel, porDia, aoEscolher, aoAgendar }: CalendarioDoMesProps) {
   const datas = Array.from({ length: dias }, (_, i) => somarDiasDaData(primeiroDia, i))
   return (
-    <div className="grid grid-cols-7 gap-1.5">
-      {SEMANA.map((letra, i) => (
-        <span key={i} className="pb-1 text-center text-[0.6875rem] font-semibold text-neutro-500">{letra}</span>
+    <div className="grid grid-cols-7 gap-2">
+      {SEMANA.map(([letra, nome]) => (
+        <span key={nome} className="pb-1 text-center text-xs font-semibold text-neutro-500" aria-label={nome}>
+          <span aria-hidden="true" className="sm:hidden">{letra}</span>
+          <span aria-hidden="true" className="hidden sm:inline">{nome}</span>
+        </span>
       ))}
       {Array.from({ length: diaDaSemana(primeiroDia) }, (_, i) => (
         <span key={`vazio-${i}`} />

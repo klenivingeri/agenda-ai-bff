@@ -45,9 +45,9 @@ function BlocoDoAgendamento({ bloco, inicioDaGrade, fuso, aoAbrir }: BlocoDoAgen
   const destaque = corDoAnel(agendamento)
 
   return (
-    <button type="button" onClick={aoAbrir} style={estiloDoBloco(bloco, inicioDaGrade)} className={cn('absolute flex flex-col overflow-hidden rounded-lg bg-bg-component px-2 py-1 text-left transition hover:shadow-md', destaque, ehCancelado(agendamento) && 'opacity-70')}>
-      <span className="truncate text-xs font-bold text-text-default">{agendamento.cliente.nome}</span>
-      <span className="truncate text-[0.6875rem] text-neutro-500">{horaNoFuso(agendamento.inicio, fuso)}–{horaNoFuso(agendamento.fim, fuso)} · {servicos}</span>
+    <button type="button" onClick={aoAbrir} title={agendamento.cliente.nome} style={estiloDoBloco(bloco, inicioDaGrade)} className={cn('absolute flex flex-col overflow-hidden rounded-lg bg-bg-component px-2 py-1 text-left transition hover:shadow-md active:bg-neutro-100', destaque, ehCancelado(agendamento) && 'opacity-70')}>
+      <span className="truncate text-xs font-bold text-text-default sm:text-sm">{agendamento.cliente.nome}</span>
+      <span className="truncate text-xs text-neutro-500">{horaNoFuso(agendamento.inicio, fuso)}–{horaNoFuso(agendamento.fim, fuso)} · {servicos}</span>
     </button>
   )
 }
@@ -83,20 +83,20 @@ function BolinhaDeCancelados({ minutos, quantidade, aberta, aoAlternar }: Bolinh
   const hora = rotuloDaHora(minutos)
   const cor = aberta ? 'bg-danger text-white' : 'bg-bg-component text-danger ring-1 ring-danger'
   return (
-    <button type="button" aria-pressed={aberta} aria-label={`${aberta ? 'Esconder' : 'Ver'} ${quantidade} cancelado(s) das ${hora}`} onClick={aoAlternar} className={cn('mt-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[0.6875rem] font-bold', cor)}>
+    <button type="button" aria-pressed={aberta} aria-label={`${aberta ? 'Esconder' : 'Ver'} ${quantidade} cancelado(s) das ${hora}`} onClick={aoAlternar} className={cn('relative mt-1 flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-bold after:absolute after:-inset-2 after:content-[""]', cor)}>
       {quantidade}
     </button>
   )
 }
 
-const CLASSE_DO_ROTULO = '-mt-2 block w-10 bg-background text-left text-[0.6875rem] text-neutro-500'
+const CLASSE_DO_ROTULO = 'relative -mt-2 block w-10 bg-background text-left text-xs text-neutro-500'
 
 /** A hora na régua. Com `aoAgendar`, vira botão: é o caminho por teclado e leitor de tela para agendar naquela hora (o toque na grade continua valendo). */
 function RotuloDaHora({ minutos, aoAgendar }: { minutos: number; aoAgendar?: () => void }) {
   const hora = rotuloDaHora(minutos)
   if (!aoAgendar) return <span className={CLASSE_DO_ROTULO}>{hora}</span>
   return (
-    <button type="button" onClick={aoAgendar} aria-label={`Agendar às ${hora}`} className={cn(CLASSE_DO_ROTULO, 'transition hover:text-text-default')}>
+    <button type="button" onClick={aoAgendar} aria-label={`Agendar às ${hora}`} className={cn(CLASSE_DO_ROTULO, 'transition after:absolute after:-inset-y-3 after:inset-x-0 after:content-[""] hover:text-text-default')}>
       {hora}
     </button>
   )

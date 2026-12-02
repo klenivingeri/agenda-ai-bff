@@ -128,14 +128,13 @@ O dono escolhe como a agenda abre os horários, para evitar "buracos mortos" no 
 
 1. **Modo Livre (`FREE`):** o cliente pode escolher **qualquer horário dentro do expediente** (descontando almoço, ocupados e as regras do estilo). Acarreta lacunas por natureza; o estilo Compacto ajuda a reduzi-las.
 
-2. **Modo Sequência (`SEQUENTIAL`, com janela configurável $N$):** o cliente só pode marcar até um certo tempo à frente do que já está ocupado. Isso preenche o dia em ordem e gera menos lacunas.
-   * Se não há nenhum agendamento no dia: libera o horário inicial de abertura (ou a janela inicial configurada, ex.: primeiras 3h do turno).
-   * Com agendamentos no dia: cada atendimento projeta uma janela de **$N$ horas (ou $N$ slots) à frente**, e o cálculo faz a **união** dos intervalos, respeitando o fechamento e descontando o almoço.
-   * **Exemplo:** com a agenda preenchida até as 13h e janela de 3 slots, o cliente só vê **14h, 15h e 16h**. A quantidade é configurável.
-   * **Exemplo da janela de 3h:** agendamento às `08:00` libera `09:00`, `10:00`, `11:00`. Cliente marca às `09:00`: a união libera `10:00`, `11:00` e `12:00`. Cliente marca às `11:00`: libera `10:00` (lacuna interna), `12:00` e `13:00`.
-   * O Sequência só define **quais inícios são oferecidos**; cada início ainda precisa da janela contínua de `D` minutos (2.3.1) e segue o estilo escolhido (2.3.2).
-   * **[Assumido]** A janela é contada a partir do **término** do atendimento (os exemplos apontam para isso) e é calculada **por barbeiro**.
-   * **[Decidido]** No estilo Compacto, o Compacto gera os inícios colados nos vizinhos e o Sequência os filtra pela janela contada a partir do término do último atendimento do barbeiro.
+2. **Modo Sequência (`SEQUENTIAL`, com janela configurável $N$ horas):** o cliente só marca dentro de uma janela de **$N$ horas LIVRES**, contadas a partir da abertura (ou de "agora", hoje: as horas que já passaram não contam). Isso preenche o dia em ordem e gera menos lacunas.
+   * Atendimentos (já com o intervalo), almoço e fora do expediente **não gastam** a janela: a contagem pula por cima deles. É uma janela só: os buracos livres antes dos atendimentos entram primeiro, e o que sobrar vai para depois do último. Se os buracos já somam $N$ horas, nada aparece depois.
+   * **Exemplo ($N$ = 3):** livre 8h–9h, atendimento 9h–10h: a janela é 8h–9h, 10h–11h e 11h–12h. Com almoço das 11h às 13h, a terceira hora vai para 13h–14h.
+   * Sem atendimento no dia: a janela é a das primeiras $N$ horas a partir da abertura (ou de agora).
+   * Atendimento que termina às 10:00 (ou às 10:30 com "ultrapassar o horário" desligado, pois só então vale o término real) abre a contagem a partir daí.
+   * **[Decidido]** `COMPLETED` e `CANCELLED` não ocupam a agenda: o horário volta a ficar livre e entra na contagem.
+   * O Sequência só define **quais inícios são oferecidos**; cada início ainda precisa da janela contínua de `D` minutos (2.3.1).
 
 ### 2.4. Barbeiros & Escolha do Profissional **[Decidido]**
 * **Cada barbeiro tem horário próprio**, por dia da semana: expediente, pausa de almoço e folgas. Quem edita é o admin (ver 2.7).

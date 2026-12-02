@@ -109,29 +109,43 @@ describe('modo Sequência', () => {
     expect(inicios(dia, 60, sequencia)).toEqual(['08:00', '09:00', '10:00'])
   })
 
-  it('exemplo do documento: atendimento às 8:00 libera 9:00, 10:00 e 11:00', () => {
+  it('hoje, sem atendimento, a janela conta a partir de agora e não das horas que já passaram', () => {
+    const horarios = calcularHorariosDoDia([dia], 60, { ...REGRAS, ...sequencia }, h('08:30'))
+    expect(horas(horarios.map((horario) => horario.inicio))).toEqual(['09:00', '10:00', '11:00'])
+  })
+
+  it('atendimento às 8:00 libera 9:00, 10:00 e 11:00', () => {
     expect(inicios({ ...dia, ocupados: [faixa('08:00', '09:00')] }, 60, sequencia)).toEqual(['09:00', '10:00', '11:00'])
   })
 
-  it('exemplo do documento: marcado às 9:00, a união libera 10:00, 11:00 e 12:00', () => {
-    const ocupados = [faixa('08:00', '09:00'), faixa('09:00', '10:00')]
-    expect(inicios({ ...dia, ocupados }, 60, sequencia)).toEqual(['10:00', '11:00', '12:00'])
+  it('a hora livre antes do atendimento conta: livre 8h, marcado 9h e livres 10h e 11h', () => {
+    expect(inicios({ ...dia, ocupados: [faixa('09:00', '10:00')] }, 60, sequencia)).toEqual(['08:00', '10:00', '11:00'])
   })
 
-  it('mantém a lacuna interna e abre a janela depois do último atendimento', () => {
-    const ocupados = [faixa('08:00', '09:00'), faixa('09:00', '10:00'), faixa('11:00', '12:00')]
-    expect(inicios({ ...dia, ocupados }, 60, sequencia)).toEqual(['10:00', '12:00', '13:00', '14:00'])
+  it('o almoço não gasta a janela: a hora que cairia nele vai para depois', () => {
+    const comAlmoco = { ...dia, almoco: faixa('11:00', '13:00'), ocupados: [faixa('09:00', '10:00')] }
+    expect(inicios(comAlmoco, 60, sequencia)).toEqual(['08:00', '10:00', '13:00'])
+  })
+
+  it('os buracos se preenchem primeiro: com 3h livres antes, nada aparece depois', () => {
+    const ocupados = [faixa('09:00', '10:00'), faixa('14:00', '15:00')]
+    expect(inicios({ ...dia, ocupados }, 60, sequencia)).toEqual(['08:00', '10:00', '11:00'])
   })
 
   it('o fechamento corta a janela', () => {
-    const tarde = agenda({ expediente: faixa('08:00', '16:00'), ocupados: [faixa('14:00', '15:00')] })
+    const tarde = agenda({ expediente: faixa('08:00', '16:00'), ocupados: [faixa('08:00', '15:00')] })
     expect(inicios(tarde, 60, sequencia)).toContain('15:00')
     expect(inicios(tarde, 60, sequencia)).not.toContain('16:00')
   })
 
-  it('a janela vem do término do atendimento, sem somar o intervalo', () => {
+  it('o intervalo entra no término antes de contar a janela', () => {
     const ocupado = { ...dia, ocupados: [faixa('08:00', '09:00')] }
-    expect(inicios(ocupado, 60, { ...sequencia, grade: 30, intervaloMin: 30 }).at(-1)).toBe('11:30')
+    expect(inicios(ocupado, 60, { ...sequencia, grade: 30, intervaloMin: 30 }).at(-1)).toBe('12:00')
+  })
+
+  it('com ultrapassar, o término é o do slot da grade: 8h com 1h30 abre a janela às 9h', () => {
+    const ocupado = { ...dia, ocupados: [faixa('08:00', '09:30')] }
+    expect(inicios(ocupado, 90, { ...sequencia, ultrapassaGrade: true })).toEqual(['09:00', '10:00', '11:00'])
   })
 })
 

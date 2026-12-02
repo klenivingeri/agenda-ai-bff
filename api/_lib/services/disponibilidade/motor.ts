@@ -1,6 +1,6 @@
 import { bloqueiosDoDia, cabeSemTocar } from './bloqueios.ts'
 import { gerarCandidatos } from './candidatos.ts'
-import { estaNaRegiao, regiaoDaSequencia } from './janelaSequencia.ts'
+import { limiteDaSequencia } from './janelaSequencia.ts'
 import type { AgendaDoDia, HorarioCalculado, RegrasDeHorario } from './tipos.ts'
 
 /** Com `ultrapassaGrade`, o atendimento marcado ocupa só o horário da grade em que começa, não a duração. */
@@ -18,16 +18,16 @@ function agendaPelaGrade(agenda: AgendaDoDia, regras: RegrasDeHorario): AgendaDo
  * @example
  * // Grade de 15 min, intervalo 0, atendimento de 9:00 às 9:50: o próximo início é 10:00 (600).
  */
-export function calcularInicios(agendaDoDia: AgendaDoDia, duracaoMin: number, regras: RegrasDeHorario): number[] {
+export function calcularInicios(agendaDoDia: AgendaDoDia, duracaoMin: number, regras: RegrasDeHorario, aPartirDe = -Infinity): number[] {
   const agenda = agendaPelaGrade(agendaDoDia, regras)
   const duracao = regras.ultrapassaGrade ? regras.grade : duracaoMin
   const intervalo = regras.ultrapassaGrade ? 0 : regras.intervaloMin
   const bloqueios = bloqueiosDoDia(agenda, intervalo)
-  const regiao = regras.modo === 'SEQUENTIAL' ? regiaoDaSequencia(agenda, regras.janelaHoras) : null
+  const limite = regras.modo === 'SEQUENTIAL' ? limiteDaSequencia(bloqueios, Math.max(agenda.expediente.inicio, aPartirDe), regras.janelaHoras) : Infinity
   return gerarCandidatos(agenda, duracao, regras.grade).filter(
     (inicio) =>
       cabeSemTocar(inicio, duracao, bloqueios) &&
-      (regiao === null || estaNaRegiao(inicio, regiao)),
+      inicio < limite,
   )
 }
 
@@ -37,7 +37,7 @@ export function calcularInicios(agendaDoDia: AgendaDoDia, duracaoMin: number, re
  */
 export function calcularHorariosDoDia(agendas: AgendaDoDia[], duracaoMin: number, regras: RegrasDeHorario, aPartirDe: number): HorarioCalculado[] {
   const porInicio = new Map<number, string[]>()
-  const livres = agendas.flatMap((agenda) => calcularInicios(agenda, duracaoMin, regras).map((inicio) => ({ inicio, barbeiroId: agenda.barbeiroId })))
+  const livres = agendas.flatMap((agenda) => calcularInicios(agenda, duracaoMin, regras, aPartirDe).map((inicio) => ({ inicio, barbeiroId: agenda.barbeiroId })))
   for (const { inicio, barbeiroId } of livres.filter((livre) => livre.inicio > aPartirDe)) {
     porInicio.set(inicio, [...(porInicio.get(inicio) ?? []), barbeiroId])
   }

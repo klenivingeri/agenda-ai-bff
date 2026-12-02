@@ -1,16 +1,20 @@
-import type { AgendaDoDia, Faixa } from './tipos.ts'
+import type { Faixa } from './tipos.ts'
 
 /**
- * Região em que o modo Sequência oferece inícios (docs/explore.md, 2.3.5): a janela inicial a partir da abertura
- * mais uma janela a partir do término de cada atendimento do barbeiro, em união. Contada do término (sem o intervalo).
- * O fechamento e o almoço continuam valendo porque a região só filtra os inícios que o resto do motor já aceitou.
+ * Limite do modo Sequência (docs/explore.md, 2.3.5): o horário em que acabam as `janelaHoras` horas LIVRES contadas a partir
+ * de `partida` (a abertura, ou "agora" hoje). Atendimentos (já com o intervalo), almoço e fora do expediente não gastam a janela:
+ * a contagem pula por cima deles. Os buracos antes dos atendimentos entram primeiro, e o que sobrar vai para depois do último.
+ * Sem limite (`Infinity`) quando o dia acaba antes de completar as horas.
  */
-export function regiaoDaSequencia(agenda: AgendaDoDia, janelaHoras: number): Faixa[] {
-  const largura = janelaHoras * 60
-  const partidas = [agenda.expediente.inicio, ...agenda.ocupados.map((faixa) => faixa.fim)]
-  return partidas.map((partida) => ({ inicio: partida, fim: partida + largura }))
-}
-
-export function estaNaRegiao(inicio: number, regiao: Faixa[]): boolean {
-  return regiao.some((faixa) => inicio >= faixa.inicio && inicio < faixa.fim)
+export function limiteDaSequencia(bloqueios: Faixa[], partida: number, janelaHoras: number): number {
+  let restante = janelaHoras * 60
+  let cursor = partida
+  for (const bloqueio of [...bloqueios].sort((a, b) => a.inicio - b.inicio)) {
+    if (bloqueio.fim <= cursor) continue
+    const livre = Math.max(0, bloqueio.inicio - cursor)
+    if (livre >= restante) return cursor + restante
+    restante -= livre
+    cursor = bloqueio.fim
+  }
+  return Infinity
 }

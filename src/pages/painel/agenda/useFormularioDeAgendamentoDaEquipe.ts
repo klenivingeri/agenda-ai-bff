@@ -17,7 +17,7 @@ export interface FormularioDeAgendamentoDaEquipe {
 }
 
 /** Origem do formulário: dia vazio para agendar, ou os campos de um agendamento (com o código) para editar. */
-export type OrigemDoFormulario = { data: string } | { editando: string; campos: CamposDoAgendamentoDaEquipe }
+export type OrigemDoFormulario = { data: string; hora?: string } |{ editando: string; campos: CamposDoAgendamentoDaEquipe }
 
 /** Salva o formulário: cria (uma ou mais pessoas) ou, com `editando`, troca o agendamento existente. Devolve o aviso de sucesso. */
 async function salvar(origem: OrigemDoFormulario, campos: CamposDoAgendamentoDaEquipe): Promise<string> {
@@ -32,7 +32,7 @@ async function salvar(origem: OrigemDoFormulario, campos: CamposDoAgendamentoDaE
 /** Estado e envio do formulário "Agendar" (o dia e uma linha por pessoa) ou "Editar". `aoConcluir` recarrega a agenda e fecha o modal. */
 export function useFormularioDeAgendamentoDaEquipe(origem: OrigemDoFormulario, barbeiros: readonly BarbeiroPublicoDto[], aoConcluir: () => Promise<void>): FormularioDeAgendamentoDaEquipe {
   const proximaChave = useRef(1)
-  const [campos, definirCampos] = useState<CamposDoAgendamentoDaEquipe>(() => ('editando' in origem ? origem.campos : { data: origem.data, pessoas: [novaPessoa(0, barbeiros)] }))
+  const [campos, definirCampos] = useState<CamposDoAgendamentoDaEquipe>(() => ('editando' in origem ? origem.campos : { data: origem.data, pessoas: [{ ...novaPessoa(0, barbeiros), hora: origem.hora ?? '' }] }))
   const comSessao = useComSessaoVencida()
   const { mostrar } = useToast()
 

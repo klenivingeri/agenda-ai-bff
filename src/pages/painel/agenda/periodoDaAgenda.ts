@@ -1,5 +1,4 @@
 import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
-import { diaDaSemana } from '@/lib/dias.ts'
 
 export type VisaoDaAgenda = 'dia' | 'semana' | 'mes'
 
@@ -25,11 +24,14 @@ function diasDoMes(data: string): number {
   return new Date(Date.UTC(ano, mes, 0)).getUTCDate()
 }
 
-/** O que pedir ao servidor para cada visão: Dia é o dia escolhido, Semana vai de domingo a sábado e Mês é o mês inteiro do dia escolhido. */
+/** Quantos dias a Semana mostra: o dia escolhido (hoje) e os 6 seguintes. */
+const DIAS_DA_SEMANA = 7
+
+/** O que pedir ao servidor para cada visão: Dia é o dia escolhido, Semana é o dia escolhido e os 6 seguintes e Mês é o mês inteiro do dia escolhido. */
 export function periodoDaVisao(visao: VisaoDaAgenda, data: string): { data: string; dias: number } {
   if (visao === 'dia') return { data, dias: 1 }
   if (visao === 'mes') return { data: `${data.slice(0, 8)}01`, dias: diasDoMes(data) }
-  return { data: somarDiasDaData(data, -diaDaSemana(data)), dias: 7 }
+  return { data, dias: DIAS_DA_SEMANA }
 }
 
 /** Para onde o botão anterior/próximo leva: um dia, uma semana ou um mês (no mês, o dia vira o 1º do mês vizinho). */
@@ -73,13 +75,12 @@ export function contarDoDia(cancelados: readonly AgendamentoPainelDto[], data: s
 export const ehCancelado = (agendamento: Pick<AgendamentoPainelDto, 'status'>): boolean => agendamento.status === 'CANCELLED'
 
 /**
- * Em qual aba cabe cada dia com pendência (a de hoje é a do dia): hoje fica no Dia, o resto da semana de hoje na Semana
+ * Em qual aba cabe cada dia com pendência (a de hoje é a do dia): hoje fica no Dia, os 6 dias seguintes na Semana
  * e o que passa disso, no Mês. Dá a bolinha de cada aba.
  */
 export function avisosDasVisoes(diasComPendencia: readonly string[], hoje: string): Record<VisaoDaAgenda, boolean> {
-  const inicio = somarDiasDaData(hoje, -diaDaSemana(hoje))
-  const fim = somarDiasDaData(inicio, 7)
-  const naSemana = (dia: string) => dia >= inicio && dia < fim
+  const fim = somarDiasDaData(hoje, DIAS_DA_SEMANA)
+  const naSemana = (dia: string) => dia >= hoje && dia < fim
   return {
     dia: diasComPendencia.includes(hoje),
     semana: diasComPendencia.some((dia) => dia !== hoje && naSemana(dia)),

@@ -80,6 +80,12 @@ export function distribuirEmColunas<T extends Intervalo>(itens: readonly T[], aE
   return saida
 }
 
+/** Horário "HH:mm" (de meia em meia hora) do ponto da grade em que o usuário clicou; `deslocamentoY` em px a partir do topo da grade. */
+export function horaDoClique(deslocamentoY: number, inicioDaGrade: number): string {
+  const minutos = inicioDaGrade + Math.floor(((deslocamentoY / ALTURA_DA_HORA) * 60) / 30) * 30
+  return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`
+}
+
 /** Hora cheia (em minutos desde 00:00) em que o agendamento começa neste dia: a linha da grade sob a qual ele fica. */
 export const horaCheiaDoInicio = (agendamento: AgendamentoPainelDto, fuso: string, data: string): number =>
   Math.floor(minutosNoDia(agendamento.inicio, fuso, data) / 60) * 60

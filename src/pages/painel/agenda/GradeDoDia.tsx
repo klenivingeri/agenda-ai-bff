@@ -1,8 +1,8 @@
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
 import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
 import { cn } from '@/lib/cn.ts'
 import { horaNoFuso } from '@/lib/dias.ts'
-import { ALTURA_DA_HORA, blocosDoDia, canceladosPorHora, faixaDaGrade, horaCheiaDoInicio, type BlocoDaGrade } from './gradeDaAgenda.ts'
+import { ALTURA_DA_HORA, blocosDoDia, canceladosPorHora, faixaDaGrade, horaCheiaDoInicio, horaDoClique, type BlocoDaGrade } from './gradeDaAgenda.ts'
 import { ehCancelado, estaPendente } from './periodoDaAgenda.ts'
 
 interface GradeDoDiaProps {
@@ -11,6 +11,8 @@ interface GradeDoDiaProps {
   itens: AgendamentoPainelDto[]
   fuso: string
   aoAbrir: (codigo: string) => void
+  /** Quando existe, tocar num espaço vazio da grade chama isto com o horário "HH:mm" do ponto tocado. */
+  aoAgendarEm?: (hora: string) => void
 }
 
 const pixels = (minutos: number): number => (minutos / 60) * ALTURA_DA_HORA
@@ -106,15 +108,45 @@ function RiscoDaHora({ minutos, topo, cancelados, aberta, aoAlternar }: RiscoDaH
   )
 }
 
+/** Toque em qualquer ponto da grade (inclusive na régua de horas, para o caso de um agendamento ocupar toda a largura) que não seja um botão: agenda no horário tocado. */
+function agendarSeVazio(e: MouseEvent<HTMLDivElement>, inicioDaGrade: number, aoAgendarEm: (hora: string) => void) {
+  if ((e.target as HTMLElement).closest('button')) return
+  aoAgendarEm(horaDoClique(e.clientY - e.currentTarget.getBoundingClientRect().top, inicioDaGrade))
+}
+
+const LIMITE_DO_ARRASTO = 8
+
+/** Tocar e arrastar (rolar a tela) não é um toque: o clique que sobra da soltura é descartado antes de chegar aos filhos. */
+function useIgnorarArrasto() {
+  const origem = useRef({ x: 0, y: 0 })
+  const arrastou = useRef(false)
+
+  return {
+    onPointerDownCapture: (e: PointerEvent<HTMLDivElement>) => {
+      origem.current = { x: e.clientX, y: e.clientY }
+      arrastou.current = false
+    },
+    onPointerMoveCapture: (e: PointerEvent<HTMLDivElement>) => {
+      const distancia = Math.hypot(e.clientX - origem.current.x, e.clientY - origem.current.y)
+      if (distancia > LIMITE_DO_ARRASTO) arrastou.current = true
+    },
+    onClickCapture: (e: MouseEvent<HTMLDivElement>) => {
+      if (arrastou.current) e.stopPropagation()
+      arrastou.current = false
+    },
+  }
+}
+
 /** Dia em grade de horas, como o Google Agenda: régua de horas à esquerda, riscos a cada hora e cada agendamento no seu horário. */
-export function GradeDoDia({ data, itens, fuso, aoAbrir }: GradeDoDiaProps) {
+export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm }: GradeDoDiaProps) {
   const [abertas, alternar] = useHorasAbertas()
+  const ignorarArrasto = useIgnorarArrasto()
   const porHora = canceladosPorHora(itens, fuso, data)
   const faixa = faixaDaGrade(blocosDoDia(itens, fuso, data)) // conta os escondidos: a altura não muda ao abrir a bolinha
   const mostrados = itens.filter((item) => !ehCancelado(item) || abertas.has(horaCheiaDoInicio(item, fuso, data)))
 
   return (
-    <div className="relative" style={{ height: pixels(faixa.fim - faixa.inicio) }}>
+    <div {...ignorarArrasto} className={cn('relative', aoAgendarEm && 'cursor-cell')} style={{ height: pixels(faixa.fim - faixa.inicio) }} onClick={aoAgendarEm && ((e) => agendarSeVazio(e, faixa.inicio, aoAgendarEm))}>
       {horasDaFaixa(faixa.inicio, faixa.fim).map((minutos) => (
         <RiscoDaHora key={minutos} minutos={minutos} topo={pixels(minutos - faixa.inicio)} cancelados={porHora.get(minutos) ?? 0} aberta={abertas.has(minutos)} aoAlternar={() => alternar(minutos)} />
       ))}

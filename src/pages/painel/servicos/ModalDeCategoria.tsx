@@ -18,7 +18,7 @@ export function ModalDeCategoria({ categoria, aoFechar, aoConcluir }: ModalDeCat
   const { campos, mudar, envio } = useFormularioDeCategoria(categoria, aoConcluir)
 
   return (
-    <Modal titulo={categoria ? 'Editar categoria' : 'Nova categoria'} aoFechar={aoFechar}>
+    <Modal deCima titulo={categoria ? 'Editar categoria' : 'Nova categoria'} aoFechar={aoFechar}>
       <form onSubmit={envio.enviar} className="space-y-4" noValidate>
         <CampoDeTexto rotulo="Nome" required maxLength={LIMITES_CATALOGO.nomeCategoria} value={campos.nome} onChange={(e) => mudar({ nome: e.target.value })} />
         <CampoDeTexto rotulo="Subcategorias" dica="Separe por vírgula (ex.: Social, Degradê)." value={campos.subcategorias} onChange={(e) => mudar({ subcategorias: e.target.value })} />

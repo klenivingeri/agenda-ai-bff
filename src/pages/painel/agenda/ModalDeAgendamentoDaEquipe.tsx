@@ -1,22 +1,20 @@
 import { Plus } from 'lucide-react'
 import type { AgendamentoPainelDto, SitePublicoDto } from '../../../../shared/contracts.ts'
 import { Button } from '@/components/ui/Button.tsx'
-import { CampoDeTexto } from '@/components/ui/Field.tsx'
-import { ErrorState } from '@/components/ui/ErrorState.tsx'
 import { MensagemDeErro } from '@/components/ui/MensagemDeErro.tsx'
 import { Modal } from '@/components/ui/Modal.tsx'
-import { Skeleton } from '@/components/ui/Skeleton.tsx'
-import { descreverDia } from '@/lib/dias.ts'
-import { buscarSitePublico } from '@/services/siteService.ts'
+import { useSite } from '@/site/siteContext.ts'
 import { RodapeDoFormulario } from '../servicos/RodapeDoFormulario.tsx'
-import { useRecursoDoPainel } from '../useRecursoDoPainel.ts'
 import { camposDaEdicao } from './camposDoAgendamentoDaEquipe.ts'
+import { horaMaisProxima, horasDoDia } from './horasDoAgendamento.ts'
 import { PessoaDoAgendamento } from './PessoaDoAgendamento.tsx'
 import { useFormularioDeAgendamentoDaEquipe, type FormularioDeAgendamentoDaEquipe, type OrigemDoFormulario } from './useFormularioDeAgendamentoDaEquipe.ts'
 
 interface ModalDeAgendamentoDaEquipeProps {
   /** Dia que a janela abre preenchido, "AAAA-MM-DD"; dá para trocar no formulário. */
   data: string
+  /** Horário "HH:mm" que o select já traz escolhido (clique na grade); sem ele o select pede para escolher. */
+  hora?: string
   aoFechar: () => void
   /** Recarrega a agenda depois de criar ou editar; o modal fecha em seguida. */
   aoCriar: () => Promise<void>
@@ -28,17 +26,18 @@ interface FormularioProps extends ModalDeAgendamentoDaEquipeProps {
   site: SitePublicoDto
 }
 
-/** Uma linha por pessoa; a remoção só aparece quando há mais de uma. */
+/** Uma linha por pessoa; a remoção só aparece quando há mais de uma. O dia (um só) fica na primeira; o horário segue o expediente do barbeiro. */
 function ListaDePessoas({ formulario, site, editando }: { formulario: FormularioDeAgendamentoDaEquipe; site: SitePublicoDto; editando: boolean }) {
-  const { pessoas } = formulario.campos
+  const { pessoas, data } = formulario.campos
+  const { grade, funcionamento, clienteEscolheBarbeiro } = site.configuracao
   return pessoas.map((pessoa, indice) => (
-    <PessoaDoAgendamento key={pessoa.chave} indice={indice} pessoa={pessoa} barbeiros={site.barbeiros} categorias={site.categorias} podeRemover={pessoas.length > 1} somenteAgendamento={editando} aoMudar={(parcial) => formulario.mudarPessoa(indice, parcial)} aoRemover={() => formulario.removerPessoa(indice)} />
+    <PessoaDoAgendamento key={pessoa.chave} indice={indice} pessoa={pessoa} mostrarBarbeiro={clienteEscolheBarbeiro && site.barbeiros.length > 1} barbeiros={site.barbeiros} categorias={site.categorias} horas={horasDoDia({ barbeiro: site.barbeiros.find((b) => b.id === pessoa.barbeiroId), funcionamento, data, grade, atual: pessoa.hora })} dia={indice === 0 ? { valor: data, aoMudar: formulario.mudarData } : undefined} podeRemover={pessoas.length > 1} somenteAgendamento={editando} aoMudar={(parcial) => formulario.mudarPessoa(indice, parcial)} aoRemover={() => formulario.removerPessoa(indice)} />
   ))
 }
 
 /** Edição abre com os campos do agendamento; "Agendar" abre só com o dia. */
-function origemDoFormulario({ data, edicao }: ModalDeAgendamentoDaEquipeProps, site: SitePublicoDto): OrigemDoFormulario {
-  if (!edicao) return { data }
+function origemDoFormulario({ data, hora, edicao }: ModalDeAgendamentoDaEquipeProps, site: SitePublicoDto): OrigemDoFormulario {
+  if (!edicao) return { data, hora: hora && horaMaisProxima(horasDoDia({ barbeiro: site.barbeiros[0], funcionamento: site.configuracao.funcionamento, data, grade: site.configuracao.grade, atual: '' }), hora) }
   return { editando: edicao.agendamento.codigo, campos: camposDaEdicao(edicao.agendamento, site.categorias, edicao.fuso) }
 }
 
@@ -61,7 +60,6 @@ function Formulario({ site, ...props }: FormularioProps) {
 
   return (
     <form onSubmit={formulario.envio.enviar} className="space-y-4" noValidate>
-      <CampoDeTexto rotulo="Dia" required type="date" value={formulario.campos.data} onChange={(e) => formulario.mudarData(e.target.value)} />
       <ListaDePessoas formulario={formulario} site={site} editando={Boolean(edicao)} />
       {!edicao && <BotaoAdicionarPessoa aoAdicionar={formulario.adicionarPessoa} />}
       <MensagemDeErro mensagem={formulario.envio.erro} />
@@ -70,15 +68,16 @@ function Formulario({ site, ...props }: FormularioProps) {
   )
 }
 
-/** Agenda uma ou mais pessoas em qualquer dia e horário, já confirmadas. Os barbeiros e o catálogo vêm do site público. */
+/**
+ * Agenda uma ou mais pessoas em qualquer dia e horário, já confirmadas. Os barbeiros e o catálogo vêm do site
+ * público que o painel já carregou ao entrar (e guardou no navegador): abrir o modal não busca nada de novo.
+ */
 export function ModalDeAgendamentoDaEquipe(props: ModalDeAgendamentoDaEquipeProps) {
-  const { estado, tentarDeNovo } = useRecursoDoPainel(buscarSitePublico)
+  const { site } = useSite()
 
   return (
-    <Modal titulo={props.edicao ? 'Editar agendamento' : `Agendar · ${descreverDia(props.data)}`} aoFechar={props.aoFechar}>
-      {estado.situacao === 'carregando' && <Skeleton className="h-48" />}
-      {estado.situacao === 'erro' && <ErrorState mensagem={estado.mensagem} aoTentarDeNovo={() => void tentarDeNovo()} />}
-      {estado.situacao === 'pronto' && <Formulario {...props} site={estado.dados} />}
+    <Modal deCima titulo={props.edicao ? 'Editar agendamento' : 'Agendar'} aoFechar={props.aoFechar}>
+      <Formulario {...props} site={site} />
     </Modal>
   )
 }

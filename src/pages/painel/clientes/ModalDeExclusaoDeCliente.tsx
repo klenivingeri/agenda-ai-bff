@@ -29,7 +29,7 @@ export function ModalDeExclusaoDeCliente({ cliente, aoFechar, aoExcluir }: Modal
   const envio = useExcluirCliente(cliente, aoExcluir)
 
   return (
-    <Modal titulo={`Excluir ${cliente.nome}?`} aoFechar={aoFechar}>
+    <Modal deCima titulo={`Excluir ${cliente.nome}?`} aoFechar={aoFechar}>
       <form onSubmit={envio.enviar} className="space-y-4">
         <p className="text-sm text-neutro-600">Apaga o nome e o telefone. O histórico dos agendamentos antigos fica, sem o nome. Não dá para desfazer. Quem tem agendamento ativo não pode ser excluído: cancele ou conclua antes.</p>
         <MensagemDeErro mensagem={envio.erro} />

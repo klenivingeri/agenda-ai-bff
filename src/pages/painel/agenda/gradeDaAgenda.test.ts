@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { distribuirEmColunas, faixaDaGrade, minutosNoDia } from './gradeDaAgenda.ts'
+import { ALTURA_DA_HORA, distribuirEmColunas, faixaDaGrade, horaDoClique, minutosNoDia } from './gradeDaAgenda.ts'
 
 const FUSO = 'America/Sao_Paulo'
+
+describe('horaDoClique', () => {
+  it('converte a altura do clique em horário de meia em meia hora, a partir do início da grade', () => {
+    expect(horaDoClique(0, 8 * 60)).toBe('08:00')
+    expect(horaDoClique(ALTURA_DA_HORA * 1.6, 8 * 60)).toBe('09:30')
+  })
+})
 
 describe('minutosNoDia', () => {
   it('lê o horário no fuso da barbearia', () => {

@@ -110,7 +110,7 @@ export function ModalDoAgendamento(props: ModalDoAgendamentoProps) {
   if (editando) return <ModalDeAgendamentoDaEquipe data="" edicao={{ agendamento, fuso }} aoFechar={() => definirEditando(false)} aoCriar={async () => { await aoAlterado(); aoFechar() }} />
 
   return (
-    <Modal titulo="Agendamento" acoes={<BotaoEditar agendamento={agendamento} aoEditar={() => definirEditando(true)} />} aoFechar={aoFechar}>
+    <Modal deCima titulo="Agendamento" acoes={<BotaoEditar agendamento={agendamento} aoEditar={() => definirEditando(true)} />} aoFechar={aoFechar}>
       <div className="space-y-3">
         <ContatoDoCliente agendamento={agendamento} />
         <CartaoDoAgendamento agendamento={agendamento} fuso={fuso} />

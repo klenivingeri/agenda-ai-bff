@@ -48,13 +48,13 @@ function NavegacaoDeDias({ visao, data, aoAndar, aoIrParaHoje }: Pick<BarraDaAge
   )
 }
 
-/** Navegação entre períodos (fora da visão Dia, que fica no dia de hoje) e filtro de barbeiro (só aparece com mais de um). */
+/** Navegação entre meses (só na visão Mês; Dia fica em hoje e Semana mostra os dias em abas) e filtro de barbeiro (só aparece com mais de um). */
 export function BarraDaAgenda({ visao, data, aoAndar, aoIrParaHoje, barbeiros, barbeiroId, aoMudarBarbeiro }: BarraDaAgendaProps) {
   const abasDeBarbeiro = [{ id: TODOS, rotulo: 'Todos' }, ...barbeiros.map((barbeiro) => ({ id: barbeiro.id, rotulo: barbeiro.nome }))]
 
   return (
     <div className="space-y-2">
-      {visao !== 'dia' && <NavegacaoDeDias visao={visao} data={data} aoAndar={aoAndar} aoIrParaHoje={aoIrParaHoje} />}
+      {visao === 'mes' && <NavegacaoDeDias visao={visao} data={data} aoAndar={aoAndar} aoIrParaHoje={aoIrParaHoje} />}
       {barbeiros.length > 1 && <PillTabs abas={abasDeBarbeiro} ativa={barbeiroId ?? TODOS} aoMudar={(id) => aoMudarBarbeiro(id === TODOS ? null : id)} rotulo="Barbeiro" />}
     </div>
   )

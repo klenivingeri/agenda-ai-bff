@@ -20,7 +20,7 @@ export function ModalDeServico({ servico, categorias, aoFechar, aoConcluir }: Mo
   const { campos, mudar, envio } = useFormularioDeServico(servico, categorias[0]?.id ?? '', aoConcluir)
 
   return (
-    <Modal titulo={servico ? 'Editar serviço' : 'Novo serviço'} aoFechar={aoFechar}>
+    <Modal deCima titulo={servico ? 'Editar serviço' : 'Novo serviço'} aoFechar={aoFechar}>
       <form onSubmit={envio.enviar} className="space-y-4" noValidate>
         <CamposBasicosDoServico campos={campos} categorias={categorias} aoMudar={mudar} />
         <EditorDePerguntas perguntas={campos.perguntas} aoMudar={(perguntas) => mudar({ perguntas })} />

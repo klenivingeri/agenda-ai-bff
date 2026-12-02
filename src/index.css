@@ -111,6 +111,7 @@
 
   --animate-fade-in: fade-in 0.2s ease-out;
   --animate-sheet-up: sheet-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-sheet-down: sheet-down 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-pop-in: pop-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-toast-in: toast-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-slide-from-right: slide-from-right 0.25s ease-out;
@@ -122,6 +123,10 @@
   }
   @keyframes sheet-up {
     from { transform: translateY(100%); opacity: 0.6; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes sheet-down {
+    from { transform: translateY(-100%); opacity: 0.6; }
     to { transform: translateY(0); opacity: 1; }
   }
   @keyframes pop-in {

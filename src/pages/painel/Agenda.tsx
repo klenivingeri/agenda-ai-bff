@@ -20,10 +20,20 @@ import { useRecursoDoPainel } from './useRecursoDoPainel.ts'
 /** Data de hoje do aparelho só para a primeira busca; a tela passa a usar o `hoje` que o servidor devolve (fuso da barbearia). */
 const hojeDoAparelho = (): string => new Date().toLocaleDateString('en-CA')
 
-/** Visão, forma (lembrada neste aparelho), dia, filtro de barbeiro e agendamento aberto; e a carga da agenda do período escolhido. */
-function useAgenda() {
-  const [visao, definirVisao] = useState<VisaoDaAgenda>('dia')
+/** Forma do dia (grade ou lista), lembrada neste aparelho. */
+function useForma(): [FormaDaAgenda, (nova: FormaDaAgenda) => void] {
   const [forma, definirFormaNaTela] = useState<FormaDaAgenda>(() => lerForma(storage))
+  const definirForma = (nova: FormaDaAgenda) => {
+    salvarForma(nova, storage)
+    definirFormaNaTela(nova)
+  }
+  return [forma, definirForma]
+}
+
+/** Visão, forma, dia, filtro de barbeiro e agendamento aberto; e a carga da agenda do período escolhido. */
+function useAgenda() {
+  const [visao, definirVisaoNaTela] = useState<VisaoDaAgenda>('dia')
+  const [forma, definirForma] = useForma()
   const [data, definirData] = useState(hojeDoAparelho)
   const [barbeiroId, definirBarbeiroId] = useState<string | null>(null)
   const [aberto, definirAberto] = useState<string | null>(null)
@@ -31,9 +41,11 @@ function useAgenda() {
   const buscar = useCallback(() => buscarAgenda(periodo.data, periodo.dias), [periodo.data, periodo.dias])
   const recurso = useRecursoDoPainel(buscar)
   const cancelados = useOcultarCancelados()
-  const definirForma = (nova: FormaDaAgenda) => {
-    salvarForma(nova, storage)
-    definirFormaNaTela(nova)
+  const hoje = recurso.estado.situacao === 'pronto' ? recurso.estado.dados.hoje : hojeDoAparelho()
+  /** Dia e Semana partem sempre de hoje (a Semana é hoje e os 6 dias seguintes); só o Mês anda por outros meses. */
+  const definirVisao = (nova: VisaoDaAgenda) => {
+    if (nova !== 'mes') definirData(hoje)
+    definirVisaoNaTela(nova)
   }
   const andar = (sentido: -1 | 1) => definirData((atual) => moverData(visao, atual, sentido))
   return { visao, definirVisao, forma, definirForma, data, definirData, barbeiroId, definirBarbeiroId, aberto, definirAberto, periodo, andar, ...cancelados, ...recurso }

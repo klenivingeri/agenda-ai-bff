@@ -29,12 +29,20 @@ function CabecalhoDoModal({ idDoTitulo, titulo, acoes, aoFechar }: CabecalhoProp
   )
 }
 
-const CLASSES_DO_FUNDO =
-  'fixed inset-0 z-50 flex animate-fade-in items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center sm:p-4'
+const FUNDO = 'fixed inset-0 z-50 flex animate-fade-in justify-center bg-black/40 backdrop-blur-sm sm:items-center sm:p-4'
+const JANELA = 'max-h-[92dvh] w-full overflow-y-auto bg-bg-component p-5 shadow-xl ring-1 ring-neutro-200 outline-none sm:max-w-md sm:animate-pop-in sm:rounded-2xl sm:pb-5 sm:pt-5'
 
-// Celular: folha que sobe da base. A partir de `sm`: janela central.
-const CLASSES_DA_JANELA =
-  'max-h-[92dvh] w-full animate-sheet-up overflow-y-auto rounded-t-2xl bg-bg-component p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl ring-1 ring-neutro-200 outline-none sm:max-w-md sm:animate-pop-in sm:rounded-2xl sm:pb-5'
+// Celular: folha que sobe da base, ou desce do topo (`deCima`: o teclado não cobre os campos de texto). A partir de `sm`: janela central.
+const POR_ORIGEM = {
+  base: {
+    fundo: `${FUNDO} items-end`,
+    janela: `${JANELA} animate-sheet-up rounded-t-2xl pb-[calc(1.25rem+env(safe-area-inset-bottom))]`,
+  },
+  topo: {
+    fundo: `${FUNDO} items-start`,
+    janela: `${JANELA} animate-sheet-down rounded-b-2xl pt-[calc(1.25rem+env(safe-area-inset-top))]`,
+  },
+} as const
 
 /** Só fecha se o clique começou E terminou no fundo: arrastar de dentro da janela para fora não fecha. */
 function useFecharPeloFundo(aoFechar: () => void) {
@@ -54,6 +62,8 @@ interface ModalProps {
   /** Botões de ícone ao lado do X do cabeçalho (ex.: editar). */
   acoes?: ReactNode
   aoFechar: () => void
+  /** No celular a folha desce do topo em vez de subir da base: com o teclado aberto, os campos de texto ficam à vista. */
+  deCima?: boolean
   children: ReactNode
 }
 
@@ -61,7 +71,8 @@ interface ModalProps {
  * Modal único do app: folha no celular, janela no computador. Fecha no X, no Esc e ao tocar no fundo.
  * Quem usa decide quando montar: `{aberto && <Modal ... />}`.
  */
-export function Modal({ titulo, acoes, aoFechar, children }: ModalProps) {
+export function Modal({ titulo, acoes, aoFechar, deCima = false, children }: ModalProps) {
+  const classes = POR_ORIGEM[deCima ? 'topo' : 'base']
   const idDoTitulo = useId()
   const janela = useRef<HTMLDivElement>(null)
   useTeclaEscape(aoFechar)
@@ -71,8 +82,8 @@ export function Modal({ titulo, acoes, aoFechar, children }: ModalProps) {
   const { aoPressionar, aoClicar } = useFecharPeloFundo(aoFechar)
 
   return createPortal(
-    <div className={CLASSES_DO_FUNDO} onPointerDown={aoPressionar} onClick={aoClicar}>
-      <div ref={janela} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={idDoTitulo} className={CLASSES_DA_JANELA}>
+    <div className={classes.fundo} onPointerDown={aoPressionar} onClick={aoClicar}>
+      <div ref={janela} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={idDoTitulo} className={classes.janela}>
         <CabecalhoDoModal idDoTitulo={idDoTitulo} titulo={titulo} acoes={acoes} aoFechar={aoFechar} />
         {children}
       </div>

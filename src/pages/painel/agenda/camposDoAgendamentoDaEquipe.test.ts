@@ -12,7 +12,7 @@ const campos = (...pessoas: CamposDaPessoa[]): CamposDoAgendamentoDaEquipe => ({
 
 describe('novaPessoa', () => {
   it('a primeira começa às 09:00 com o primeiro barbeiro', () => {
-    expect(novaPessoa(0, barbeiros)).toMatchObject({ hora: '09:00', barbeiroId: 'a', itens: [] })
+    expect(novaPessoa(0, barbeiros)).toMatchObject({ hora: '', barbeiroId: 'a', itens: [] })
   })
 
   it('a seguinte repete o horário e passa para o próximo barbeiro, voltando ao primeiro no fim', () => {

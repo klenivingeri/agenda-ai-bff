@@ -90,7 +90,7 @@ function FormularioDoMembro({ membro, funcionamento, aoFechar, aoConcluir }: Mod
 /** Convida ou edita alguém da equipe. */
 export function ModalDeMembro(props: ModalDeMembroProps) {
   return (
-    <Modal titulo={props.membro ? 'Editar membro' : 'Novo membro'} aoFechar={props.aoFechar}>
+    <Modal deCima titulo={props.membro ? 'Editar membro' : 'Novo membro'} aoFechar={props.aoFechar}>
       <FormularioDoMembro {...props} />
     </Modal>
   )

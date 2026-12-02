@@ -58,6 +58,11 @@ export function descreverDiaEHora(iso: string, fuso: string): string {
   return `${partes({ day: 'numeric' })} · ${partes({ weekday: 'long' })} · ${horaNoFuso(iso, fuso)}`
 }
 
+/** "Qua" para "2026-12-02": o dia da semana com 3 letras. */
+export function nomeCurtoDoDia(data: string): string {
+  return NOMES_CURTOS[diaDaSemana(data)] ?? ''
+}
+
 /** "Hoje 21/11", "Amanhã 22/11", "Seg 23/11". `indice` é a posição do dia na semana mostrada (0 = hoje). */
 export function rotuloDoDia(data: string, indice: number): string {
   const [, mes, dia] = data.split('-')

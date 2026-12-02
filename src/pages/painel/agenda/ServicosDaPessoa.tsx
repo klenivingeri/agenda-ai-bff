@@ -2,6 +2,8 @@ import { X } from 'lucide-react'
 import type { CategoriaDto, ItemDoPedidoDto, PerguntaServicoDto, ServicoDto } from '../../../../shared/contracts.ts'
 import { Button } from '@/components/ui/Button.tsx'
 import { CampoDeSelecao } from '@/components/ui/Field.tsx'
+import { formatarDuracao, formatarPreco } from '@/lib/formatacao.ts'
+import { indexarServicos, valorDoItem, type ValorDoItem } from '@/lib/pedido/calculo.ts'
 import { itemDoServico } from './camposDoAgendamentoDaEquipe.ts'
 
 interface ServicosDaPessoaProps {
@@ -30,10 +32,27 @@ function PerguntaDoServico({ pergunta, resposta, aoResponder }: { pergunta: Perg
   )
 }
 
+/** Tempo e custo, já com o ajuste das respostas. */
+function ValorDoServico({ valor }: { valor: ValorDoItem }) {
+  return <p className="text-xs text-neutro-500">{formatarDuracao(valor.duracaoMin)} · {formatarPreco(valor.preco)}</p>
+}
+
+/** Soma de todos os serviços da pessoa; só aparece com ao menos um serviço escolhido. */
+function TotalDaPessoa({ valores }: { valores: ValorDoItem[] }) {
+  if (valores.length === 0) return null
+  const total = valores.reduce((soma, valor) => ({ duracaoMin: soma.duracaoMin + valor.duracaoMin, preco: soma.preco + valor.preco }), { duracaoMin: 0, preco: 0 })
+  return (
+    <p className="flex justify-between gap-2 text-sm font-semibold text-text-default">
+      <span>Tempo total: {formatarDuracao(total.duracaoMin)}</span>
+      <span>Total: {formatarPreco(Math.round(total.preco * 100) / 100)}</span>
+    </p>
+  )
+}
+
 /** Um serviço escolhido, com uma seleção por pergunta dele (tamanho, tipo...). */
 function ItemEscolhido({ servico, item, aoMudar, aoRemover }: ItemEscolhidoProps) {
   return (
-    <li className="space-y-2 rounded-lg bg-neutro-100 p-3">
+    <li className="min-w-48 flex-1 space-y-2 rounded-lg bg-neutro-100 p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold text-text-default">{servico.nome}</span>
         <Button variante="fantasma" tamanho="icone" aria-label={`Remover ${servico.nome}`} onClick={aoRemover}>
@@ -43,6 +62,7 @@ function ItemEscolhido({ servico, item, aoMudar, aoRemover }: ItemEscolhidoProps
       {servico.perguntas.map((pergunta) => (
         <PerguntaDoServico key={pergunta.id} pergunta={pergunta} resposta={item.respostas[pergunta.id] ?? 0} aoResponder={(posicao) => aoMudar({ ...item, respostas: { ...item.respostas, [pergunta.id]: posicao } })} />
       ))}
+      <ValorDoServico valor={valorDoItem(servico, item.respostas)} />
     </li>
   )
 }
@@ -68,16 +88,18 @@ function SeletorDeServico({ categorias, aoEscolher }: { categorias: readonly Cat
 
 /** Os serviços de uma pessoa: os já escolhidos (com as perguntas) e o seletor para adicionar mais. */
 export function ServicosDaPessoa({ categorias, itens, aoMudar }: ServicosDaPessoaProps) {
-  const porId = new Map(categorias.flatMap((categoria) => categoria.servicos).map((servico) => [servico.id, servico]))
+  const porId = indexarServicos(categorias)
+  const valores = itens.flatMap((item) => { const servico = porId.get(item.servicoId); return servico ? [valorDoItem(servico, item.respostas)] : [] })
   return (
     <div className="space-y-2">
-      <ul className="space-y-2">
+      <ul className="flex flex-wrap gap-2">
         {itens.map((item, indice) => {
           const servico = porId.get(item.servicoId)
           if (!servico) return null
           return <ItemEscolhido key={`${item.servicoId}-${indice}`} servico={servico} item={item} aoMudar={(novo) => aoMudar(itens.map((atual, posicao) => (posicao === indice ? novo : atual)))} aoRemover={() => aoMudar(itens.filter((_, posicao) => posicao !== indice))} />
         })}
       </ul>
+      <TotalDaPessoa valores={valores} />
       <SeletorDeServico categorias={categorias} aoEscolher={(servico) => aoMudar([...itens, itemDoServico(servico)])} />
     </div>
   )

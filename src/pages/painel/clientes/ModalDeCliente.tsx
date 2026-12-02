@@ -68,7 +68,7 @@ export function ModalDeCliente({ cliente, aoFechar, aoAlterar }: ModalDeClienteP
 
   return (
     <>
-      <Modal titulo={cliente.nome} aoFechar={aoFechar}>
+      <Modal deCima titulo={cliente.nome} aoFechar={aoFechar}>
         <CorpoDoModal estado={estado} tentarDeNovo={tentarDeNovo} aoSalvar={salvar} aoExcluir={() => definirExcluindo(true)} />
       </Modal>
       {excluindo && <ModalDeExclusaoDeCliente cliente={cliente} aoFechar={() => definirExcluindo(false)} aoExcluir={excluir} />}

@@ -20,13 +20,11 @@ export interface CamposDoAgendamentoDaEquipe {
   pessoas: CamposDaPessoa[]
 }
 
-const HORA_PADRAO = '09:00'
-
-/** Pessoa nova: repete o horário da anterior e passa para o barbeiro seguinte da lista, que é o caso do grupo atendido em paralelo. */
+/** Pessoa nova: começa sem horário (o select pede para escolher), repete o da anterior e passa para o barbeiro seguinte da lista, que é o caso do grupo atendido em paralelo. */
 export function novaPessoa(chave: number, barbeiros: readonly { id: string }[], anterior?: CamposDaPessoa): CamposDaPessoa {
   const seguinte = anterior ? barbeiros.findIndex((barbeiro) => barbeiro.id === anterior.barbeiroId) + 1 : 0
   const barbeiro = barbeiros[seguinte % Math.max(barbeiros.length, 1)]
-  return { chave, nome: '', telefone: '', hora: anterior?.hora ?? HORA_PADRAO, barbeiroId: barbeiro?.id ?? '', itens: [] }
+  return { chave, nome: '', telefone: '', hora: anterior?.hora ?? '', barbeiroId: barbeiro?.id ?? '', itens: [] }
 }
 
 /** Serviço recém-escolhido: cada pergunta já vem com a primeira opção, e a equipe troca se precisar. */

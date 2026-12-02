@@ -15,9 +15,8 @@ describe('periodoDaVisao', () => {
     expect(periodoDaVisao('mes', '2028-02-10')).toEqual({ data: '2028-02-01', dias: 29 })
   })
 
-  it('Semana começa no domingo da semana do dia escolhido', () => {
-    expect(periodoDaVisao('semana', '2026-11-25')).toEqual({ data: '2026-11-22', dias: 7 })
-    expect(periodoDaVisao('semana', '2026-11-22')).toEqual({ data: '2026-11-22', dias: 7 })
+  it('Semana começa no dia escolhido (hoje) e vai 6 dias à frente', () => {
+    expect(periodoDaVisao('semana', '2026-11-25')).toEqual({ data: '2026-11-25', dias: 7 })
   })
 })
 

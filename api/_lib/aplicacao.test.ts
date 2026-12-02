@@ -43,4 +43,45 @@ describe('aplicação (API)', () => {
     expect(resposta.status).toBe(500)
     expect(JSON.stringify(await resposta.json())).not.toContain('senha do banco')
   })
+
+  describe('revalidação das leituras', () => {
+    async function comContadorDeBanco() {
+      const repositorios = new FakeRepositorios()
+      const tenant = await criarTenant(repositorios, { nome: 'Casa' })
+      let idas = 0
+      const aplicacao = criarAplicacao({ ambiente, rotas: ROTAS, obterRepositorios: async () => (idas++, repositorios) })
+      const lerSite = (etag?: string) => aplicacao(new Request('http://localhost/api/site', { headers: { 'x-tenant-id': tenant, ...(etag ? { 'if-none-match': etag } : {}) } }))
+      return { aplicacao, lerSite, idas: () => idas }
+    }
+
+    it('entrega o ETag e responde 304 sem ir ao banco quando o navegador já tem a versão', async () => {
+      const { lerSite, idas } = await comContadorDeBanco()
+      const primeira = await lerSite()
+      const etag = primeira.headers.get('etag')
+      expect(etag).toBeTruthy()
+      expect(primeira.headers.get('cache-control')).toBe('private, no-cache')
+      const antes = idas()
+
+      const segunda = await lerSite(etag!)
+      expect(segunda.status).toBe(304)
+      expect(await segunda.text()).toBe('')
+      expect(idas()).toBe(antes)
+    })
+
+    it('qualquer gravação muda o ETag e a leitura seguinte volta com o corpo', async () => {
+      const { aplicacao, lerSite } = await comContadorDeBanco()
+      const etag = (await lerSite()).headers.get('etag')!
+      await aplicacao(new Request('http://localhost/api/saude', { method: 'POST' }))
+      const depois = await lerSite(etag)
+      expect(depois.status).toBe(200)
+      expect(depois.headers.get('etag')).not.toBe(etag)
+    })
+
+    it('não guarda erro: sem tenant não há ETag', async () => {
+      const { aplicacao } = await comContadorDeBanco()
+      const resposta = await aplicacao(new Request('http://localhost/api/site'))
+      expect(resposta.status).toBe(400)
+      expect(resposta.headers.get('etag')).toBeNull()
+    })
+  })
 })

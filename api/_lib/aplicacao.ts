@@ -1,6 +1,7 @@
 import { lerAmbiente, type Ambiente } from './ambiente.ts'
 import { criarPool } from './db/pool.ts'
 import { respostaDeErro } from './http/respostas.ts'
+import { comRevalidacao, ehLeitura, etagDaLeitura, navegadorJaTem, respostaNaoModificada, VersaoDosDados } from './http/revalidacao.ts'
 import { extrairCaminho, localizarRota, type TabelaDeRotas } from './http/roteador.ts'
 import type { Repositorios } from './repositories/contratos.ts'
 import { criarRepositoriosPostgres } from './repositories/postgres/index.ts'
@@ -23,13 +24,30 @@ export type AplicacaoFetch = (requisicao: Request) => Promise<Response>
 /** Monta o `fetch` da API com as dependências injetadas. Qualquer erro vira resposta padronizada. */
 export function criarAplicacao(dependencias: DependenciasDaAplicacao): AplicacaoFetch {
   const { ambiente, obterRepositorios, rotas, verificarGoogle, transportarPush, mercadoPago } = dependencias
+  const versao = new VersaoDosDados()
+
+  const atender = async (requisicao: Request): Promise<Response> => {
+    const caminho = extrairCaminho(requisicao.url)
+    // Antes de qualquer consulta ao banco: se o navegador já tem esta versão, responde 304 sem corpo.
+    const etag = etagDaLeitura(versao, requisicao.method, caminho)
+    if (etag && navegadorJaTem(requisicao, etag)) return respostaNaoModificada(etag)
+    const { executar, parametros } = localizarRota(rotas, requisicao.method, caminho)
+    const resposta = await executar({ requisicao, caminho, parametros, ambiente, obterRepositorios, verificarGoogle, transportarPush, mercadoPago })
+    return etag ? comRevalidacao(resposta, etag) : resposta
+  }
+
+  return protegerComVersao(atender, versao)
+}
+
+/** Erro vira resposta padronizada; e qualquer gravação, deu certo ou não, invalida o que o navegador guardou (errar para o lado seguro). */
+function protegerComVersao(atender: AplicacaoFetch, versao: VersaoDosDados): AplicacaoFetch {
   return async (requisicao) => {
     try {
-      const caminho = extrairCaminho(requisicao.url)
-      const { executar, parametros } = localizarRota(rotas, requisicao.method, caminho)
-      return await executar({ requisicao, caminho, parametros, ambiente, obterRepositorios, verificarGoogle, transportarPush, mercadoPago })
+      return await atender(requisicao)
     } catch (erro) {
       return respostaDeErro(erro)
+    } finally {
+      if (!ehLeitura(requisicao.method)) versao.mudou()
     }
   }
 }

@@ -6,13 +6,13 @@ import { Badge } from '@/components/ui/Badge.tsx'
 import { Button } from '@/components/ui/Button.tsx'
 import { EmptyState } from '@/components/ui/EmptyState.tsx'
 import { Modal } from '@/components/ui/Modal.tsx'
-import { PillTabs } from '@/components/ui/PillTabs.tsx'
 import { cn } from '@/lib/cn.ts'
-import { descreverDia, descreverDiaCurto, rotuloDoDia } from '@/lib/dias.ts'
+import { descreverDia, descreverDiaCurto } from '@/lib/dias.ts'
 import { useUsuarioLogado } from '@/sessao/sessaoContext.ts'
 import { BotaoDaForma } from './BotaoDaForma.tsx'
 import { BotaoDosCancelados } from './BotaoDosCancelados.tsx'
 import { CalendarioDoMes } from './CalendarioDoMes.tsx'
+import { DiasDaSemana } from './DiasDaSemana.tsx'
 import { GradeDoDia } from './GradeDoDia.tsx'
 import { ItemDaAgenda } from './ItemDaAgenda.tsx'
 import { ModalDeAgendamentoDaEquipe } from './ModalDeAgendamentoDaEquipe.tsx'
@@ -67,6 +67,32 @@ interface DiaDaAgendaProps {
   visao: VisaoProps
 }
 
+/** Botão "Agendar" do dia e o formulário que ele abre; só aparece para quem pode agendar pelo painel. */
+function AgendarNoDia({ data, visao, rotulo = 'Agendar' }: { data: string; visao: VisaoProps; rotulo?: string }) {
+  const { papel } = useUsuarioLogado()
+  const [agendando, definirAgendando] = useState(false)
+  if (!papelPodeAgendarPeloPainel(papel)) return null
+  return (
+    <>
+      <Button variante="secundario" onClick={() => definirAgendando(true)}><Plus aria-hidden="true" className="h-4 w-4" />{rotulo}</Button>
+      {agendando && <ModalDeAgendamentoDaEquipe data={data} aoFechar={() => definirAgendando(false)} aoCriar={visao.aoAlterar} />}
+    </>
+  )
+}
+
+/** A grade do dia; para quem pode agendar pelo painel, tocar num espaço vazio abre o formulário com o dia e o horário tocados. */
+function GradeAgendavel({ data, itens, visao }: DiaDaAgendaProps) {
+  const { papel } = useUsuarioLogado()
+  const [hora, escolherHora] = useState<string | null>(null)
+  const podeAgendar = papelPodeAgendarPeloPainel(papel)
+  return (
+    <>
+      <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} aoAgendarEm={podeAgendar ? escolherHora : undefined} />
+      {hora && <ModalDeAgendamentoDaEquipe data={data} hora={hora} aoFechar={() => escolherHora(null)} aoCriar={visao.aoAlterar} />}
+    </>
+  )
+}
+
 /** Os botões do dia: trocar entre grade e lista e, só se o dia tem cancelados (escondidos ou não), esconder ou mostrar os cancelados. */
 function ControlesDoDia({ visao, data }: { visao: VisaoProps; data: string }) {
   const temCancelados = contarDoDia(visao.cancelados, data, visao.fuso) > 0
@@ -94,8 +120,8 @@ function CartoesDoDia({ itens, visao }: { itens: AgendamentoPainelDto[]; visao: 
 function DiaDaAgenda({ data, itens, visao }: DiaDaAgendaProps) {
   return (
     <section>
-      <CabecalhoDoDia data={data} hoje={visao.hoje} pendentes={itens.filter(estaPendente).length} acao={<ControlesDoDia visao={visao} data={data} />} />
-      {visao.forma === 'grade' ? <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} /> : <CartoesDoDia itens={itens} visao={visao} />}
+      <CabecalhoDoDia data={data} hoje={visao.hoje} pendentes={itens.filter(estaPendente).length} acao={<><AgendarNoDia data={data} visao={visao} /><ControlesDoDia visao={visao} data={data} /></>} />
+      {visao.forma === 'grade' ? <GradeAgendavel data={data} itens={itens} visao={visao} /> : <CartoesDoDia itens={itens} visao={visao} />}
     </section>
   )
 }
@@ -107,17 +133,13 @@ function doDia(visao: VisaoProps, data: string): AgendamentoPainelDto[] {
 
 /** O dia aberto pelo calendário do Mês: o mesmo conteúdo da visão Dia (grade ou cartões), numa janela. */
 function ModalDoDia({ data, itens, visao, aoFechar }: DiaDaAgendaProps & { aoFechar: () => void }) {
-  const { papel } = useUsuarioLogado()
-  const [agendando, definirAgendando] = useState(false)
-
   return (
-    <Modal titulo={descreverDia(data)} aoFechar={aoFechar}>
+    <Modal deCima titulo={descreverDia(data)} aoFechar={aoFechar}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        {papelPodeAgendarPeloPainel(papel) ? <Button variante="secundario" onClick={() => definirAgendando(true)}><Plus aria-hidden="true" className="h-4 w-4" />Agendar neste dia</Button> : <span />}
+        <div><AgendarNoDia data={data} visao={visao} rotulo="Agendar neste dia" /></div>
         <ControlesDoDia visao={visao} data={data} />
       </div>
-      {agendando && <ModalDeAgendamentoDaEquipe data={data} aoFechar={() => definirAgendando(false)} aoCriar={visao.aoAlterar} />}
-      {visao.forma === 'grade' ? <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} /> : <CartoesDoDia itens={itens} visao={visao} />}
+      {visao.forma === 'grade' ? <GradeAgendavel data={data} itens={itens} visao={visao} /> : <CartoesDoDia itens={itens} visao={visao} />}
     </Modal>
   )
 }
@@ -158,11 +180,11 @@ function Semana(visao: VisaoProps) {
   const dias = Array.from({ length: visao.periodo.dias }, (_, i) => somarDiasDaData(visao.periodo.data, i))
   const ativo = escolhido !== null && dias.includes(escolhido) ? escolhido : diaInicial(visao)
   const pendentes = diasComPendencia(visao)
-  const abas = dias.map((data, i) => ({ id: data, rotulo: rotuloDoDia(data, data === visao.hoje ? 0 : i + 2), aviso: pendentes.has(data) ? 'tem agendamento para confirmar' : undefined }))
+  const diasComAviso = dias.map((data) => ({ data, aviso: pendentes.has(data) ? 'tem agendamento para confirmar' : undefined }))
 
   return (
     <div className="space-y-4">
-      <PillTabs abas={abas} ativa={ativo} aoMudar={escolher} rotulo="Dias da semana" />
+      <DiasDaSemana dias={diasComAviso} ativo={ativo} aoMudar={escolher} />
       <DiaDaAgenda data={ativo} itens={doDia(visao, ativo)} visao={visao} />
     </div>
   )

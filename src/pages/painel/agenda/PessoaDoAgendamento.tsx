@@ -12,6 +12,12 @@ interface PessoaDoAgendamentoProps {
   pessoa: CamposDaPessoa
   barbeiros: readonly BarbeiroPublicoDto[]
   categorias: readonly CategoriaDto[]
+  /** Horários "HH:mm" do select, já no dia e no expediente do barbeiro desta pessoa. */
+  horas: readonly string[]
+  /** Só a primeira pessoa mostra o campo do dia (o dia é um só para todas). */
+  dia?: { valor: string; aoMudar: (data: string) => void }
+  /** Só com mais de um barbeiro e a barbearia deixando o cliente escolher; senão o campo some e vale o primeiro da lista. */
+  mostrarBarbeiro: boolean
   /** Com uma só pessoa não há o que remover. */
   podeRemover: boolean
   /** Edição: nome e telefone são do cliente (ficam na tela Clientes), então só dia, horário, barbeiro e serviços mudam. */
@@ -20,15 +26,15 @@ interface PessoaDoAgendamentoProps {
   aoRemover: () => void
 }
 
+/** "Pessoa N" e a lixeira só aparecem com mais de uma pessoa; sozinha, o cartão não precisa de título. */
 function Cabecalho({ indice, podeRemover, aoRemover }: Pick<PessoaDoAgendamentoProps, 'indice' | 'podeRemover' | 'aoRemover'>) {
+  if (!podeRemover) return null
   return (
     <div className="flex items-center justify-between gap-2">
       <h3 className="text-sm font-semibold uppercase tracking-wide text-neutro-500">Pessoa {indice + 1}</h3>
-      {podeRemover && (
-        <Button variante="fantasma" tamanho="icone" aria-label={`Remover pessoa ${indice + 1}`} onClick={aoRemover}>
-          <Trash2 aria-hidden="true" className="h-4 w-4" />
-        </Button>
-      )}
+      <Button variante="fantasma" tamanho="icone" aria-label={`Remover pessoa ${indice + 1}`} onClick={aoRemover}>
+        <Trash2 aria-hidden="true" className="h-4 w-4" />
+      </Button>
     </div>
   )
 }
@@ -44,22 +50,55 @@ function DadosDoCliente({ pessoa, somenteLeitura, aoMudar }: { pessoa: CamposDaP
   )
 }
 
-/** Uma pessoa do agendamento: quem é, com qual barbeiro e a que horas, e os serviços dela. */
-export function PessoaDoAgendamento({ indice, pessoa, barbeiros, categorias, podeRemover, somenteAgendamento = false, aoMudar, aoRemover }: PessoaDoAgendamentoProps) {
+/** Horários que o barbeiro atende no dia (expediente, sem almoço); sem horário escolhido, pede para escolher. */
+function CampoDaHora({ pessoa, horas, aoMudar }: Pick<PessoaDoAgendamentoProps, 'pessoa' | 'horas' | 'aoMudar'>) {
+  return (
+    <CampoDeSelecao rotulo="Horário" required value={pessoa.hora} onChange={(e) => aoMudar({ hora: e.target.value })}>
+      {pessoa.hora === '' && <option value="">Selecione</option>}
+      {horas.map((hora) => (
+        <option key={hora} value={hora}>
+          {hora}
+        </option>
+      ))}
+    </CampoDeSelecao>
+  )
+}
+
+function CampoDoBarbeiro({ pessoa, barbeiros, aoMudar }: Pick<PessoaDoAgendamentoProps, 'pessoa' | 'barbeiros' | 'aoMudar'>) {
+  return (
+    <CampoDeSelecao rotulo="Barbeiro" required value={pessoa.barbeiroId} onChange={(e) => aoMudar({ barbeiroId: e.target.value })}>
+      {barbeiros.map((barbeiro) => (
+        <option key={barbeiro.id} value={barbeiro.id}>
+          {barbeiro.nome}
+        </option>
+      ))}
+    </CampoDeSelecao>
+  )
+}
+
+/** Primeira pessoa: Dia | Horário e, abaixo, o barbeiro. As demais (mesmo dia): Barbeiro | Horário. */
+function QuandoEComQuem({ dia, mostrarBarbeiro, ...props }: Pick<PessoaDoAgendamentoProps, 'dia' | 'mostrarBarbeiro' | 'pessoa' | 'horas' | 'barbeiros' | 'aoMudar'>) {
+  const hora = <CampoDaHora pessoa={props.pessoa} horas={props.horas} aoMudar={props.aoMudar} />
+  const barbeiro = mostrarBarbeiro && <CampoDoBarbeiro pessoa={props.pessoa} barbeiros={props.barbeiros} aoMudar={props.aoMudar} />
+  if (!dia) return <div className="grid grid-cols-2 gap-3">{barbeiro}{hora}</div>
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        <CampoDeTexto rotulo="Dia" required type="date" value={dia.valor} onChange={(e) => dia.aoMudar(e.target.value)} />
+        {hora}
+      </div>
+      {barbeiro}
+    </>
+  )
+}
+
+/** Uma pessoa do agendamento: nome, telefone, quando (dia e horário), com qual barbeiro e os serviços dela. */
+export function PessoaDoAgendamento({ indice, pessoa, barbeiros, categorias, horas, dia, mostrarBarbeiro, podeRemover, somenteAgendamento = false, aoMudar, aoRemover }: PessoaDoAgendamentoProps) {
   return (
     <Card className="space-y-3">
       <Cabecalho indice={indice} podeRemover={podeRemover} aoRemover={aoRemover} />
       <DadosDoCliente pessoa={pessoa} somenteLeitura={somenteAgendamento} aoMudar={aoMudar} />
-      <div className="grid grid-cols-2 gap-3">
-        <CampoDeSelecao rotulo="Barbeiro" required value={pessoa.barbeiroId} onChange={(e) => aoMudar({ barbeiroId: e.target.value })}>
-          {barbeiros.map((barbeiro) => (
-            <option key={barbeiro.id} value={barbeiro.id}>
-              {barbeiro.nome}
-            </option>
-          ))}
-        </CampoDeSelecao>
-        <CampoDeTexto rotulo="Horário" required type="time" value={pessoa.hora} onChange={(e) => aoMudar({ hora: e.target.value })} />
-      </div>
+      <QuandoEComQuem dia={dia} mostrarBarbeiro={mostrarBarbeiro} pessoa={pessoa} horas={horas} barbeiros={barbeiros} aoMudar={aoMudar} />
       <ServicosDaPessoa categorias={categorias} itens={pessoa.itens} aoMudar={(itens) => aoMudar({ itens })} />
     </Card>
   )

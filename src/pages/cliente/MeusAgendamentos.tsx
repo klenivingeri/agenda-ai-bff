@@ -15,7 +15,7 @@ import { useSite } from '@/site/siteContext.ts'
 import { CartaoDoAgendamento } from './agendamento/CartaoDoAgendamento.tsx'
 import { separarAgendamentos } from './agendamento/statusDoAgendamento.ts'
 import { DadosDoPerfil, SeloDeContato } from './meus/DadosDoPerfil.tsx'
-import { RodapeDaConta } from './meus/RodapeDaConta.tsx'
+import { BotaoEntrar, RodapeDaConta } from './meus/RodapeDaConta.tsx'
 
 const ABAS = [
   { id: 'proximos', rotulo: 'Próximos' },
@@ -52,6 +52,16 @@ function TopoDoPerfil({ carregando, perfil }: { carregando: boolean; perfil: Per
   return perfil && <DadosDoPerfil perfil={perfil} />
 }
 
+/** Topo: o botão de entrar (só sem conta) acima do título, e o selo de contato verificado. */
+function Cabecalho({ perfil }: { perfil: PerfilClienteDto | null }) {
+  return (
+    <>
+      <BotaoEntrar semConta={perfil?.conta === null} />
+      <PageHeader titulo="Meus agendamentos" acoes={perfil?.verificado ? <SeloDeContato /> : undefined} />
+    </>
+  )
+}
+
 /** Meus agendamentos (docs/explore.md, 8.3): perfil, Próximos e Histórico, só os deste navegador. */
 export function MeusAgendamentos() {
   const { estado, tentarDeNovo } = useRecurso(listarMeusAgendamentos)
@@ -62,7 +72,7 @@ export function MeusAgendamentos() {
 
   return (
     <>
-      <PageHeader titulo="Meus agendamentos" acoes={perfil?.verificado ? <SeloDeContato /> : undefined} />
+      <Cabecalho perfil={perfil} />
       <div className="mx-auto max-w-xl space-y-4">
         <TopoDoPerfil carregando={estadoDoPerfil.situacao === 'carregando'} perfil={perfil} />
         <PillTabs abas={ABAS} ativa={aba} aoMudar={definirAba} rotulo="Agendamentos" />

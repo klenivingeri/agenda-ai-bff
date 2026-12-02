@@ -23,8 +23,8 @@ function LinhaDeOpcao({ opcao, numero, podeRemover, aoMudar, aoRemover }: LinhaD
         </Button>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <CampoDeTexto rotulo="Duração (min)" placeholder="± 0" value={opcao.ajusteDuracaoMin} onChange={(e) => aoMudar({ ...opcao, ajusteDuracaoMin: e.target.value })} />
-        <CampoDeTexto rotulo="Preço (R$)" placeholder="± 0" value={opcao.ajustePreco} onChange={(e) => aoMudar({ ...opcao, ajustePreco: e.target.value })} />
+        <CampoDeTexto rotulo="Duração (min)" placeholder="Ex.: +10…" value={opcao.ajusteDuracaoMin} onChange={(e) => aoMudar({ ...opcao, ajusteDuracaoMin: e.target.value })} />
+        <CampoDeTexto rotulo="Preço (R$)" placeholder="Ex.: +5…" value={opcao.ajustePreco} onChange={(e) => aoMudar({ ...opcao, ajustePreco: e.target.value })} />
       </div>
     </div>
   )

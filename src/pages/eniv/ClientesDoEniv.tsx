@@ -5,7 +5,7 @@ import type { ClienteDaVitrineDto } from '../../../shared/contracts.ts'
 function LogoDoCliente({ cliente }: { cliente: ClienteDaVitrineDto }) {
   const [falhou, definirFalhou] = useState(false)
   if (falhou) return <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 text-2xl font-extrabold text-teal-300">{cliente.nome.trim().charAt(0).toUpperCase()}</span>
-  return <img src={cliente.logo} alt="" loading="lazy" onError={() => definirFalhou(true)} className="h-16 w-16 rounded-2xl bg-white/5 object-contain" />
+  return <img src={cliente.logo} alt="" width={64} height={64} loading="lazy" onError={() => definirFalhou(true)} className="h-16 w-16 rounded-2xl bg-white/5 object-contain" />
 }
 
 function Cliente({ cliente }: { cliente: ClienteDaVitrineDto }) {

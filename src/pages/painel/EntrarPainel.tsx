@@ -18,7 +18,7 @@ function CartaoDeEntrada({ aviso }: { aviso: string | null }) {
   const { site } = useSite()
   return (
     <Card className="flex flex-col items-center gap-4 py-8 text-center">
-      <img src="/api/site/marca/icon-192.png" alt="" className="h-20 w-20 rounded-2xl" />
+      <img src="/api/site/marca/icon-192.png" alt="" width={80} height={80} className="h-20 w-20 rounded-2xl" />
       <div className="space-y-1">
         <h1 className="text-2xl font-extrabold tracking-tight text-text-default">{site.nome}</h1>
         <h2 className="text-sm text-neutro-500">Entrar no painel</h2>

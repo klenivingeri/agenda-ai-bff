@@ -77,7 +77,7 @@ function ContatoDoCliente({ agendamento }: { agendamento: AgendamentoPainelDto }
 
 function BotoesDeAcao({ acoes, acao }: { acoes: AcaoDoAgendamento[]; acao: ReturnType<typeof useAcaoDoAgendamento> }) {
   const [confirmando, definirConfirmando] = useState<AcaoDoAgendamento | null>(null)
-  if (acoes.length === 0) return <p className="text-sm text-neutro-500">Sem ações disponíveis para o seu perfil neste agendamento.</p>
+  if (acoes.length === 0) return null
   const clicar = (item: AcaoDoAgendamento) => (ACOES_DESTRUTIVAS.includes(item) && confirmando !== item ? definirConfirmando(item) : void acao.executar(item))
 
   return (

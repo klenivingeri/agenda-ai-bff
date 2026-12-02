@@ -18,7 +18,7 @@ function NomeNoCabecalho() {
   const { site } = useSite()
   return (
     <div className="flex min-w-0 items-center gap-2 font-bold text-text-default lg:hidden">
-      <img src="/api/site/marca/icon-192.png" alt="" className="h-8 w-8 flex-none rounded-lg" />
+      <img src="/api/site/marca/icon-192.png" alt="" width={32} height={32} className="h-8 w-8 flex-none rounded-lg" />
       <span className="truncate">{site.nome}</span>
     </div>
   )

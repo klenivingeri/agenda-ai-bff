@@ -89,6 +89,19 @@ function BolinhaDeCancelados({ minutos, quantidade, aberta, aoAlternar }: Bolinh
   )
 }
 
+const CLASSE_DO_ROTULO = '-mt-2 block w-10 bg-background text-left text-[0.6875rem] text-neutro-500'
+
+/** A hora na régua. Com `aoAgendar`, vira botão: é o caminho por teclado e leitor de tela para agendar naquela hora (o toque na grade continua valendo). */
+function RotuloDaHora({ minutos, aoAgendar }: { minutos: number; aoAgendar?: () => void }) {
+  const hora = rotuloDaHora(minutos)
+  if (!aoAgendar) return <span className={CLASSE_DO_ROTULO}>{hora}</span>
+  return (
+    <button type="button" onClick={aoAgendar} aria-label={`Agendar às ${hora}`} className={cn(CLASSE_DO_ROTULO, 'transition hover:text-text-default')}>
+      {hora}
+    </button>
+  )
+}
+
 interface RiscoDaHoraProps {
   minutos: number
   topo: number
@@ -96,13 +109,14 @@ interface RiscoDaHoraProps {
   cancelados: number
   aberta: boolean
   aoAlternar: () => void
+  aoAgendar?: () => void
 }
 
 /** O risco de uma hora cheia, com o rótulo e, se houver cancelados nela, a bolinha logo abaixo. */
-function RiscoDaHora({ minutos, topo, cancelados, aberta, aoAlternar }: RiscoDaHoraProps) {
+function RiscoDaHora({ minutos, topo, cancelados, aberta, aoAlternar, aoAgendar }: RiscoDaHoraProps) {
   return (
     <div className="absolute inset-x-0 border-t border-neutro-200" style={{ top: topo }}>
-      <span className="-mt-2 block w-10 bg-background text-left text-[0.6875rem] text-neutro-500">{rotuloDaHora(minutos)}</span>
+      <RotuloDaHora minutos={minutos} aoAgendar={aoAgendar} />
       {cancelados > 0 && <BolinhaDeCancelados minutos={minutos} quantidade={cancelados} aberta={aberta} aoAlternar={aoAlternar} />}
     </div>
   )
@@ -148,7 +162,7 @@ export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm }: GradeDoD
   return (
     <div {...ignorarArrasto} className={cn('relative', aoAgendarEm && 'cursor-cell')} style={{ height: pixels(faixa.fim - faixa.inicio) }} onClick={aoAgendarEm && ((e) => agendarSeVazio(e, faixa.inicio, aoAgendarEm))}>
       {horasDaFaixa(faixa.inicio, faixa.fim).map((minutos) => (
-        <RiscoDaHora key={minutos} minutos={minutos} topo={pixels(minutos - faixa.inicio)} cancelados={porHora.get(minutos) ?? 0} aberta={abertas.has(minutos)} aoAlternar={() => alternar(minutos)} />
+        <RiscoDaHora key={minutos} minutos={minutos} topo={pixels(minutos - faixa.inicio)} cancelados={porHora.get(minutos) ?? 0} aberta={abertas.has(minutos)} aoAlternar={() => alternar(minutos)} aoAgendar={aoAgendarEm && (() => aoAgendarEm(rotuloDaHora(minutos)))} />
       ))}
       <div className="absolute inset-y-0 left-11 right-0">
         {blocosDoDia(mostrados, fuso, data).map((bloco) => (

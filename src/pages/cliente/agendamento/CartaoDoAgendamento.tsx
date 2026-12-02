@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/Badge.tsx'
 import { Card } from '@/components/ui/Card.tsx'
 import { descreverInstante } from '@/lib/dias.ts'
 import { formatarDuracao, formatarPreco } from '@/lib/formatacao.ts'
+import { useSite } from '@/site/siteContext.ts'
 import { APRESENTACAO_DO_STATUS } from './statusDoAgendamento.ts'
 
 function BlocoDaPessoa({ bloco, mostrarNome }: { bloco: BlocoDoAgendamentoDto; mostrarNome: boolean }) {
@@ -27,7 +28,9 @@ function BlocoDaPessoa({ bloco, mostrarNome }: { bloco: BlocoDoAgendamentoDto; m
 
 function CabecalhoDoCartao({ agendamento, fuso }: { agendamento: AgendamentoDto; fuso: string }) {
   const { rotulo, variante } = APRESENTACAO_DO_STATUS[agendamento.status]
-  const barbeiro = agendamento.blocos[0]?.barbeiroNome
+  const { site } = useSite()
+  // Com um barbeiro só, "com Fulano" não diz nada: o nome aparece quando há mais de um.
+  const barbeiro = site.barbeiros.length > 1 ? agendamento.blocos[0]?.barbeiroNome : undefined
 
   return (
     <>

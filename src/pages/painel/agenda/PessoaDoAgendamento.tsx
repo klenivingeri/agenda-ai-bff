@@ -44,8 +44,8 @@ function DadosDoCliente({ pessoa, somenteLeitura, aoMudar }: { pessoa: CamposDaP
   if (somenteLeitura) return <p className="text-sm font-semibold text-text-default">{pessoa.nome}</p>
   return (
     <>
-      <CampoDeTexto rotulo="Nome" required maxLength={LIMITES_AGENDAMENTO.nomeCliente} value={pessoa.nome} onChange={(e) => aoMudar({ nome: e.target.value })} />
-      <CampoDeTexto rotulo="Telefone (WhatsApp)" type="tel" dica="Pode ficar em branco se ainda não tiver o contato." value={pessoa.telefone} onChange={(e) => aoMudar({ telefone: e.target.value })} />
+      <CampoDeTexto rotulo="Nome" autoComplete="off" required maxLength={LIMITES_AGENDAMENTO.nomeCliente} value={pessoa.nome} onChange={(e) => aoMudar({ nome: e.target.value })} />
+      <CampoDeTexto rotulo="Telefone (WhatsApp)" type="tel" autoComplete="off" dica="Pode ficar em branco se ainda não tiver o contato." value={pessoa.telefone} onChange={(e) => aoMudar({ telefone: e.target.value })} />
     </>
   )
 }

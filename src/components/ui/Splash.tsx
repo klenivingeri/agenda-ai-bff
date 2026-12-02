@@ -11,6 +11,8 @@ export function Splash() {
       <img
         src="/api/site/marca/icon-192.png"
         alt=""
+        width={112}
+        height={112}
         ref={(img) => { if (img?.complete && img.naturalWidth > 0) definirCarregada(true) }}
         onLoad={() => definirCarregada(true)}
         className={`h-28 w-28 rounded-2xl object-contain transition-opacity duration-200 ${carregada ? 'animate-pulse opacity-100' : 'opacity-0'}`}

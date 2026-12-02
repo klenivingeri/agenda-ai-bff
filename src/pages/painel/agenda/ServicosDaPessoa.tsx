@@ -32,11 +32,6 @@ function PerguntaDoServico({ pergunta, resposta, aoResponder }: { pergunta: Perg
   )
 }
 
-/** Tempo e custo, já com o ajuste das respostas. */
-function ValorDoServico({ valor }: { valor: ValorDoItem }) {
-  return <p className="text-xs text-neutro-500">{formatarDuracao(valor.duracaoMin)} · {formatarPreco(valor.preco)}</p>
-}
-
 /** Soma de todos os serviços da pessoa; só aparece com ao menos um serviço escolhido. */
 function TotalDaPessoa({ valores }: { valores: ValorDoItem[] }) {
   if (valores.length === 0) return null
@@ -49,20 +44,21 @@ function TotalDaPessoa({ valores }: { valores: ValorDoItem[] }) {
   )
 }
 
-/** Um serviço escolhido, com uma seleção por pergunta dele (tamanho, tipo...). */
+/** Um serviço escolhido, com uma seleção por pergunta dele (tamanho, tipo...). Só nome e X: o total fica embaixo; os cartões lado a lado quando cabem. */
 function ItemEscolhido({ servico, item, aoMudar, aoRemover }: ItemEscolhidoProps) {
   return (
-    <li className="min-w-48 flex-1 space-y-2 rounded-lg bg-neutro-100 p-3">
-      <div className="flex items-center justify-between gap-2">
+    <li className="min-w-0 max-w-full flex-none space-y-2 rounded-lg bg-neutro-100 py-0.5 pl-2 pr-0.5">
+      <div className="flex items-center gap-0.5">
         <span className="text-sm font-semibold text-text-default">{servico.nome}</span>
-        <Button variante="fantasma" tamanho="icone" aria-label={`Remover ${servico.nome}`} onClick={aoRemover}>
+        <Button variante="fantasma" tamanho="icone" className="h-8! w-8!" aria-label={`Remover ${servico.nome}`} onClick={aoRemover}>
           <X aria-hidden="true" className="h-4 w-4" />
         </Button>
       </div>
       {servico.perguntas.map((pergunta) => (
-        <PerguntaDoServico key={pergunta.id} pergunta={pergunta} resposta={item.respostas[pergunta.id] ?? 0} aoResponder={(posicao) => aoMudar({ ...item, respostas: { ...item.respostas, [pergunta.id]: posicao } })} />
+        <div key={pergunta.id} className="pb-2 pr-2">
+          <PerguntaDoServico pergunta={pergunta} resposta={item.respostas[pergunta.id] ?? 0} aoResponder={(posicao) => aoMudar({ ...item, respostas: { ...item.respostas, [pergunta.id]: posicao } })} />
+        </div>
       ))}
-      <ValorDoServico valor={valorDoItem(servico, item.respostas)} />
     </li>
   )
 }
@@ -92,7 +88,7 @@ export function ServicosDaPessoa({ categorias, itens, aoMudar }: ServicosDaPesso
   const valores = itens.flatMap((item) => { const servico = porId.get(item.servicoId); return servico ? [valorDoItem(servico, item.respostas)] : [] })
   return (
     <div className="space-y-2">
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex flex-wrap gap-1">
         {itens.map((item, indice) => {
           const servico = porId.get(item.servicoId)
           if (!servico) return null

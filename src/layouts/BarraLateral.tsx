@@ -27,7 +27,7 @@ export function BarraLateral() {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 flex-none flex-col gap-4 border-r border-neutro-200 bg-bg-component p-3 lg:flex">
       <div className="flex items-center gap-2 px-3 py-2 text-lg font-bold text-text-default">
-        <img src="/api/site/marca/icon-192.png" alt="" className="h-8 w-8 rounded-lg" />
+        <img src="/api/site/marca/icon-192.png" alt="" width={32} height={32} className="h-8 w-8 rounded-lg" />
         {site.nome}
       </div>
       <nav aria-label="Painel" className="flex flex-col gap-1">

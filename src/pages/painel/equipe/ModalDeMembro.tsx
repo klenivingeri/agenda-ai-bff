@@ -26,7 +26,7 @@ function CamposDeAcesso({ formulario: { campos, mudar }, convite }: DadosProps) 
   return (
     <>
       <CampoDeTexto rotulo="Nome" required maxLength={LIMITES_EQUIPE.nome} value={campos.nome} onChange={(e) => mudar({ nome: e.target.value })} />
-      <CampoDeTexto rotulo="E-mail da conta Google" type="email" autoComplete="off" required readOnly={!convite} dica={convite ? 'A pessoa entra no painel com a conta Google deste e-mail. Não dá para mudar depois.' : undefined} value={campos.email} onChange={(e) => mudar({ email: e.target.value })} />
+      <CampoDeTexto rotulo="E-mail da conta Google" type="email" autoComplete="off" spellCheck={false} required readOnly={!convite} dica={convite ? 'A pessoa entra no painel com a conta Google deste e-mail. Não dá para mudar depois.' : undefined} value={campos.email} onChange={(e) => mudar({ email: e.target.value })} />
     </>
   )
 }

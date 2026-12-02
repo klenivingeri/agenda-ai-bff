@@ -30,7 +30,7 @@ function CabecalhoDoModal({ idDoTitulo, titulo, acoes, aoFechar }: CabecalhoProp
 }
 
 const FUNDO = 'fixed inset-0 z-50 flex animate-fade-in justify-center bg-black/40 backdrop-blur-sm sm:items-center sm:p-4'
-const JANELA = 'max-h-[92dvh] w-full overflow-y-auto bg-bg-component p-5 shadow-xl ring-1 ring-neutro-200 outline-none sm:max-w-md sm:animate-pop-in sm:rounded-2xl sm:pb-5 sm:pt-5'
+const JANELA = 'max-h-[92dvh] w-full overflow-y-auto overscroll-contain bg-bg-component p-5 shadow-xl ring-1 ring-neutro-200 outline-none sm:max-w-md sm:animate-pop-in sm:rounded-2xl sm:pb-5 sm:pt-5'
 
 // Celular: folha que sobe da base, ou desce do topo (`deCima`: o teclado não cobre os campos de texto). A partir de `sm`: janela central.
 const POR_ORIGEM = {

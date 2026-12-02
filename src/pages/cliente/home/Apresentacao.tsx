@@ -15,7 +15,7 @@ interface ApresentacaoProps {
 export function Apresentacao({ nome, subtitulo, funcionamentoDeHoje, aoAgendar }: ApresentacaoProps) {
   return (
     <section className="flex flex-col items-center gap-3 py-6 text-center lg:py-10">
-      <img src="/api/site/marca/icon-512.png" alt="" className="h-48 w-48 rounded-3xl lg:h-60 lg:w-60" />
+      <img src="/api/site/marca/icon-512.png" alt="" width={192} height={192} fetchPriority="high" className="h-48 w-48 rounded-3xl lg:h-60 lg:w-60" />
       <h1 className="text-3xl font-extrabold tracking-tight text-text-default lg:text-4xl">{nome}</h1>
       <p className="flex items-center gap-1.5 text-sm font-medium text-text-default">
         <Clock aria-hidden="true" className="h-4 w-4" />

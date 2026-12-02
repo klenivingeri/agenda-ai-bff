@@ -163,6 +163,14 @@
     margin: 0;
   }
 
+  /* Sem zoom por pinça e sem arrastar a página para os lados: o iOS ignora user-scalable=no, então o touch-action é o que vale lá. */
+  html,
+  body {
+    touch-action: pan-y;
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+  }
+
   /* No computador a tela é vista de mais longe e é larga: aumenta a base (16px para 18px). Tamanhos em rem acompanham: texto, espaços e larguras. */
   @media (min-width: 1024px) {
     html {

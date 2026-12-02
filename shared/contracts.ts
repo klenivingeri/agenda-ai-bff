@@ -100,6 +100,8 @@ export interface BarbeiroPublicoDto {
 /** Parte da configuração que o cliente precisa; o resto fica só no painel. */
 export interface ConfiguracaoPublicaDto {
   grade: GradeMinutos
+  /** Com `true` o atendimento ocupa só o horário da grade; então o pedido não aceita mais de uma pessoa (atendimento seguido invadiria a grade). */
+  ultrapassaGrade: boolean
   clienteEscolheBarbeiro: boolean
   /** O admin decide: `true` = só agenda quem entrou com o Google. Só vale com o login disponível (`integracoes.googleClientId`). */
   exigeLoginParaAgendar: boolean

@@ -57,6 +57,7 @@ export function paraBarbeiroPublicoDto(membro: MembroEquipeDoc): BarbeiroPublico
 export function paraConfiguracaoPublicaDto(configuracao: ConfiguracaoDoc): ConfiguracaoPublicaDto {
   return {
     grade: configuracao.grade,
+    ultrapassaGrade: configuracao.ultrapassaGrade,
     clienteEscolheBarbeiro: configuracao.clienteEscolheBarbeiro,
     exigeLoginParaAgendar: configuracao.exigeLoginParaAgendar,
     whatsappBarbearia: configuracao.whatsappBarbearia,

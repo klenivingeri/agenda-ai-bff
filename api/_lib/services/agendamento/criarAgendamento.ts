@@ -65,6 +65,15 @@ async function exigirDentroDoLimite(tenant: string, clienteId: string, configura
   throw new ErroHttp(409, 'LIMITE_DE_AGENDAMENTOS', `Você já tem ${ativos} agendamento(s) ativo(s) (limite: ${configuracao.limiteAgendamentosAtivos}). Conclua ou cancele um para marcar outro.`)
 }
 
+/**
+ * Com `ultrapassaGrade` cada atendimento ocupa só um horário da grade; o atendimento seguido (uma pessoa depois da outra)
+ * somaria as durações e invadiria os horários vizinhos. Enquanto não existe o "ao mesmo tempo", só uma pessoa por pedido.
+ */
+function exigirUmaPessoaSeUltrapassaGrade({ ultrapassaGrade }: ConfiguracaoDoc, pedido: PedidoAgendamentoDto): void {
+  if (!ultrapassaGrade || pedido.pessoas.length <= 1) return
+  throw new ErroHttp(409, 'PESSOAS_NAO_PERMITIDAS', `Esta barbearia aceita uma pessoa por agendamento (recebido: ${pedido.pessoas.length} pessoas). Agende cada pessoa separadamente.`)
+}
+
 /** Cria o cadastro simples ou atualiza nome e telefone. */
 async function gravarCliente(tenant: string, clienteId: string, pedido: PedidoAgendamentoDto, dependencias: DependenciasDaReserva): Promise<ClienteDoc> {
   const existente = await dependencias.repositorios.clientes.buscarPorClienteId(tenant, clienteId)
@@ -151,6 +160,7 @@ async function gravarComCodigoNovo(inicioMs: number, contexto: ContextoDaReserva
 export async function criarAgendamento(tenant: string, clienteId: string, pedido: PedidoAgendamentoDto, dependencias: DependenciasDoPedidoDoCliente): Promise<AgendamentoDto> {
   const contexto = await carregarContexto(tenant, pedido, dependencias.repositorios)
   exigirLoginParaAgendar(contexto.configuracao.exigeLoginParaAgendar, dependencias.login)
+  exigirUmaPessoaSeUltrapassaGrade(contexto.configuracao, pedido)
   const inicioMs = new Date(pedido.inicio).getTime()
   exigirHorarioOferecivel(inicioMs, dependencias.agora, contexto.configuracao.fusoHorario, contexto.configuracao.diasParaAgendar)
   await exigirDentroDoLimite(tenant, clienteId, contexto.configuracao, dependencias)

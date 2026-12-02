@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { CalendarOff, Plus } from 'lucide-react'
+import { CalendarOff, CalendarPlus } from 'lucide-react'
 import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
 import { papelPodeAgendarPeloPainel } from '../../../../shared/permissoes.ts'
 import { Badge } from '@/components/ui/Badge.tsx'
@@ -67,14 +67,14 @@ interface DiaDaAgendaProps {
   visao: VisaoProps
 }
 
-/** Botão "Agendar" do dia e o formulário que ele abre; só aparece para quem pode agendar pelo painel. */
+/** Botão de ícone "Agendar" do dia e o formulário que ele abre; só aparece para quem pode agendar pelo painel. */
 function AgendarNoDia({ data, visao, rotulo = 'Agendar' }: { data: string; visao: VisaoProps; rotulo?: string }) {
   const { papel } = useUsuarioLogado()
   const [agendando, definirAgendando] = useState(false)
   if (!papelPodeAgendarPeloPainel(papel)) return null
   return (
     <>
-      <Button variante="secundario" onClick={() => definirAgendando(true)}><Plus aria-hidden="true" className="h-4 w-4" />{rotulo}</Button>
+      <Button variante="fantasma" tamanho="icone" aria-label={rotulo} title={rotulo} onClick={() => definirAgendando(true)}><CalendarPlus aria-hidden="true" className="h-5 w-5" /></Button>
       {agendando && <ModalDeAgendamentoDaEquipe data={data} aoFechar={() => definirAgendando(false)} aoCriar={visao.aoAlterar} />}
     </>
   )

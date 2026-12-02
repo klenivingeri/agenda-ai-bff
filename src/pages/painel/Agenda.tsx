@@ -95,7 +95,7 @@ export function Agenda() {
     <div className="space-y-4">
       {papelPodeAcessar(papel, 'configuracao') && <ChecklistDePrimeirosPassos />}
       {recebeAvisosDeAgendamento(papel, permissoes.recebeAvisos) && <AvisoDeNotificacoes para="equipe" />}
-      <PageHeader titulo="Agenda" acoes={<SeletorDeVisao visao={agenda.visao} aoMudar={agenda.definirVisao} avisos={avisosDasVisoes(dados?.diasComPendencia ?? [], dados?.hoje ?? hojeDoAparelho())} />} />
+      <PageHeader titulo="Agenda" semQuebra acoes={<SeletorDeVisao visao={agenda.visao} aoMudar={agenda.definirVisao} avisos={avisosDasVisoes(dados?.diasComPendencia ?? [], dados?.hoje ?? hojeDoAparelho())} />} />
       <ControlesDaAgenda agenda={agenda} dados={dados} />
       <EstadoDaCarga estado={agenda.estado} aoTentarDeNovo={() => void agenda.tentarDeNovo()} />
       {dados && <AgendaCarregada dados={dados} agenda={agenda} />}

@@ -6,10 +6,8 @@
 export const PAPEIS = ['ADMIN', 'MANAGER', 'BARBER'] as const
 export type Papel = (typeof PAPEIS)[number]
 
-export const ESTILOS_HORARIOS = ['REDONDO', 'COMPACTO'] as const
-export type EstiloHorarios = (typeof ESTILOS_HORARIOS)[number]
 
-export const GRADES_MINUTOS = [15, 30, 45, 60] as const
+export const GRADES_MINUTOS = [15, 30, 60] as const
 export type GradeMinutos = (typeof GRADES_MINUTOS)[number]
 
 export const MODOS_AGENDA = ['FREE', 'SEQUENTIAL'] as const
@@ -101,7 +99,6 @@ export interface BarbeiroPublicoDto {
 
 /** Parte da configuração que o cliente precisa; o resto fica só no painel. */
 export interface ConfiguracaoPublicaDto {
-  estiloHorarios: EstiloHorarios
   grade: GradeMinutos
   clienteEscolheBarbeiro: boolean
   /** O admin decide: `true` = só agenda quem entrou com o Google. Só vale com o login disponível (`integracoes.googleClientId`). */
@@ -296,8 +293,9 @@ export const LIMITES_CONFIGURACAO = {
 export interface ConfiguracaoAdminDto {
   aparencia: AparenciaDto
   aviso: AvisoDto
-  estiloHorarios: EstiloHorarios
   grade: GradeMinutos
+  /** `true` = o atendimento ocupa só o horário da grade em que começa, mesmo que a duração passe dele. */
+  ultrapassaGrade: boolean
   intervaloAtendimentoMin: number
   modoAgenda: ModoAgenda
   janelaSequencia: number

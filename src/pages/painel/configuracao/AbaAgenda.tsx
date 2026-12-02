@@ -1,16 +1,14 @@
-import { ESTILOS_HORARIOS, GRADES_MINUTOS, LIMITES_CONFIGURACAO, MODOS_AGENDA, type EstiloHorarios, type ModoAgenda } from '../../../../shared/contracts.ts'
+import { GRADES_MINUTOS, LIMITES_CONFIGURACAO, MODOS_AGENDA, type ModoAgenda } from '../../../../shared/contracts.ts'
 import { CampoDeSelecao, CampoDeTexto } from '@/components/ui/Field.tsx'
 import { Interruptor } from '@/components/ui/Interruptor.tsx'
 import { Secao } from '@/components/ui/Secao.tsx'
 import { BlocoDaConfirmacao } from './BlocoDaConfirmacao.tsx'
 import type { PropsDaAba } from './useFormularioDaConfiguracao.ts'
 
-const ROTULO_DO_ESTILO: Record<EstiloHorarios, string> = { REDONDO: 'Redondo (horários fechados na grade)', COMPACTO: 'Compacto (um colado no outro)' }
 const ROTULO_DO_MODO: Record<ModoAgenda, string> = { FREE: 'Livre', SEQUENTIAL: 'Sequência' }
 
-/** Grade só existe no estilo Redondo (docs/explore.md, 2.3.2). */
+/** Grade de horários (docs/explore.md, 2.3.2). */
 function CampoDaGrade({ campos, mudar }: PropsDaAba) {
-  if (campos.estiloHorarios !== 'REDONDO') return null
   return (
     <CampoDeSelecao rotulo="Grade de horários" dica="De quantos em quantos minutos os horários começam. Ex.: 30 min = 9:00, 9:30, 10:00." value={campos.grade} onChange={(e) => mudar({ grade: e.target.value })}>
       {GRADES_MINUTOS.map((minutos) => (
@@ -27,23 +25,6 @@ function CampoDaJanela({ campos, mudar }: PropsDaAba) {
   if (campos.modoAgenda !== 'SEQUENTIAL') return null
   return (
     <CampoDeTexto rotulo="Janela da Sequência (horas)" dica="Quanto tempo depois do último atendimento o cliente pode marcar." inputMode="numeric" value={campos.janelaSequencia} onChange={(e) => mudar({ janelaSequencia: e.target.value })} />
-  )
-}
-
-/** Estilo de horários e, no Redondo, a grade. */
-function BlocoDosHorarios(props: PropsDaAba) {
-  const { campos, mudar } = props
-  return (
-    <>
-      <CampoDeSelecao rotulo="Estilo de horários" dica="Redondo: horários cheios da grade. Compacto: cada atendimento começa logo após o anterior, sem buracos." value={campos.estiloHorarios} onChange={(e) => mudar({ estiloHorarios: e.target.value as EstiloHorarios })}>
-        {ESTILOS_HORARIOS.map((estilo) => (
-          <option key={estilo} value={estilo}>
-            {ROTULO_DO_ESTILO[estilo]}
-          </option>
-        ))}
-      </CampoDeSelecao>
-      <CampoDaGrade {...props} />
-    </>
   )
 }
 
@@ -64,13 +45,22 @@ function BlocoDoModo(props: PropsDaAba) {
   )
 }
 
-/** Como os horários são montados: estilo, grade e intervalo entre atendimentos. */
+/** Some com a regra de ultrapassar o horário ligada: nela o intervalo não se aplica (motor.ts). */
+function CampoDoIntervalo({ campos, mudar }: PropsDaAba) {
+  if (campos.ultrapassaGrade) return null
+  return (
+    <CampoDeTexto rotulo="Intervalo mínimo entre atendimentos (min)" dica={`0 a ${LIMITES_CONFIGURACAO.intervaloAtendimentoMaxMin}. 0 = sem intervalo.`} inputMode="numeric" value={campos.intervaloAtendimentoMin} onChange={(e) => mudar({ intervaloAtendimentoMin: e.target.value })} />
+  )
+}
+
+/** Como os horários são montados: grade, se o atendimento pode passar dela e o intervalo entre atendimentos. */
 function SecaoDosHorarios(props: PropsDaAba) {
   const { campos, mudar } = props
   return (
     <Secao titulo="Horários">
-      <BlocoDosHorarios {...props} />
-      <CampoDeTexto rotulo="Intervalo entre atendimentos (min)" dica={`0 a ${LIMITES_CONFIGURACAO.intervaloAtendimentoMaxMin}. 0 = sem intervalo.`} inputMode="numeric" value={campos.intervaloAtendimentoMin} onChange={(e) => mudar({ intervaloAtendimentoMin: e.target.value })} />
+      <CampoDaGrade {...props} />
+      <Interruptor rotulo="Permitir que o agendamento ultrapasse o horário sem interferir na grade" descricao="Ligado: o atendimento ocupa só o horário da grade em que começa, mesmo que a duração passe dele. Ex.: na grade de 60 min, um serviço de 1h30 às 8h acaba às 9h30 e o horário das 9h continua livre. Desligado: o serviço ocupa o tempo que dura." marcado={campos.ultrapassaGrade} aoMudar={(ultrapassaGrade) => mudar({ ultrapassaGrade })} />
+      <CampoDoIntervalo {...props} />
     </Secao>
   )
 }

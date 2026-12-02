@@ -16,8 +16,8 @@ export interface PedidoDeHorarios {
 
 export function regrasDaConfiguracao(configuracao: ConfiguracaoDoc): RegrasDeHorario {
   return {
-    estilo: configuracao.estiloHorarios,
     grade: configuracao.grade,
+    ultrapassaGrade: configuracao.ultrapassaGrade,
     intervaloMin: configuracao.intervaloAtendimentoMin,
     modo: configuracao.modoAgenda,
     janelaHoras: configuracao.janelaSequencia,

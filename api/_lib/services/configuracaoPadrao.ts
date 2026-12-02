@@ -6,10 +6,10 @@ import type { AvisoDoc, ConfiguracaoDoc } from '../models/documentos.ts'
 
 const AVISO_PADRAO: AvisoDoc = { ativo: false, mensagem: '', tipo: 'INFO', inicio: null, fim: null }
 
-/** Estilo, grade e modo da agenda: docs/explore.md, 2.3. */
+/** Grade e modo da agenda: docs/explore.md, 2.3. */
 const AGENDA_PADRAO = {
-  estiloHorarios: 'REDONDO',
   grade: 15,
+  ultrapassaGrade: false,
   intervaloAtendimentoMin: 0,
   modoAgenda: 'FREE',
   janelaSequencia: 3,

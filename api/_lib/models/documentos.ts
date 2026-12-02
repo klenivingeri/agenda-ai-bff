@@ -1,7 +1,6 @@
 import type { ObjectId } from './objectId.ts'
 import type {
   AparenciaDto,
-  EstiloHorarios,
   FuncionamentoDiaDto,
   GradeMinutos,
   HorarioSemanalDto,
@@ -61,8 +60,8 @@ export interface ConfiguracaoDoc {
   tenant: string
   aparencia: AparenciaDto
   aviso: AvisoDoc
-  estiloHorarios: EstiloHorarios
   grade: GradeMinutos
+  ultrapassaGrade: boolean
   intervaloAtendimentoMin: number
   modoAgenda: ModoAgenda
   janelaSequencia: number

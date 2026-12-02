@@ -1,5 +1,5 @@
 import { ObjectId } from '../../models/objectId.ts'
-import type { StatusAgendamento } from '../../../../shared/contracts.ts'
+import { GRADES_MINUTOS, type GradeMinutos, type StatusAgendamento } from '../../../../shared/contracts.ts'
 import type {
   AgendamentoDoc,
   AssinaturaDoc,
@@ -67,7 +67,20 @@ export function barbeariaDeLinha(linha: LinhaBarbearia): BarbeariaDoc {
 
 type AvisoEmJson = EmJson<AvisoDoc, 'inicio' | 'fim', string | null>
 /** `exigeLoginParaAgendar` é opcional aqui: configurações gravadas antes do campo existir não o têm. */
-type ConteudoDaConfiguracao = Omit<ConfiguracaoDoc, '_id' | 'tenant' | 'aviso' | 'exigeLoginParaAgendar'> & { aviso: AvisoEmJson; exigeLoginParaAgendar?: boolean }
+/** Campos opcionais: configurações gravadas antes de existirem, ou do estilo Compacto e da grade de 45 min (removidos). */
+type ConteudoDaConfiguracao = Omit<ConfiguracaoDoc, '_id' | 'tenant' | 'aviso' | 'exigeLoginParaAgendar' | 'grade' | 'ultrapassaGrade'> & {
+  aviso: AvisoEmJson
+  exigeLoginParaAgendar?: boolean
+  ultrapassaGrade?: boolean
+  grade: number
+  estiloHorarios?: string
+}
+
+/** Quem usava o Compacto ou a grade de 45 min volta para a grade de 60 min. */
+function gradeVigente(estiloHorarios: string | undefined, grade: number): GradeMinutos {
+  const removida = estiloHorarios === 'COMPACTO' || !GRADES_MINUTOS.some((opcao) => opcao === grade)
+  return removida ? 60 : (grade as GradeMinutos)
+}
 
 export interface LinhaConfiguracao {
   id: string
@@ -78,8 +91,9 @@ export interface LinhaConfiguracao {
 export function configuracaoDeLinha(linha: LinhaConfiguracao): ConfiguracaoDoc {
   const { aviso } = linha.conteudo
   const avisoRevivido = { ...aviso, inicio: paraDataOuNulo(aviso.inicio), fim: paraDataOuNulo(aviso.fim) }
-  // Configurações gravadas antes do campo existir não o têm: o padrão é não exigir login.
-  return { ...linha.conteudo, exigeLoginParaAgendar: linha.conteudo.exigeLoginParaAgendar ?? false, _id: paraObjectId(linha.id), tenant: linha.tenant, aviso: avisoRevivido }
+  // Configurações gravadas antes do campo existir não o têm: o padrão é não exigir login e o serviço ocupar a duração inteira.
+  const { estiloHorarios, ...conteudo } = linha.conteudo
+  return { ...conteudo, grade: gradeVigente(estiloHorarios, conteudo.grade), ultrapassaGrade: conteudo.ultrapassaGrade ?? false, exigeLoginParaAgendar: conteudo.exigeLoginParaAgendar ?? false, _id: paraObjectId(linha.id), tenant: linha.tenant, aviso: avisoRevivido }
 }
 
 /** Tudo da configuração, menos o que já tem coluna própria (`_id` e `tenant`). */

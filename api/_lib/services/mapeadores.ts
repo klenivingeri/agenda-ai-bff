@@ -56,7 +56,6 @@ export function paraBarbeiroPublicoDto(membro: MembroEquipeDoc): BarbeiroPublico
 
 export function paraConfiguracaoPublicaDto(configuracao: ConfiguracaoDoc): ConfiguracaoPublicaDto {
   return {
-    estiloHorarios: configuracao.estiloHorarios,
     grade: configuracao.grade,
     clienteEscolheBarbeiro: configuracao.clienteEscolheBarbeiro,
     exigeLoginParaAgendar: configuracao.exigeLoginParaAgendar,
@@ -79,11 +78,11 @@ export function paraServicoAdminDto(servico: ServicoDoc): ServicoAdminDto {
   return { ...paraServicoDto(servico), ativo: servico.ativo }
 }
 
-/** Estilo, grade, intervalo, modo e quem pode marcar o quê: o que define os horários que o cliente vê. */
+/** Grade, intervalo, modo e quem pode marcar o quê: o que define os horários que o cliente vê. */
 function paraAgendaAdminDto(configuracao: ConfiguracaoDoc) {
   return {
-    estiloHorarios: configuracao.estiloHorarios,
     grade: configuracao.grade,
+    ultrapassaGrade: configuracao.ultrapassaGrade,
     intervaloAtendimentoMin: configuracao.intervaloAtendimentoMin,
     modoAgenda: configuracao.modoAgenda,
     janelaSequencia: configuracao.janelaSequencia,

@@ -6,8 +6,8 @@ import { camposDaConfiguracao, campoLocalParaIso, isoParaCampoLocal, lerInteiroD
 const configuracao: ConfiguracaoAdminDto = {
   aparencia: { subtitulo: 'Barbearia Casa', corPrincipal: '#F97316' },
   aviso: { ativo: true, mensagem: 'Fechado', tipo: 'ALERTA', inicio: '2026-12-24T12:00:00.000Z', fim: null },
-  estiloHorarios: 'COMPACTO',
   grade: 30,
+  ultrapassaGrade: true,
   intervaloAtendimentoMin: 15,
   modoAgenda: 'SEQUENTIAL',
   janelaSequencia: 3,

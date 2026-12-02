@@ -3,19 +3,30 @@ import { gerarCandidatos } from './candidatos.ts'
 import { estaNaRegiao, regiaoDaSequencia } from './janelaSequencia.ts'
 import type { AgendaDoDia, HorarioCalculado, RegrasDeHorario } from './tipos.ts'
 
+/** Com `ultrapassaGrade`, o atendimento marcado ocupa só o horário da grade em que começa, não a duração. */
+function agendaPelaGrade(agenda: AgendaDoDia, regras: RegrasDeHorario): AgendaDoDia {
+  if (!regras.ultrapassaGrade) return agenda
+  return { ...agenda, ocupados: agenda.ocupados.map((faixa) => ({ inicio: faixa.inicio, fim: faixa.inicio + regras.grade })) }
+}
+
 /**
  * Inícios livres de um barbeiro em um dia, para um serviço de `duracaoMin` (docs/explore.md, 2.3.1).
- * Passos: o estilo gera os candidatos, o encaixe descarta, e o modo Sequência filtra por último.
+ * Passos: a grade gera os candidatos, o encaixe descarta, e o modo Sequência filtra por último.
+ * Com `ultrapassaGrade`, o serviço novo também conta só o seu horário da grade: a duração não toca o seguinte,
+ * e o intervalo entre atendimentos não se aplica (vale 0).
  *
  * @example
- * // Redondo de 15 min, intervalo 0, atendimento de 9:00 às 9:50: o próximo início é 10:00 (600).
+ * // Grade de 15 min, intervalo 0, atendimento de 9:00 às 9:50: o próximo início é 10:00 (600).
  */
-export function calcularInicios(agenda: AgendaDoDia, duracaoMin: number, regras: RegrasDeHorario): number[] {
-  const bloqueios = bloqueiosDoDia(agenda, regras.intervaloMin)
+export function calcularInicios(agendaDoDia: AgendaDoDia, duracaoMin: number, regras: RegrasDeHorario): number[] {
+  const agenda = agendaPelaGrade(agendaDoDia, regras)
+  const duracao = regras.ultrapassaGrade ? regras.grade : duracaoMin
+  const intervalo = regras.ultrapassaGrade ? 0 : regras.intervaloMin
+  const bloqueios = bloqueiosDoDia(agenda, intervalo)
   const regiao = regras.modo === 'SEQUENTIAL' ? regiaoDaSequencia(agenda, regras.janelaHoras) : null
-  return gerarCandidatos(agenda, bloqueios, duracaoMin, regras).filter(
+  return gerarCandidatos(agenda, duracao, regras.grade).filter(
     (inicio) =>
-      cabeSemTocar(inicio, duracaoMin, bloqueios) &&
+      cabeSemTocar(inicio, duracao, bloqueios) &&
       (regiao === null || estaNaRegiao(inicio, regiao)),
   )
 }

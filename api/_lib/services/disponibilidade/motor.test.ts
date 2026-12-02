@@ -7,7 +7,7 @@ const h = horaEmMinutos
 const horas = (inicios: number[]): string[] => inicios.map((inicio) => `${String(Math.floor(inicio / 60)).padStart(2, '0')}:${String(inicio % 60).padStart(2, '0')}`)
 const faixa = (inicio: string, fim: string): Faixa => ({ inicio: h(inicio), fim: h(fim) })
 
-const REGRAS: RegrasDeHorario = { estilo: 'REDONDO', grade: 15, intervaloMin: 0, modo: 'FREE', janelaHoras: 3 }
+const REGRAS: RegrasDeHorario = { grade: 15, ultrapassaGrade: false, intervaloMin: 0, modo: 'FREE', janelaHoras: 3 }
 
 function agenda(extra: Partial<AgendaDoDia> = {}): AgendaDoDia {
   return { barbeiroId: 'a', expediente: faixa('09:00', '18:00'), almoco: null, ocupados: [], ...extra }
@@ -17,7 +17,7 @@ function inicios(agendaDoDia: AgendaDoDia, duracao: number, regras: Partial<Regr
   return horas(calcularInicios(agendaDoDia, duracao, { ...REGRAS, ...regras }))
 }
 
-describe('Redondo', () => {
+describe('grade', () => {
   it('oferece a grade inteira em dia vazio e o último início termina no fechamento', () => {
     const lista = inicios(agenda(), 60)
     expect(lista[0]).toBe('09:00')
@@ -72,44 +72,32 @@ describe('almoço e expediente', () => {
   })
 })
 
-describe('Compacto', () => {
-  const compacto: Partial<RegrasDeHorario> = { estilo: 'COMPACTO' }
+describe('ultrapassar a grade', () => {
+  const ultrapassa: Partial<RegrasDeHorario> = { ultrapassaGrade: true, grade: 60 }
+  const dia = agenda({ expediente: faixa('08:00', '12:00') })
 
-  it('exemplo do documento: atendimento às 17:00 e serviço de 50 min oferece 16:10', () => {
-    const ocupado = agenda({ expediente: faixa('09:00', '19:00'), ocupados: [faixa('17:00', '18:00')] })
-    expect(inicios(ocupado, 50, compacto)).toContain('16:10')
+  it('exemplo do pedido: 8h com 1h30 não compromete o horário das 9h', () => {
+    const ocupado = { ...dia, ocupados: [faixa('08:00', '09:30')] }
+    expect(inicios(ocupado, 90, ultrapassa)).toEqual(['09:00', '10:00', '11:00'])
   })
 
-  it('o seguinte vê 15:20, depois 14:30 e 13:40, sempre colado no anterior', () => {
-    const base = agenda({ expediente: faixa('09:00', '19:00') })
-    const depoisDeMarcar = (ocupados: Faixa[]): string[] => inicios({ ...base, ocupados }, 50, compacto)
-    expect(depoisDeMarcar([faixa('16:10', '17:00')])).toContain('15:20')
-    expect(depoisDeMarcar([faixa('15:20', '16:10'), faixa('16:10', '17:00')])).toContain('14:30')
-    expect(depoisDeMarcar([faixa('14:30', '15:20'), faixa('15:20', '16:10'), faixa('16:10', '17:00')])).toContain('13:40')
+  it('o intervalo não se aplica: com 15 min o horário das 9h continua livre', () => {
+    const ocupado = { ...dia, ocupados: [faixa('08:00', '09:30')] }
+    expect(inicios(ocupado, 90, { ...ultrapassa, intervaloMin: 15 })).toEqual(['09:00', '10:00', '11:00'])
   })
 
-  it('oferece o início colado no anterior com intervalo: 9:00 + 50 + 15 libera 10:05', () => {
-    const ocupado = agenda({ ocupados: [faixa('09:00', '09:50')] })
-    expect(inicios(ocupado, 30, { ...compacto, intervaloMin: 15 })[0]).toBe('10:05')
+  it('desligado, o mesmo atendimento bloqueia as 9h', () => {
+    const ocupado = { ...dia, ocupados: [faixa('08:00', '09:30')] }
+    expect(inicios(ocupado, 90, { grade: 60 })).toEqual(['10:00'])
   })
 
-  it('descontado o intervalo, o início colado no seguinte deixa a folga antes dele', () => {
-    const ocupado = agenda({ expediente: faixa('09:00', '19:00'), ocupados: [faixa('17:00', '18:00')] })
-    expect(inicios(ocupado, 50, { ...compacto, intervaloMin: 10 })).toContain('16:00')
+  it('o serviço novo longo também não toca o horário seguinte já marcado', () => {
+    const ocupado = { ...dia, ocupados: [faixa('09:00', '10:00')] }
+    expect(inicios(ocupado, 150, ultrapassa)).toEqual(['08:00', '10:00', '11:00'])
   })
 
-  it('em dia vazio oferece a abertura e o último encaixe do fechamento, sem horário solto no meio', () => {
-    expect(inicios(agenda(), 50, compacto)).toEqual(['09:00', '17:10'])
-  })
-
-  it('respeita o almoço: oferece o fim do almoço e o que termina na hora dele', () => {
-    const comAlmoco = agenda({ almoco: faixa('12:00', '13:00') })
-    expect(inicios(comAlmoco, 60, compacto)).toEqual(['09:00', '11:00', '13:00', '17:00'])
-  })
-
-  it('não oferece nada onde o serviço não cabe entre dois atendimentos', () => {
-    const apertado = agenda({ expediente: faixa('09:00', '12:00'), ocupados: [faixa('09:00', '10:00'), faixa('10:30', '12:00')] })
-    expect(inicios(apertado, 60, compacto)).toEqual([])
+  it('o fechamento vale para o horário em que o serviço começa', () => {
+    expect(inicios(dia, 180, ultrapassa).at(-1)).toBe('11:00')
   })
 })
 
@@ -144,11 +132,6 @@ describe('modo Sequência', () => {
   it('a janela vem do término do atendimento, sem somar o intervalo', () => {
     const ocupado = { ...dia, ocupados: [faixa('08:00', '09:00')] }
     expect(inicios(ocupado, 60, { ...sequencia, grade: 30, intervaloMin: 30 }).at(-1)).toBe('11:30')
-  })
-
-  it('com o Compacto, o Compacto gera os inícios e a Sequência os filtra pela janela', () => {
-    const ocupado = { ...dia, ocupados: [faixa('08:00', '09:00')] }
-    expect(inicios(ocupado, 50, { ...sequencia, estilo: 'COMPACTO' })).toEqual(['09:00'])
   })
 })
 

@@ -60,7 +60,7 @@ describe('configuração do painel: acesso', () => {
 describe('configuração do painel: edição', () => {
   it('lê a configuração padrão sem _id nem tenant', async () => {
     const atual = await ler(await montar())
-    expect(atual).toMatchObject({ estiloHorarios: 'REDONDO', grade: 15, modoConfirmacao: 'AUTO', fusoHorario: 'America/Sao_Paulo' })
+    expect(atual).toMatchObject({ grade: 15, ultrapassaGrade: false, modoConfirmacao: 'AUTO', fusoHorario: 'America/Sao_Paulo' })
     expect(atual).not.toHaveProperty('tenant')
     expect(atual).not.toHaveProperty('_id')
   })
@@ -78,7 +78,7 @@ describe('configuração do painel: edição', () => {
     const cenario = await montar()
     const atual = await ler(cenario)
     const aviso = { ativo: true, mensagem: 'Fechado no feriado', tipo: 'ALERTA' as const, inicio: '2026-12-24T09:00:00.000Z', fim: '2026-12-26T09:00:00.000Z' }
-    const pedido = pedidoDe(atual, { aviso, estiloHorarios: 'COMPACTO', grade: 30, whatsappBarbearia: '5511999998888', modoAgenda: 'SEQUENTIAL', janelaSequencia: 4 })
+    const pedido = pedidoDe(atual, { aviso, grade: 30, ultrapassaGrade: true, whatsappBarbearia: '5511999998888', modoAgenda: 'SEQUENTIAL', janelaSequencia: 4 })
     const resposta = await cenario.aplicacao(enviar('PUT', pedido, cenario.cookie))
     expect(resposta.status).toBe(200)
     expect(await ler(cenario)).toEqual({ ...pedido, fusoHorario: 'America/Sao_Paulo' })
@@ -89,6 +89,7 @@ describe('configuração do painel: edição', () => {
 describe('configuração do painel: validação', () => {
   const invalidos: [string, (atual: ConfiguracaoAdminDto) => unknown][] = [
     ['grade fora da lista', (a) => pedidoDe(a, { grade: 20 as 15 })],
+    ['grade de 45 min removida', (a) => pedidoDe(a, { grade: 45 as 15 })],
     ['cor sem #', (a) => pedidoDe(a, { aparencia: { subtitulo: 'x', corPrincipal: 'F97316' } })],
     ['WhatsApp com máscara', (a) => pedidoDe(a, { whatsappBarbearia: '(11) 99999-8888' })],
     ['aviso ativo sem mensagem', (a) => pedidoDe(a, { aviso: { ...a.aviso, ativo: true, mensagem: '' } })],

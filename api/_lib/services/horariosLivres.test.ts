@@ -109,13 +109,22 @@ describe('listarHorariosLivres', () => {
     expect(dias.every((dia) => dia.horarios.length === 0)).toBe(true)
   })
 
-  it('usa o estilo, o intervalo e a janela da configuração', async () => {
+  it('usa a grade e o intervalo da configuração', async () => {
     const { repositorios, tenant, joao, configuracao } = await cenario()
-    configuracao.estiloHorarios = 'COMPACTO'
+    configuracao.grade = 15
     configuracao.intervaloAtendimentoMin = 15
     agendar(repositorios, tenant, joao._id, '2026-11-22T12:00:00Z', '2026-11-22T12:50:00Z')
     const { dias } = await listarHorariosLivres(tenant, { duracaoMin: 30, barbeiroId: null }, AGORA, repositorios)
-    expect(horasDoDia(dias[1])).toEqual(['10:05', '11:30', '13:00', '17:30'])
+    expect(horasDoDia(dias[1]).slice(0, 2)).toEqual(['10:15', '10:30'])
+  })
+
+  it('com ultrapassar a grade, o atendimento longo não bloqueia o horário seguinte', async () => {
+    const { repositorios, tenant, joao, configuracao } = await cenario()
+    configuracao.grade = 60
+    configuracao.ultrapassaGrade = true
+    agendar(repositorios, tenant, joao._id, '2026-11-22T12:00:00Z', '2026-11-22T13:30:00Z')
+    const { dias } = await listarHorariosLivres(tenant, { duracaoMin: 90, barbeiroId: null }, AGORA, repositorios)
+    expect(horasDoDia(dias[1]).slice(0, 2)).toEqual(['10:00', '11:00'])
   })
 
   it('modo Sequência libera só a janela a partir da abertura em dia vazio', async () => {

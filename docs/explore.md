@@ -82,6 +82,8 @@ Para um horário de início `T` e uma duração total `D`:
 A capacidade simultânea vem da soma dos barbeiros em expediente. Exemplo: um barbeiro começa às 8h e outro às 9h. Das 8h às 9h cabe 1 agendamento por vez; a partir das 9h cabem 2 ao mesmo tempo.
 
 #### 2.3.2. Estilo de horários **[Decidido]**
+> **Atualização:** o estilo **Compacto** e a grade de **45 min** foram removidos. O sistema usa só a grade (**15, 30 ou 60 min**). Configurações antigas em Compacto ou 45 min são lidas como grade de 60 min. Nova opção no painel, `ultrapassaGrade` (padrão desligado): com ela ligada, o atendimento ocupa só o horário da grade em que começa, mesmo que a duração passe dele (grade de 60 min, 8h com 1h30: o horário das 9h segue livre). O agendamento feito pela equipe continua sem permitir sobreposição do mesmo barbeiro. O texto abaixo sobre o Compacto fica como histórico.
+
 Uma escolha só no painel, com dois estilos:
 
 **Redondo (padrão)** — os agendamentos só começam em múltiplos de um intervalo: **15, 30, 45 ou 60 min** (**padrão 15**).
@@ -235,7 +237,7 @@ Para impedir que alguém lote a agenda falsa ou trave horários de propósito:
 ### 2.8. Painel & Configurações
 Quem configura: só o **admin** (ver 2.7). Configurações da barbearia **[Decidido]**:
 
-* **Estilo de horários:** Redondo (com intervalo de 15 / 30 / 45 / 60 min, padrão 15) ou Compacto (ver 2.3.2).
+* **Grade de horários:** 15 / 30 / 60 min, padrão 15, e a opção de o atendimento ultrapassar a grade (ver 2.3.2).
 * **Intervalo entre atendimentos:** em minutos, 0 = sem intervalo (ver 2.3.3).
 * **Modo da agenda:** `FREE` ou `SEQUENTIAL` com janela $N$ (ver 2.3.5).
 * **Modo de confirmação:** `AUTO` ou `MANUAL` (ver 2.5).

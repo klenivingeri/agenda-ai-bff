@@ -1,5 +1,4 @@
 import {
-  ESTILOS_HORARIOS,
   GRADES_MINUTOS,
   LIMITES_CONFIGURACAO,
   MODOS_AGENDA,
@@ -60,11 +59,11 @@ function lerAviso(valor: unknown): AvisoDoc {
   return aviso
 }
 
-/** Agenda: estilo, grade, intervalo e modo (docs/explore.md, 2.3). */
+/** Agenda: grade, intervalo e modo (docs/explore.md, 2.3). */
 function lerAgenda(dados: Record<string, unknown>) {
   return {
-    estiloHorarios: lerEnumerado(dados.estiloHorarios, 'estiloHorarios', ESTILOS_HORARIOS),
     grade: lerEnumerado(dados.grade, 'grade', GRADES_MINUTOS),
+    ultrapassaGrade: lerBooleano(dados.ultrapassaGrade, 'ultrapassaGrade'),
     intervaloAtendimentoMin: lerNumero(dados.intervaloAtendimentoMin, 'intervaloAtendimentoMin', inteiro(0, LIMITES_CONFIGURACAO.intervaloAtendimentoMaxMin)),
     modoAgenda: lerEnumerado(dados.modoAgenda, 'modoAgenda', MODOS_AGENDA),
     janelaSequencia: lerNumero(dados.janelaSequencia, 'janelaSequencia', inteiro(1, LIMITES_CONFIGURACAO.janelaSequenciaMaxHoras)),

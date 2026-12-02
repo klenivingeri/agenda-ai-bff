@@ -3,7 +3,6 @@ import {
   LIMITES_CONFIGURACAO,
   type ConfiguracaoAdminDto,
   type ConfiguracaoPedidoDto,
-  type EstiloHorarios,
   type GradeMinutos,
   type ModoAgenda,
   type ModoConfirmacao,
@@ -21,8 +20,8 @@ export interface CamposDaConfiguracao {
   /** Valor de `<input type="datetime-local">` ("AAAA-MM-DDTHH:mm") ou vazio. */
   avisoInicio: string
   avisoFim: string
-  estiloHorarios: EstiloHorarios
   grade: string
+  ultrapassaGrade: boolean
   intervaloAtendimentoMin: string
   modoAgenda: ModoAgenda
   janelaSequencia: string
@@ -80,8 +79,8 @@ function camposDeAparenciaEAviso({ aparencia, aviso }: ConfiguracaoAdminDto) {
 
 function camposDeAgenda(configuracao: ConfiguracaoAdminDto) {
   return {
-    estiloHorarios: configuracao.estiloHorarios,
     grade: String(configuracao.grade),
+    ultrapassaGrade: configuracao.ultrapassaGrade,
     intervaloAtendimentoMin: String(configuracao.intervaloAtendimentoMin),
     modoAgenda: configuracao.modoAgenda,
     janelaSequencia: String(configuracao.janelaSequencia),
@@ -140,9 +139,9 @@ export function paraConfiguracaoPedido(campos: CamposDaConfiguracao): Configurac
   return {
     aparencia: { subtitulo: campos.subtitulo.trim(), corPrincipal: campos.corPrincipal },
     aviso: lerAviso(campos),
-    estiloHorarios: campos.estiloHorarios,
     grade: lerGrade(campos.grade),
-    intervaloAtendimentoMin: lerInteiroDigitado(campos.intervaloAtendimentoMin, 'Intervalo entre atendimentos', 0, LIMITES_CONFIGURACAO.intervaloAtendimentoMaxMin),
+    ultrapassaGrade: campos.ultrapassaGrade,
+    intervaloAtendimentoMin: lerInteiroDigitado(campos.intervaloAtendimentoMin, 'Intervalo mínimo entre atendimentos', 0, LIMITES_CONFIGURACAO.intervaloAtendimentoMaxMin),
     modoAgenda: campos.modoAgenda,
     janelaSequencia: lerInteiroDigitado(campos.janelaSequencia, 'Janela do modo Sequência', 1, LIMITES_CONFIGURACAO.janelaSequenciaMaxHoras),
     clienteEscolheBarbeiro: campos.clienteEscolheBarbeiro,

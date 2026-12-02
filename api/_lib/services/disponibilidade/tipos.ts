@@ -1,4 +1,4 @@
-import type { EstiloHorarios, ModoAgenda } from '../../../../shared/contracts.ts'
+import type { ModoAgenda } from '../../../../shared/contracts.ts'
 
 /** Tudo aqui é em minutos desde a meia-noite local do dia calculado. O motor não faz I/O nem conhece datas. */
 
@@ -17,9 +17,10 @@ export interface AgendaDoDia {
 }
 
 export interface RegrasDeHorario {
-  estilo: EstiloHorarios
-  /** Grade do estilo Redondo, em minutos. */
+  /** Grade dos horários, em minutos. */
   grade: number
+  /** Cada atendimento (o novo e os marcados) ocupa só o horário da grade em que começa, não a duração. */
+  ultrapassaGrade: boolean
   intervaloMin: number
   modo: ModoAgenda
   /** Janela do modo Sequência, em horas. */

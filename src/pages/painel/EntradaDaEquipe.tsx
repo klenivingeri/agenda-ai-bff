@@ -7,6 +7,8 @@ import { loginGoogleDisponivel } from '@/services/googleIdentity.ts'
 import { useSessao } from '@/sessao/sessaoContext.ts'
 import { useSite } from '@/site/siteContext.ts'
 
+import { EntradaDeDesenvolvimento, LOGIN_DE_DESENVOLVIMENTO } from './EntradaDeDesenvolvimento.tsx'
+
 const MENSAGEM_GENERICA = 'Não foi possível entrar agora. Tente de novo em instantes.'
 
 /** Só a recusa do acesso (401 e 403) tem uma mensagem útil para quem entra; qualquer outra falha do servidor vira a genérica. */
@@ -38,11 +40,11 @@ export function EntradaDaEquipe() {
   const { googleClientId } = useSite().site.integracoes
   const { erro, entrando, receber, falhar } = useEntradaDaEquipe()
 
-  if (!loginGoogleDisponivel(googleClientId)) return <MensagemDeErro mensagem="O login com Google ainda não foi configurado para esta barbearia. Fale com o suporte do Eniv." />
+  if (!LOGIN_DE_DESENVOLVIMENTO && !loginGoogleDisponivel(googleClientId)) return <MensagemDeErro mensagem="O login com Google ainda não foi configurado para esta barbearia. Fale com o suporte do Eniv." />
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <BotaoGoogle clientId={googleClientId} aoReceber={receber} aoFalhar={falhar} />
+      {LOGIN_DE_DESENVOLVIMENTO ? <EntradaDeDesenvolvimento aoReceber={receber} /> : <BotaoGoogle clientId={googleClientId} aoReceber={receber} aoFalhar={falhar} />}
       {entrando && <p role="status" className="flex items-center gap-2 text-sm text-neutro-500"><Spinner /> Entrando…</p>}
       <MensagemDeErro mensagem={erro} />
     </div>

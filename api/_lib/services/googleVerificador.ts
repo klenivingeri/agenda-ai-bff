@@ -9,6 +9,8 @@ export interface ContaGoogle {
   nome: string
   /** Identificador estável da conta (não muda se ela trocar de e-mail). */
   sub: string
+  /** Só do login local sem Google (`server/loginDeDesenvolvimento.ts`): o `sub` é falso e não pode ser gravado nem comparado. */
+  desenvolvimento?: true
 }
 
 /**

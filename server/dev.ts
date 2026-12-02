@@ -1,5 +1,7 @@
 import { createServer } from 'node:http'
 import { criarAplicacaoPadrao, type AplicacaoFetch } from '../api/_lib/aplicacao.ts'
+import { criarVerificadorGoogle } from '../api/_lib/services/googleVerificador.ts'
+import { criarVerificadorDeDesenvolvimento } from './loginDeDesenvolvimento.ts'
 import { enviarResposta, paraRequisicao } from './adaptador.ts'
 
 /**
@@ -23,4 +25,5 @@ function criarServidor(aplicacao: AplicacaoFetch) {
 }
 
 const porta = Number(process.env.API_PORT ?? PORTA_PADRAO)
-criarServidor(criarAplicacaoPadrao()).listen(porta, () => console.log(`[api] http://localhost:${porta}/api`))
+const verificarGoogle = process.env.LOGIN_DEV === '1' ? criarVerificadorDeDesenvolvimento(criarVerificadorGoogle()) : criarVerificadorGoogle()
+criarServidor(criarAplicacaoPadrao(undefined, verificarGoogle)).listen(porta, () => console.log(`[api] http://localhost:${porta}/api`))

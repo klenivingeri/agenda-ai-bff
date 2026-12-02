@@ -15,6 +15,7 @@ const MENSAGEM_ACESSO_NEGADO = 'Este e-mail não faz parte da equipe desta barbe
  */
 export async function entrarMembroComGoogle(equipe: RepositorioEquipe, tenant: string, conta: ContaGoogle): Promise<MembroEquipeDoc> {
   const membro = await equipe.buscarPorEmail(tenant, conta.email)
+  if (conta.desenvolvimento && membro?.ativo) return membro
   if (!membro?.ativo || (membro.googleSub && membro.googleSub !== conta.sub)) throw new ErroHttp(403, 'ACESSO_NEGADO', MENSAGEM_ACESSO_NEGADO)
   if (membro.googleSub) return membro
   await equipe.vincularGoogle(tenant, membro._id.toHexString(), conta.sub)

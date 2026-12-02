@@ -62,9 +62,9 @@ export function criarProvedorDeRepositorios(ambiente: Ambiente): () => Promise<R
  * Aplicação de produção e de desenvolvimento: ambiente real e o banco configurado. Quem precisa dos repositórios fora das
  * rotas (o servidor da VM, na checagem de domínio) cria o provedor e o passa aqui, para haver uma conexão só.
  */
-export function criarAplicacaoPadrao(obterRepositoriosDoChamador?: () => Promise<Repositorios>): AplicacaoFetch {
+export function criarAplicacaoPadrao(obterRepositoriosDoChamador?: () => Promise<Repositorios>, verificarGoogle: VerificadorGoogle = criarVerificadorGoogle()): AplicacaoFetch {
   const ambiente = lerAmbiente(process.env)
   const obterRepositorios = obterRepositoriosDoChamador ?? criarProvedorDeRepositorios(ambiente)
   const mercadoPago = ambiente.mercadoPagoToken ? new ClienteMercadoPago(ambiente.mercadoPagoToken) : undefined
-  return criarAplicacao({ ambiente, obterRepositorios, rotas: ROTAS, verificarGoogle: criarVerificadorGoogle(), transportarPush: transportarPorWebPush, mercadoPago })
+  return criarAplicacao({ ambiente, obterRepositorios, rotas: ROTAS, verificarGoogle, transportarPush: transportarPorWebPush, mercadoPago })
 }

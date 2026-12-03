@@ -74,10 +74,11 @@ function exigirUmaPessoaSeUltrapassaGrade({ ultrapassaGrade }: ConfiguracaoDoc, 
   throw new ErroHttp(409, 'PESSOAS_NAO_PERMITIDAS', `Esta barbearia aceita uma pessoa por agendamento (recebido: ${pedido.pessoas.length} pessoas). Agende cada pessoa separadamente.`)
 }
 
-/** Cria o cadastro simples ou atualiza nome e telefone. */
+/** Cria o cadastro simples ou atualiza nome e telefone, mantendo o que já havia (e-mail e conta Google). */
 async function gravarCliente(tenant: string, clienteId: string, pedido: PedidoAgendamentoDto, dependencias: DependenciasDaReserva): Promise<ClienteDoc> {
   const existente = await dependencias.repositorios.clientes.buscarPorClienteId(tenant, clienteId)
   const cliente: ClienteDoc = {
+    ...existente,
     _id: existente?._id ?? new ObjectId(),
     tenant,
     clienteId,

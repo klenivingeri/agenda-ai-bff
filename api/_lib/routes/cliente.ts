@@ -3,7 +3,7 @@ import { exigirTexto, lerCorpoJson } from '../http/corpo.ts'
 import { respostaJson } from '../http/respostas.ts'
 import type { ExecutorDeRota } from '../http/roteador.ts'
 import { lerIdDoNavegador } from '../services/agendamento/validacaoPedido.ts'
-import { montarPerfil, vincularNavegadorAConta } from '../services/cliente/contaDoCliente.ts'
+import { entrarNaConta, montarPerfil } from '../services/cliente/contaDoCliente.ts'
 import { identificarCliente, lerContaDaRequisicao } from '../services/cliente/identidade.ts'
 import { prepararLoginGoogle } from '../services/googleVerificador.ts'
 import { DURACAO_DA_SESSAO_DO_CLIENTE_SEGUNDOS, criarTokenDoCliente } from '../services/sessaoCliente.ts'
@@ -28,10 +28,10 @@ export const entrarComGoogle: ExecutorDeRota = async ({ requisicao, ambiente, ob
   const { tenant } = barbearia
   const { verificar, clientId } = prepararLoginGoogle(barbearia, ambiente, verificarGoogle)
   const conta = await verificar(exigirTexto(corpo, 'credencial'), clientId)
-  await vincularNavegadorAConta(tenant, lerIdDoNavegadorSeHouver(requisicao), conta.email, repositorios)
+  const clienteId = await entrarNaConta(tenant, lerIdDoNavegadorSeHouver(requisicao), conta, ambiente.dataEncryptionKey, repositorios)
   const expiraEm = agoraEmSegundos() + DURACAO_DA_SESSAO_DO_CLIENTE_SEGUNDOS
-  const token = criarTokenDoCliente({ ...conta, tenant, expiraEm }, ambiente.sessionSecret)
-  const perfil = await montarPerfil(tenant, conta.email, conta, ambiente.dataEncryptionKey, repositorios)
+  const token = criarTokenDoCliente({ clienteId, email: conta.email, nome: conta.nome, tenant, expiraEm }, ambiente.sessionSecret)
+  const perfil = await montarPerfil(tenant, clienteId, conta, ambiente.dataEncryptionKey, repositorios)
   return respostaJson(perfil, 200, { 'set-cookie': cookieDeCliente(token, requisicaoEhSegura(requisicao)) })
 }
 

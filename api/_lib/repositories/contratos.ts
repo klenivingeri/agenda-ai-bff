@@ -134,6 +134,7 @@ export interface RepositorioClientes {
   /** Painel: todos os clientes do tenant. */
   listar(tenant: string): Promise<ClienteDoc[]>
   buscarPorClienteId(tenant: string, clienteId: string): Promise<ClienteDoc | null>
+  buscarPorGoogleSub(tenant: string, googleSub: string): Promise<ClienteDoc | null>
   listarPorClienteIds(tenant: string, clienteIds: readonly string[]): Promise<ClienteDoc[]>
   /** Cria ou substitui pelo `clienteId` (dentro do tenant). */
   salvar(cliente: ClienteDoc): Promise<void>

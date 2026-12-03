@@ -157,7 +157,7 @@ export interface PerfilClienteDto {
   conta: { email: string; nome: string } | null
   nome: string | null
   telefone: string | null
-  /** O selo de verificado: só quem tem conta Google, ou seja, e-mail no banco (docs/explore.md, 2.6). */
+  /** O selo de verificado: só quem tem conta Google, ou seja, `googleSub` no banco (docs/explore.md, 2.6). */
   verificado: boolean
 }
 

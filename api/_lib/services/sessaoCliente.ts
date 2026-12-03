@@ -1,7 +1,8 @@
 import { abrirSelo, selarDados } from './sessao.ts'
 
-/** O que o cookie da conta Google guarda. O e-mail (já verificado pelo Google) é o ID do cliente (docs/explore.md, 2.6). */
+/** O que o cookie da conta Google guarda. `clienteId` é o ID interno da conta (`conta-<uuid>`); o e-mail já foi verificado pelo Google. */
 export interface DadosDaSessaoDoCliente {
+  clienteId: string
   email: string
   nome: string
   tenant: string
@@ -19,8 +20,8 @@ export function criarTokenDoCliente(dados: DadosDaSessaoDoCliente, segredo: stri
 export function lerTokenDoCliente(token: string, segredo: string, tenant: string, agoraEmSegundos: number): DadosDaSessaoDoCliente | null {
   const dados = abrirSelo(token, segredo)
   if (!dados) return null
-  const { email, nome, tenant: tenantDoToken, expiraEm } = dados
-  if (typeof email !== 'string' || typeof nome !== 'string' || typeof tenantDoToken !== 'string' || typeof expiraEm !== 'number') return null
+  const { clienteId, email, nome, tenant: tenantDoToken, expiraEm } = dados
+  if (typeof clienteId !== 'string' || typeof email !== 'string' || typeof nome !== 'string' || typeof tenantDoToken !== 'string' || typeof expiraEm !== 'number') return null
   if (tenantDoToken !== tenant || agoraEmSegundos >= expiraEm) return null
-  return { email, nome, tenant: tenantDoToken, expiraEm }
+  return { clienteId, email, nome, tenant: tenantDoToken, expiraEm }
 }

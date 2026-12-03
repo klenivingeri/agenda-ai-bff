@@ -219,6 +219,7 @@ export interface LinhaCliente {
   nome: string
   telefone_cifrado: string
   email_cifrado: string | null
+  google_sub: string | null
   criado_em: Date
 }
 
@@ -226,6 +227,7 @@ export function clienteDeLinha(linha: LinhaCliente): ClienteDoc {
   return {
     _id: paraObjectId(linha.id), tenant: linha.tenant, clienteId: linha.cliente_id, nome: linha.nome, telefoneCifrado: linha.telefone_cifrado,
     ...(linha.email_cifrado ? { emailCifrado: linha.email_cifrado } : {}),
+    ...(linha.google_sub ? { googleSub: linha.google_sub } : {}),
     criadoEm: linha.criado_em,
   }
 }

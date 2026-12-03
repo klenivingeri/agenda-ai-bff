@@ -9,10 +9,10 @@ export function lerContaDaRequisicao(requisicao: Request, segredo: string, tenan
 }
 
 /**
- * Quem é o cliente: a conta Google (o e-mail é o ID) ou, sem sessão, o ID do navegador do cabeçalho `x-cliente-id`.
- * Um e-mail nunca colide com um UUID, então os dois convivem na mesma chave `clienteId`.
+ * Quem é o cliente: a conta Google (ID `conta-<uuid>`, do cookie) ou, sem sessão, o ID do navegador do cabeçalho `x-cliente-id`.
+ * O cabeçalho só aceita UUID puro, então ninguém assume uma conta mandando o ID dela no cabeçalho.
  */
 export function identificarCliente(requisicao: Request, segredo: string, tenant: string, agoraEmSegundos: number): string {
   const conta = lerContaDaRequisicao(requisicao, segredo, tenant, agoraEmSegundos)
-  return conta ? conta.email : lerIdDoNavegador(requisicao)
+  return conta ? conta.clienteId : lerIdDoNavegador(requisicao)
 }

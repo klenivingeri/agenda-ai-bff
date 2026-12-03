@@ -5,7 +5,7 @@ import { criarAplicacao } from '../aplicacao.ts'
 import { ErroHttp } from '../http/ErroHttp.ts'
 import type { AgendamentoDoc, ClienteDoc } from '../models/documentos.ts'
 import { FakeRepositorios } from '../repositories/fakes.ts'
-import { cifrar } from '../services/cifra.ts'
+import { cifrar, decifrar } from '../services/cifra.ts'
 import type { VerificadorGoogle } from '../services/googleVerificador.ts'
 import { criarTenant } from '../services/provisionamento.ts'
 import { ROTAS } from './index.ts'
@@ -53,12 +53,16 @@ async function montar(comGoogle = true) {
 const cookieDe = (resposta: Response): string => (resposta.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
 
 describe('login Google do cliente', () => {
-  it('o ID do navegador vira o e-mail: agendamentos, telefone e selo vão junto e valem em outro aparelho', async () => {
+  it('o cadastro do navegador passa para a conta (ID próprio, e-mail cifrado): agendamentos, telefone e selo valem em outro aparelho', async () => {
     const { chamar, repositorios } = await montar()
     const entrada = await chamar('POST', '/cliente/entrar', { 'x-cliente-id': NAVEGADOR }, { credencial: 'ana' })
     expect(entrada.status).toBe(200)
     expect(await entrada.json()).toMatchObject({ conta: { email: 'ana@x.com' }, telefone: '5511999998888', verificado: true })
-    expect(repositorios.clientes.itens.map((item) => item.clienteId)).toEqual(['ana@x.com'])
+    const [conta] = repositorios.clientes.itens
+    expect(repositorios.clientes.itens).toHaveLength(1)
+    expect(conta?.clienteId).toMatch(/^conta-[0-9a-f-]{36}$/)
+    expect(conta?.googleSub).toBe('sub-ana')
+    expect(decifrar(conta?.emailCifrado ?? '', CHAVE)).toBe('ana@x.com')
 
     const cookie = cookieDe(entrada)
     const lista = await chamar('GET', '/agendamentos', { 'x-cliente-id': OUTRO_NAVEGADOR, cookie })
@@ -69,11 +73,27 @@ describe('login Google do cliente', () => {
 
   it('une com a conta que já existia, mantendo a confirmação que o navegador trouxe', async () => {
     const { chamar, repositorios } = await montar()
-    const existente = { ...clienteDoNavegador(repositorios.clientes.itens[0]?.tenant ?? ''), clienteId: 'ana@x.com', nome: 'Ana da conta' }
+    const existente = { ...clienteDoNavegador(repositorios.clientes.itens[0]?.tenant ?? ''), clienteId: 'conta-existente', nome: 'Ana da conta', googleSub: 'sub-ana' }
     repositorios.clientes.itens.push(existente)
     const entrada = await chamar('POST', '/cliente/entrar', { 'x-cliente-id': NAVEGADOR }, { credencial: 'ana' })
     expect(await entrada.json()).toMatchObject({ nome: 'Ana da conta', verificado: true })
-    expect(repositorios.clientes.itens).toHaveLength(1)
+    expect(repositorios.clientes.itens.map((item) => item.clienteId)).toEqual(['conta-existente'])
+  })
+
+  it('entrar de novo reaproveita a conta (mesmo ID), e o selo vem do googleSub', async () => {
+    const { chamar, repositorios } = await montar()
+    await chamar('POST', '/cliente/entrar', { 'x-cliente-id': NAVEGADOR }, { credencial: 'ana' })
+    const clienteId = repositorios.clientes.itens[0]?.clienteId
+    const segunda = await chamar('POST', '/cliente/entrar', { 'x-cliente-id': OUTRO_NAVEGADOR }, { credencial: 'ana' })
+    expect(await segunda.json()).toMatchObject({ telefone: '5511999998888', verificado: true })
+    expect(repositorios.clientes.itens.map((item) => item.clienteId)).toEqual([clienteId])
+  })
+
+  it('o ID da conta não vale como ID de navegador no cabeçalho', async () => {
+    const { chamar, repositorios } = await montar()
+    await chamar('POST', '/cliente/entrar', { 'x-cliente-id': NAVEGADOR }, { credencial: 'ana' })
+    const resposta = await chamar('GET', '/agendamentos', { 'x-cliente-id': repositorios.clientes.itens[0]?.clienteId ?? '' })
+    expect(resposta.status).toBe(400)
   })
 
   it('recusa credencial inválida e não grava cookie', async () => {

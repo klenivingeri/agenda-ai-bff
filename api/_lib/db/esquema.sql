@@ -124,6 +124,10 @@ CREATE TABLE IF NOT EXISTS clientes (
 -- E-mail do cliente cadastrado pela equipe (opcional), cifrado como o telefone.
 ALTER TABLE clientes ADD COLUMN IF NOT EXISTS email_cifrado text;
 
+-- Conta Google do cliente: o `sub` (estável, não muda com o e-mail) acha o cadastro; o e-mail é só dado cifrado.
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS google_sub text;
+CREATE UNIQUE INDEX IF NOT EXISTS clientes_google_sub ON clientes (tenant, google_sub) WHERE google_sub IS NOT NULL;
+
 -- Um resumo por mês e tenant; o fechamento grava só se o mês ainda não existe.
 CREATE TABLE IF NOT EXISTS estatisticas_mensais (
   id text PRIMARY KEY,

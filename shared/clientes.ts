@@ -2,7 +2,7 @@ import type { StatusAgendamento } from './contracts.ts'
 
 /** Cliente na aba Clientes do painel. O telefone vem decifrado: só quem tem acesso à página o recebe. */
 export interface ClientePainelDto {
-  /** ID do navegador ou o e-mail da conta (docs/explore.md, 2.6). É a chave nas rotas. */
+  /** ID do navegador (UUID) ou da conta Google (`conta-<uuid>`) (docs/explore.md, 2.6). É a chave nas rotas. */
   clienteId: string
   nome: string
   telefone: string

@@ -3,7 +3,7 @@ import { criarTokenDeSessao } from './sessao.ts'
 import { criarTokenDoCliente, lerTokenDoCliente } from './sessaoCliente.ts'
 
 const SEGREDO = 's'.repeat(32)
-const dados = { email: 'ana@x.com', nome: 'Ana', tenant: 't1', expiraEm: 2000 }
+const dados = { clienteId: 'conta-1', email: 'ana@x.com', nome: 'Ana', tenant: 't1', expiraEm: 2000 }
 
 describe('token da conta do cliente', () => {
   it('lê de volta antes de vencer', () => {

@@ -1,28 +1,59 @@
+import { randomUUID } from 'node:crypto'
 import type { PerfilClienteDto } from '../../../../shared/contracts.ts'
 import type { ClienteDoc } from '../../models/documentos.ts'
+import { ObjectId } from '../../models/objectId.ts'
 import type { Repositorios } from '../../repositories/contratos.ts'
-import { decifrar } from '../cifra.ts'
+import { cifrar, decifrar } from '../cifra.ts'
 import type { ContaGoogle } from '../googleVerificador.ts'
-import { ehContaGoogle } from './verificacao.ts'
+import { clienteVerificado } from './verificacao.ts'
 
-/** Se a conta já tinha cadastro, ele manda; senão o do navegador passa para o e-mail. */
-function unirCadastros(navegador: ClienteDoc | null, conta: ClienteDoc | null, email: string): ClienteDoc | null {
-  if (!navegador) return conta
-  return conta ?? { ...navegador, clienteId: email }
+/** Cadastro que já tem WhatsApp: o telefone é obrigatório no agendamento, então "vazio" é só a conta recém-criada. */
+const temTelefone = (cliente: ClienteDoc, chave: string | undefined): boolean => decifrar(cliente.telefoneCifrado, chave) !== ''
+
+/** O cadastro da conta manda, se já tem telefone; senão vale o do navegador. */
+function escolherBase(existente: ClienteDoc | null, navegador: ClienteDoc | null, chave: string | undefined): ClienteDoc | null {
+  if (existente && (!navegador || temTelefone(existente, chave))) return existente
+  return navegador ?? existente
+}
+
+/** Recifra o e-mail só se mudou (a conta Google pode trocar de e-mail): cada cifra tem IV novo. */
+function emailCifradoDaConta(existente: ClienteDoc | null, email: string, chave: string | undefined): string {
+  if (existente?.emailCifrado && decifrar(existente.emailCifrado, chave) === email) return existente.emailCifrado
+  return cifrar(email, chave)
+}
+
+function montarCadastroDaConta(tenant: string, conta: ContaGoogle, existente: ClienteDoc | null, navegador: ClienteDoc | null, chave: string | undefined, agora: Date): ClienteDoc {
+  const base = escolherBase(existente, navegador, chave)
+  return {
+    _id: existente?._id ?? new ObjectId(),
+    tenant,
+    // O ID da conta não é UUID puro de propósito: o cabeçalho `x-cliente-id` só aceita UUID, então ninguém assume a conta por ele.
+    clienteId: existente?.clienteId ?? `conta-${randomUUID()}`,
+    nome: base?.nome ?? conta.nome,
+    telefoneCifrado: base?.telefoneCifrado ?? cifrar('', chave),
+    emailCifrado: emailCifradoDaConta(existente, conta.email, chave),
+    googleSub: conta.sub,
+    criadoEm: base?.criadoEm ?? agora,
+  }
 }
 
 /**
- * Primeiro login (ou login em outro aparelho): o ID do navegador **vira o e-mail**. O cadastro e
- * os agendamentos do navegador passam para a conta (docs/explore.md, 2.6). Sem ID do navegador, não há o que migrar.
- * Exemplo: `await vincularNavegadorAConta(tenant, idDoNavegador, 'ana@x.com', repositorios)`.
+ * Login Google: acha a conta pelo `sub` (ou cria uma, com ID próprio `conta-<uuid>`) e traz para ela o cadastro e os
+ * agendamentos do navegador (docs/explore.md, 2.6). Sem ID do navegador, não há o que migrar. Devolve o `clienteId` da conta.
+ * Exemplo: `const clienteId = await entrarNaConta(tenant, idDoNavegador, conta, chave, repositorios)`.
  */
-export async function vincularNavegadorAConta(tenant: string, idDoNavegador: string | null, email: string, repositorios: Repositorios): Promise<void> {
-  if (!idDoNavegador || idDoNavegador === email) return
-  const [navegador, conta] = await Promise.all([repositorios.clientes.buscarPorClienteId(tenant, idDoNavegador), repositorios.clientes.buscarPorClienteId(tenant, email)])
-  const unido = unirCadastros(navegador, conta, email)
-  if (unido) await repositorios.clientes.salvar(unido)
-  if (navegador) await repositorios.clientes.remover(tenant, idDoNavegador)
-  await repositorios.agenda.transferirDoCliente(tenant, idDoNavegador, email)
+export async function entrarNaConta(tenant: string, idDoNavegador: string | null, conta: ContaGoogle, chave: string | undefined, repositorios: Repositorios, agora = new Date()): Promise<string> {
+  const [existente, navegador] = await Promise.all([
+    repositorios.clientes.buscarPorGoogleSub(tenant, conta.sub),
+    idDoNavegador ? repositorios.clientes.buscarPorClienteId(tenant, idDoNavegador) : null,
+  ])
+  const cadastro = montarCadastroDaConta(tenant, conta, existente, navegador, chave, agora)
+  await repositorios.clientes.salvar(cadastro)
+  if (idDoNavegador) {
+    if (navegador) await repositorios.clientes.remover(tenant, idDoNavegador)
+    await repositorios.agenda.transferirDoCliente(tenant, idDoNavegador, cadastro.clienteId)
+  }
+  return cadastro.clienteId
 }
 
 /** Perfil de quem está agendando. O telefone é decifrado só aqui, para o próprio dono. */
@@ -38,7 +69,6 @@ export async function montarPerfil(
     conta: conta ? { email: conta.email, nome: conta.nome } : null,
     nome: cliente?.nome ?? conta?.nome ?? null,
     telefone: cliente ? decifrar(cliente.telefoneCifrado, chaveDeDados) : null,
-    // Selo só de quem tem e-mail no banco; vale mesmo antes do primeiro cadastro (nome e telefone), que a conta recém-criada ainda não tem.
-    verificado: ehContaGoogle(clienteId),
+    verificado: clienteVerificado(cliente),
   }
 }

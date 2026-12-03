@@ -45,7 +45,7 @@ const corpoDoPedido = (servicoId: string, inicio: string, extra: Record<string, 
 })
 
 describe('POST /agendamentos com login exigido pelo admin', () => {
-  const cookieDaConta = (tenant: string): string => `${NOME_DO_COOKIE_DE_CLIENTE}=${criarTokenDoCliente({ email: 'ana@x.com', nome: 'Ana', tenant, expiraEm: Math.floor(Date.now() / 1000) + 3600 }, ambiente.sessionSecret)}`
+  const cookieDaConta = (tenant: string): string => `${NOME_DO_COOKIE_DE_CLIENTE}=${criarTokenDoCliente({ clienteId: 'conta-ana', email: 'ana@x.com', nome: 'Ana', tenant, expiraEm: Math.floor(Date.now() / 1000) + 3600 }, ambiente.sessionSecret)}`
 
   it('recusa com 401 quem não entrou e agenda quem tem a conta Google', async () => {
     const { chamar, cabelo, tenant, repositorios } = await montar()

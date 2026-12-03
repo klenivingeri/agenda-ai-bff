@@ -240,6 +240,10 @@ export class FakeRepositorioClientes implements RepositorioClientes {
     return this.itens.find((item) => item.tenant === tenant && item.clienteId === clienteId) ?? null
   }
 
+  async buscarPorGoogleSub(tenant: string, googleSub: string): Promise<ClienteDoc | null> {
+    return this.itens.find((item) => item.tenant === tenant && item.googleSub === googleSub) ?? null
+  }
+
   async listarPorClienteIds(tenant: string, clienteIds: readonly string[]): Promise<ClienteDoc[]> {
     return this.itens.filter((item) => item.tenant === tenant && clienteIds.includes(item.clienteId))
   }

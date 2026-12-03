@@ -42,11 +42,12 @@ function CabecalhoDaLista() {
 function ItemDeSair() {
   const { sair } = useSessao()
   return (
-    <li className="mt-1 border-t border-neutro-200 pt-1">
-      <button type="button" onClick={() => void sair()} className={cn(CLASSE_ITEM, 'w-full text-text-default')}>
+    <li className="mt-1 flex items-center border-t border-neutro-200 pt-1">
+      <button type="button" onClick={() => void sair()} className={cn(CLASSE_ITEM, 'flex-1 text-text-default')}>
         <LogOut aria-hidden="true" className="h-5 w-5" />
         Sair
       </button>
+      <span className="px-3 text-xs text-neutro-500" title="Versão do app">v{__APP_VERSION__}</span>
     </li>
   )
 }

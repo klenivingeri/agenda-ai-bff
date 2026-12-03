@@ -20,7 +20,7 @@ function ItemDaBarra({ item }: { item: ItemDoPainel }) {
   )
 }
 
-/** Menu lateral fixo do painel no computador. No celular quem navega é o menu em pílula. */
+/** Menu lateral fixo do painel no computador, com a versão do app no rodapé. No celular quem navega é o menu em pílula. */
 export function BarraLateral() {
   const itens = useItensDoPainel()
   const { site } = useSite()
@@ -35,6 +35,7 @@ export function BarraLateral() {
           <ItemDaBarra key={item.rota} item={item} />
         ))}
       </nav>
+      <p className="mt-auto px-3 text-xs text-neutro-500" title="Versão do app">v{__APP_VERSION__}</p>
     </aside>
   )
 }

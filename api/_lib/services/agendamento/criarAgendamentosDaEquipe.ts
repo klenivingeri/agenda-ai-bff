@@ -52,8 +52,9 @@ export const batemComOPlano = (plano: Planejado, outros: readonly Intervalo[]): 
   outros.some((outro) => outro.barbeiroId === plano.barbeiro._id.toHexString() && outro.inicio < plano.fimMs && outro.fim > plano.inicioMs)
 
 function horarioOcupado(indice: number, plano: Planejado, criadosAntes: number): ErroHttp {
+  const quem = indice > 0 ? `${plano.pedido.nome}: esse` : 'Esse'
   const depois = criadosAntes > 0 ? ` Os ${criadosAntes} anteriores já foram criados.` : ''
-  return new ErroHttp(409, 'HORARIO_INDISPONIVEL', `Pessoa ${indice + 1} (${plano.pedido.nome}): ${plano.barbeiro.nome} já tem agendamento nesse horário (recebido: ${plano.pedido.data} ${plano.pedido.hora}). Escolha outro horário ou barbeiro.${depois}`)
+  return new ErroHttp(409, 'HORARIO_INDISPONIVEL', `${quem} horário já está ocupado. Escolha outro horário.${depois}`)
 }
 
 /** Confere tudo antes de gravar qualquer coisa: o barbeiro não pode ter outro agendamento no horário, nem duas pessoas do mesmo pedido. */

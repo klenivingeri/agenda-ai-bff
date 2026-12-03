@@ -10,11 +10,11 @@ export function normalizarTelefone(digitado: string): string | null {
 }
 
 /**
- * Telefone guardado (só dígitos) -> texto legível. Número brasileiro de 12 ou 13 dígitos vira "(11) 99999-8888"; outro formato volta como veio.
- * Exemplo: `formatarTelefone('5511999998888')` é "(11) 99999-8888".
+ * Telefone guardado (só dígitos) -> texto legível. Número brasileiro, com ou sem o 55 (10 a 13 dígitos), vira "(11) 99999-8888"; outro formato volta como veio.
+ * Exemplo: `formatarTelefone('5511999998888')` e `formatarTelefone('11999998888')` são "(11) 99999-8888".
  */
 export function formatarTelefone(digitos: string): string {
-  const brasileiro = /^55(\d{2})(\d{4,5})(\d{4})$/.exec(digitos)
+  const brasileiro = /^(?:55)?(\d{2})(\d{4,5})(\d{4})$/.exec(digitos)
   return brasileiro ? `(${brasileiro[1]}) ${brasileiro[2]}-${brasileiro[3]}` : digitos
 }
 

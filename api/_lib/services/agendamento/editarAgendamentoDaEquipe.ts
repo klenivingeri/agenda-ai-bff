@@ -35,5 +35,5 @@ export async function editarAgendamentoDaEquipe(membro: MembroEquipeDoc, codigo:
     const intervalos = ocupacoes.map((ocupacao) => ({ barbeiroId: ocupacao.barbeiroId, inicio: ocupacao.inicio.getTime(), fim: ocupacao.fim.getTime() }))
     return batemComOPlano(plano, intervalos) ? null : documentoEditado(atual, plano)
   })
-  if (resultado === 'OCUPADO') throw new ErroHttp(409, 'HORARIO_INDISPONIVEL', `${plano.barbeiro.nome} já tem agendamento nesse horário (recebido: ${pedido.data} ${pedido.hora}). Escolha outro horário ou barbeiro.`)
+  if (resultado === 'OCUPADO') throw new ErroHttp(409, 'HORARIO_INDISPONIVEL', 'Esse horário já está ocupado. Escolha outro horário.')
 }

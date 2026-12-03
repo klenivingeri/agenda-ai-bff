@@ -1,7 +1,7 @@
 import { lerCorpoJson } from '../http/corpo.ts'
 import { respostaJson } from '../http/respostas.ts'
 import type { ExecutorDeRota } from '../http/roteador.ts'
-import { detalharCliente, editarCliente, excluirCliente, listarClientes } from '../services/clientesAdmin.ts'
+import { criarCliente, detalharCliente, editarCliente, excluirCliente, listarClientes } from '../services/clientesAdmin.ts'
 import { lerNumero } from '../services/leituraDeCampos.ts'
 import { lerClientePedido } from '../services/validacaoCliente.ts'
 import { autorizarPagina } from './autorizacao.ts'
@@ -28,7 +28,14 @@ export const consultarCliente: ExecutorDeRota = async (contexto) => {
   return respostaJson(await detalharCliente(repositorios, membro.tenant, contexto.parametros.clienteId ?? '', contexto.ambiente.dataEncryptionKey, new Date()))
 }
 
-/** PUT /painel/clientes/:clienteId { nome, telefone }. */
+/** POST /painel/clientes { nome, telefone, email? }: cadastra um cliente novo. Admin e gerente. */
+export const cadastrarCliente: ExecutorDeRota = async (contexto) => {
+  const { membro, repositorios } = await autorizarPagina(contexto, 'clientes')
+  const pedido = lerClientePedido(await lerCorpoJson(contexto.requisicao))
+  return respostaJson(await criarCliente(repositorios, membro.tenant, pedido, contexto.ambiente.dataEncryptionKey, new Date()), 201)
+}
+
+/** PUT /painel/clientes/:clienteId { nome, telefone, email? }. */
 export const editarDadosDoCliente: ExecutorDeRota = async (contexto) => {
   const { membro, repositorios } = await autorizarPagina(contexto, 'clientes')
   const pedido = lerClientePedido(await lerCorpoJson(contexto.requisicao))

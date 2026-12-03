@@ -4,7 +4,7 @@ import { cancelarMeuAgendamento, consultarStatusDoAgendamento, incluirAgendament
 import { consultarSessao, entrarNoPainel, sairDoPainel, trocarTema } from './auth.ts'
 import { consultarPerfil, entrarComGoogle, sairDaConta } from './cliente.ts'
 import { consultarAssinatura, iniciarAssinaturaDoMercadoPago, vincularAssinaturaDoMercadoPago } from './assinaturaAdmin.ts'
-import { consultarCliente, consultarClientes, editarDadosDoCliente, excluirDadosDoCliente } from './clientesAdmin.ts'
+import { cadastrarCliente, consultarCliente, consultarClientes, editarDadosDoCliente, excluirDadosDoCliente } from './clientesAdmin.ts'
 import { consultarCatalogoAdmin, editarCategoria, editarServico, incluirCategoria, incluirServico } from './catalogoAdmin.ts'
 import { consultarConfiguracaoAdmin, editarConfiguracao } from './configuracaoAdmin.ts'
 import { consultarEstatisticasDeServicos } from './estatisticasDeServicos.ts'
@@ -48,6 +48,7 @@ export const ROTAS: TabelaDeRotas = {
   'POST /painel/bloqueios': bloquearHoraDoBarbeiro,
   'DELETE /painel/bloqueios/:codigo': desbloquearHoraDoBarbeiro,
   'GET /painel/clientes': consultarClientes,
+  'POST /painel/clientes': cadastrarCliente,
   'GET /painel/clientes/:clienteId': consultarCliente,
   'PUT /painel/clientes/:clienteId': editarDadosDoCliente,
   'DELETE /painel/clientes/:clienteId': excluirDadosDoCliente,

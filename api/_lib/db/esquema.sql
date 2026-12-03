@@ -121,6 +121,9 @@ CREATE TABLE IF NOT EXISTS clientes (
   UNIQUE (tenant, cliente_id)
 );
 
+-- E-mail do cliente cadastrado pela equipe (opcional), cifrado como o telefone.
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS email_cifrado text;
+
 -- Um resumo por mês e tenant; o fechamento grava só se o mês ainda não existe.
 CREATE TABLE IF NOT EXISTS estatisticas_mensais (
   id text PRIMARY KEY,

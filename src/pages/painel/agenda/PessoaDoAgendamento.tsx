@@ -45,8 +45,8 @@ function DadosDoCliente({ pessoa, somenteLeitura, aoMudar }: { pessoa: CamposDaP
   if (somenteLeitura) return <p className="text-sm font-semibold text-text-default">{pessoa.nome}</p>
   return (
     <>
-      <NomeComSugestoes nome={pessoa.nome} aoDigitar={(nome) => aoMudar({ nome })} aoEscolher={(c) => aoMudar(c.telefone ? { nome: c.nome, telefone: formatarTelefone(c.telefone) } : { nome: c.nome })} />
-      <CampoDeTexto rotulo="Telefone (WhatsApp)" type="tel" autoComplete="off" dica="Pode ficar em branco se ainda não tiver o contato." value={pessoa.telefone} onChange={(e) => aoMudar({ telefone: mascararTelefone(e.target.value) })} />
+      <NomeComSugestoes nome={pessoa.nome} aoDigitar={(nome) => aoMudar({ nome, clienteId: undefined })} aoEscolher={(c) => aoMudar({ nome: c.nome, telefone: c.telefone ? formatarTelefone(c.telefone) : '', clienteId: c.clienteId })} />
+      <CampoDeTexto rotulo="Telefone (WhatsApp)" type="tel" autoComplete="off" dica="Pode ficar em branco se ainda não tiver o contato." value={pessoa.telefone} onChange={(e) => aoMudar({ telefone: mascararTelefone(e.target.value), clienteId: undefined })} />
     </>
   )
 }

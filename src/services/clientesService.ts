@@ -15,7 +15,12 @@ export function buscarCliente(clienteId: string): Promise<ClienteDetalheDto> {
   return clienteApi.chamar<ClienteDetalheDto>(caminhoDoCliente(clienteId))
 }
 
-/** Troca nome e telefone do cliente. */
+/** Cadastra um cliente novo (nome, telefone e e-mail opcional). */
+export function criarCliente(pedido: ClientePedidoDto): Promise<ClientePainelDto> {
+  return clienteApi.chamar<ClientePainelDto>('/painel/clientes', { metodo: 'POST', corpo: pedido })
+}
+
+/** Troca nome, telefone e e-mail do cliente. */
 export function editarCliente(clienteId: string, pedido: ClientePedidoDto): Promise<ClientePainelDto> {
   return clienteApi.chamar<ClientePainelDto>(caminhoDoCliente(clienteId), { metodo: 'PUT', corpo: pedido })
 }

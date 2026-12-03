@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { STATUS_QUE_OCUPAM_AGENDA } from '../../../shared/contracts.ts'
 import {
   CLIENTES_POR_PAGINA,
@@ -10,6 +11,7 @@ import {
   type ResumoDoClienteDto,
 } from '../../../shared/clientes.ts'
 import { ErroHttp } from '../http/ErroHttp.ts'
+import { ObjectId } from '../models/objectId.ts'
 import type { AgendamentoDoc, ClienteDoc } from '../models/documentos.ts'
 import type { Repositorios } from '../repositories/contratos.ts'
 import { cifrar, decifrar } from './cifra.ts'
@@ -27,6 +29,7 @@ function paraClienteDto(cliente: ClienteDoc, chave: string | undefined): Cliente
     clienteId: cliente.clienteId,
     nome: cliente.nome,
     telefone: decifrar(cliente.telefoneCifrado, chave),
+    email: cliente.emailCifrado ? decifrar(cliente.emailCifrado, chave) : '',
     verificado: clienteVerificado(cliente),
     criadoEm: cliente.criadoEm.toISOString(),
   }
@@ -95,12 +98,30 @@ export async function detalharCliente(repositorios: Repositorios, tenant: string
   }
 }
 
-/** Troca nome e telefone. O telefone é guardado cifrado. */
+/** Cadastra um cliente novo (nome, telefone e e-mail opcional) com ID próprio: não existe navegador por trás dele. Telefone e e-mail ficam cifrados. */
+export async function criarCliente(repositorios: Repositorios, tenant: string, pedido: ClientePedidoDto, chave: string | undefined, agora: Date): Promise<ClientePainelDto> {
+  const cliente: ClienteDoc = {
+    _id: new ObjectId(), tenant, clienteId: randomUUID(), nome: pedido.nome, telefoneCifrado: cifrar(pedido.telefone, chave),
+    ...(pedido.email ? { emailCifrado: cifrar(pedido.email, chave) } : {}), criadoEm: agora,
+  }
+  await repositorios.clientes.salvar(cliente)
+  return paraClienteDto(cliente, chave)
+}
+
+/** Cifra de novo só o que mudou: cada cifra tem IV novo, e regravar o mesmo valor trocaria o texto sem motivo. */
+function cifrarSeMudou(novo: string, atual: string, cifradoAtual: string | undefined, chave: string | undefined): string | undefined {
+  if (novo === '') return undefined
+  return novo === atual && cifradoAtual ? cifradoAtual : cifrar(novo, chave)
+}
+
+/** Troca nome, telefone e e-mail (vazio apaga o e-mail). Telefone e e-mail ficam cifrados. */
 export async function editarCliente(repositorios: Repositorios, tenant: string, clienteId: string, pedido: ClientePedidoDto, chave: string | undefined): Promise<ClientePainelDto> {
   const cliente = await exigirCliente(repositorios, tenant, clienteId)
-  const mudouTelefone = decifrar(cliente.telefoneCifrado, chave) !== pedido.telefone
-  const atualizado: ClienteDoc = { ...cliente, nome: pedido.nome }
-  if (mudouTelefone) Object.assign(atualizado, { telefoneCifrado: cifrar(pedido.telefone, chave) })
+  const atual = paraClienteDto(cliente, chave)
+  const { emailCifrado, ...resto } = cliente
+  const email = cifrarSeMudou(pedido.email, atual.email, emailCifrado, chave)
+  const telefoneCifrado = cifrarSeMudou(pedido.telefone, atual.telefone, cliente.telefoneCifrado, chave) ?? cliente.telefoneCifrado
+  const atualizado: ClienteDoc = { ...resto, nome: pedido.nome, telefoneCifrado, ...(email ? { emailCifrado: email } : {}) }
   await repositorios.clientes.salvar(atualizado)
   return paraClienteDto(atualizado, chave)
 }

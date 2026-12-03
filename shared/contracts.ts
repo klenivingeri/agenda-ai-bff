@@ -412,6 +412,8 @@ export const MAXIMO_DE_AGENDAMENTOS_DA_EQUIPE = 20
 export interface AgendamentoDaEquipePedidoDto {
   nome: string
   telefone: string
+  /** Quem a equipe escolheu na lista de clientes: o agendamento fica no cadastro dele em vez de criar outro cliente. Ausente = cliente novo. */
+  clienteId?: string
   data: string
   hora: string
   barbeiroId: string

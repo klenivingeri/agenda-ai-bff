@@ -6,6 +6,8 @@ export interface ClientePainelDto {
   clienteId: string
   nome: string
   telefone: string
+  /** E-mail cadastrado pela equipe; vazio quando não há. */
+  email: string
   /** Selo de verificado: o cliente entrou com a conta Google. */
   verificado: boolean
   criadoEm: string
@@ -50,6 +52,8 @@ export interface ClientesPaginaDto {
 export interface ClientePedidoDto {
   nome: string
   telefone: string
+  /** Opcional: vazio não guarda e-mail. */
+  email: string
 }
 
 /** Meses do calendário de frequência: o mês de hoje e os anteriores, todos inteiros. */

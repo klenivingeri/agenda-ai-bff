@@ -8,6 +8,8 @@ export interface CamposDaPessoa {
   nome: string
   /** Como se digita no Brasil, ou vazio quando a equipe ainda não tem o contato. */
   telefone: string
+  /** Cliente escolhido na lista de sugestões; some quando nome ou telefone são editados à mão. */
+  clienteId?: string
   /** "HH:mm" no relógio da barbearia. */
   hora: string
   barbeiroId: string
@@ -46,7 +48,7 @@ function lerPessoa(pessoa: CamposDaPessoa, indice: number, data: string): Agenda
   if (!pessoa.barbeiroId) throw new Error(`${rotulo}: escolha o barbeiro.`)
   if (!/^\d{2}:\d{2}$/.test(pessoa.hora)) throw new Error(`${rotulo}: escolha o horário (recebido: ${JSON.stringify(pessoa.hora)}).`)
   if (pessoa.itens.length === 0) throw new Error(`${rotulo}: escolha ao menos um serviço.`)
-  return { nome, telefone: lerTelefoneDigitado(pessoa.telefone, rotulo), data, hora: pessoa.hora, barbeiroId: pessoa.barbeiroId, itens: pessoa.itens }
+  return { nome, telefone: lerTelefoneDigitado(pessoa.telefone, rotulo), ...(pessoa.clienteId ? { clienteId: pessoa.clienteId } : {}), data, hora: pessoa.hora, barbeiroId: pessoa.barbeiroId, itens: pessoa.itens }
 }
 
 /** Confere o básico para dar resposta imediata; o BFF valida tudo de novo (barbeiro livre, serviço ativo, duração). */

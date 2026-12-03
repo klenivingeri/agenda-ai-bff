@@ -5,9 +5,9 @@ import { clienteDeLinha, type LinhaCliente } from './mapeadores.ts'
 
 /** Cria ou substitui pelo `cliente_id` dentro do tenant; o id da linha criada primeiro é mantido. */
 const UPSERT_CLIENTE = `
-  INSERT INTO clientes (id, tenant, cliente_id, nome, telefone_cifrado, criado_em)
-  VALUES ($1, $2, $3, $4, $5, $6)
-  ON CONFLICT (tenant, cliente_id) DO UPDATE SET nome = EXCLUDED.nome, telefone_cifrado = EXCLUDED.telefone_cifrado, criado_em = EXCLUDED.criado_em`
+  INSERT INTO clientes (id, tenant, cliente_id, nome, telefone_cifrado, criado_em, email_cifrado)
+  VALUES ($1, $2, $3, $4, $5, $6, $7)
+  ON CONFLICT (tenant, cliente_id) DO UPDATE SET nome = EXCLUDED.nome, telefone_cifrado = EXCLUDED.telefone_cifrado, criado_em = EXCLUDED.criado_em, email_cifrado = EXCLUDED.email_cifrado`
 
 export class PostgresRepositorioClientes implements RepositorioClientes {
   private readonly executor: ExecutorDeSql
@@ -32,7 +32,7 @@ export class PostgresRepositorioClientes implements RepositorioClientes {
 
   async salvar(cliente: ClienteDoc): Promise<void> {
     const c = cliente
-    const valores = [c._id.toHexString(), c.tenant, c.clienteId, c.nome, c.telefoneCifrado, c.criadoEm]
+    const valores = [c._id.toHexString(), c.tenant, c.clienteId, c.nome, c.telefoneCifrado, c.criadoEm, c.emailCifrado ?? null]
     await this.executor.query(UPSERT_CLIENTE, valores)
   }
 

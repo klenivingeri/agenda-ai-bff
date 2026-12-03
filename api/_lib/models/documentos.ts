@@ -183,6 +183,8 @@ export interface ClienteDoc {
   nome: string
   /** Telefone cifrado em repouso (AES-256-GCM). */
   telefoneCifrado: string
+  /** E-mail opcional (cadastro feito pela equipe), cifrado em repouso como o telefone. */
+  emailCifrado?: string
   criadoEm: Date
 }
 

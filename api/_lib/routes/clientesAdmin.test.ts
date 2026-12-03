@@ -177,6 +177,54 @@ describe('clientes do painel: editar', () => {
   })
 })
 
+describe('clientes do painel: cadastrar', () => {
+  it('cria o cliente com UUID próprio, telefone e e-mail cifrados, e ele aparece na lista decifrado', async () => {
+    const cenario = await montar()
+    const resposta = await pedir(cenario, 'POST', '/painel/clientes', { nome: 'Bia', telefone: '5511955556666', email: ' Bia@Exemplo.com ' })
+    expect(resposta.status).toBe(201)
+    expect(await resposta.json()).toMatchObject({ nome: 'Bia', telefone: '5511955556666', email: 'bia@exemplo.com', verificado: false })
+    const guardado = cenario.repositorios.clientes.itens[0]!
+    expect(guardado.clienteId).toMatch(/^[0-9a-f-]{36}$/)
+    expect(guardado.telefoneCifrado).not.toContain('5511955556666')
+    expect(guardado.emailCifrado).not.toContain('bia@exemplo.com')
+    const { clientes } = (await (await pedir(cenario, 'GET', '/painel/clientes')).json()) as ClientesPaginaDto
+    expect(clientes[0]).toMatchObject({ nome: 'Bia', email: 'bia@exemplo.com' })
+  })
+
+  it('o e-mail é opcional: sem ele nada é guardado e o campo volta vazio', async () => {
+    const cenario = await montar()
+    const resposta = await pedir(cenario, 'POST', '/painel/clientes', { nome: 'Caio', telefone: '5511955556666' })
+    expect(await resposta.json()).toMatchObject({ email: '' })
+    expect(cenario.repositorios.clientes.itens[0]!.emailCifrado).toBeUndefined()
+  })
+
+  it('recusa e-mail inválido, telefone fora do formato e nome vazio, sem criar nada', async () => {
+    const cenario = await montar()
+    expect((await pedir(cenario, 'POST', '/painel/clientes', { nome: 'Caio', telefone: '5511955556666', email: 'sem-arroba' })).status).toBe(400)
+    expect((await pedir(cenario, 'POST', '/painel/clientes', { nome: 'Caio', telefone: '(11) 9999' })).status).toBe(400)
+    expect((await pedir(cenario, 'POST', '/painel/clientes', { nome: ' ', telefone: '5511955556666' })).status).toBe(400)
+    expect(cenario.repositorios.clientes.itens).toHaveLength(0)
+  })
+
+  it('barbeiro não cadastra (403)', async () => {
+    const cenario = await montar()
+    cenario.repositorios.equipe.itens[0]!.papel = 'BARBER'
+    expect((await pedir(cenario, 'POST', '/painel/clientes', { nome: 'Caio', telefone: '5511955556666' })).status).toBe(403)
+  })
+})
+
+describe('clientes do painel: editar e-mail', () => {
+  it('grava, troca e apaga o e-mail ao editar', async () => {
+    const cenario = await montar()
+    semear(cenario, 'a', 'Ana', '5511933334444')
+    const base = { nome: 'Ana', telefone: '5511933334444' }
+    expect(await (await pedir(cenario, 'PUT', '/painel/clientes/a', { ...base, email: 'ana@x.com' })).json()).toMatchObject({ email: 'ana@x.com' })
+    expect(await (await pedir(cenario, 'PUT', '/painel/clientes/a', { ...base, email: 'ana@y.com' })).json()).toMatchObject({ email: 'ana@y.com' })
+    expect(await (await pedir(cenario, 'PUT', '/painel/clientes/a', { ...base, email: '' })).json()).toMatchObject({ email: '' })
+    expect(cenario.repositorios.clientes.itens[0]!.emailCifrado).toBeUndefined()
+  })
+})
+
 describe('clientes do painel: excluir', () => {
   it('com agendamento ativo não exclui (409) e nada é apagado', async () => {
     const cenario = await montar()

@@ -82,16 +82,21 @@ function documentoDoAgendamento(tenant: string, clienteId: string, codigo: strin
   }
 }
 
-/** O ID do cliente é novo: não existe navegador por trás de quem a equipe agenda. */
-async function gravarCliente(tenant: string, clienteId: string, pedido: AgendamentoDaEquipePedidoDto, dependencias: DependenciasDaReserva): Promise<void> {
+/**
+ * O cliente do agendamento: o que a equipe escolheu na lista (se ainda existe nesta barbearia) ou um novo, com ID novo,
+ * porque não existe navegador por trás de quem a equipe agenda. Devolve o `clienteId`.
+ */
+async function clienteDoAgendamento(tenant: string, pedido: AgendamentoDaEquipePedidoDto, dependencias: DependenciasDaReserva): Promise<string> {
   const { repositorios, chaveDeDados, agora } = dependencias
+  if (pedido.clienteId && (await repositorios.clientes.buscarPorClienteId(tenant, pedido.clienteId))) return pedido.clienteId
+  const clienteId = randomUUID()
   await repositorios.clientes.salvar({ _id: new ObjectId(), tenant, clienteId, nome: pedido.nome, telefoneCifrado: cifrar(pedido.telefone, chaveDeDados), criadoEm: agora })
+  return clienteId
 }
 
 /** Grava a pessoa e devolve o código curto. A decisão final de "está livre" é do repositório, dentro da transação. */
 async function gravarPessoa(membro: MembroEquipeDoc, plano: Planejado, indice: number, fuso: string, dependencias: DependenciasDaReserva): Promise<string> {
-  const clienteId = randomUUID()
-  await gravarCliente(membro.tenant, clienteId, plano.pedido, dependencias)
+  const clienteId = await clienteDoAgendamento(membro.tenant, plano.pedido, dependencias)
   const { de, ate } = janelaDoDia(plano.inicioMs, fuso)
   for (let tentativa = 0; tentativa < MAXIMO_DE_TENTATIVAS_DO_CODIGO; tentativa += 1) {
     const montado: { agendamento: AgendamentoDoc | null } = { agendamento: null }

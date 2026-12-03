@@ -4,8 +4,11 @@ import { Button } from '@/components/ui/Button.tsx'
 import { Card } from '@/components/ui/Card.tsx'
 import { CampoDeSelecao, CampoDeTexto } from '@/components/ui/Field.tsx'
 import type { CamposDaPessoa } from './camposDoAgendamentoDaEquipe.ts'
-import { formatarTelefone, mascararTelefone } from '@/lib/telefone.ts'
+import { formatarTelefone, mascararTelefone, normalizarTelefone } from '@/lib/telefone.ts'
+import type { ClientePainelDto } from '../../../../shared/clientes.ts'
+import { BotaoCadastrarCliente } from './AvisoSemCadastro.tsx'
 import { NomeComSugestoes } from './NomeComSugestoes.tsx'
+import { useBuscaDeClientes, type Busca } from './useBuscaDeClientes.ts'
 import { ServicosDaPessoa } from './ServicosDaPessoa.tsx'
 
 interface PessoaDoAgendamentoProps {
@@ -40,14 +43,34 @@ function Cabecalho({ indice, podeRemover, aoRemover }: Pick<PessoaDoAgendamentoP
   )
 }
 
-/** Nome e telefone para digitar; na edição, só o nome, em texto. */
+const mesmoNome = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/** Nome e telefone (válido) preenchidos, sem cliente escolhido, e nenhum dos dois bate com um cadastro (só vale depois de a busca responder ao que está na tela). */
+function useSemCadastro(pessoa: CamposDaPessoa, buscaNome: Busca | null): boolean {
+  const buscaTelefone = useBuscaDeClientes(pessoa.telefone.replace(/\D/g, ''))
+  const nome = pessoa.nome.trim()
+  const digitos = normalizarTelefone(pessoa.telefone)
+  if (pessoa.clienteId || nome === '' || digitos === null || buscaNome === null || buscaNome.termo !== nome) return false
+  const telefoneCadastrado = (buscaTelefone?.clientes ?? []).some((cliente) => cliente.telefone === digitos)
+  return !telefoneCadastrado && !buscaNome.clientes.some((cliente) => mesmoNome(cliente.nome, nome))
+}
+
+/** Nome e telefone para digitar (com o botão de cadastrar ao lado quando não há cadastro); na edição, só o nome, em texto. */
 function DadosDoCliente({ pessoa, somenteLeitura, aoMudar }: { pessoa: CamposDaPessoa; somenteLeitura: boolean; aoMudar: (parcial: Partial<CamposDaPessoa>) => void }) {
+  const buscaNome = useBuscaDeClientes(pessoa.nome)
+  const semCadastro = useSemCadastro(pessoa, buscaNome)
+  const escolher = (c: ClientePainelDto) => aoMudar({ nome: c.nome, telefone: c.telefone ? formatarTelefone(c.telefone) : '', clienteId: c.clienteId })
   if (somenteLeitura) return <p className="text-sm font-semibold text-text-default">{pessoa.nome}</p>
   return (
-    <>
-      <NomeComSugestoes nome={pessoa.nome} telefone={pessoa.telefone} clienteId={pessoa.clienteId} aoDigitar={(nome) => aoMudar({ nome, clienteId: undefined })} aoEscolher={(c) => aoMudar({ nome: c.nome, telefone: c.telefone ? formatarTelefone(c.telefone) : '', clienteId: c.clienteId })} />
+    <div className="space-y-3">
+      <div className="flex items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <NomeComSugestoes nome={pessoa.nome} busca={buscaNome} aoDigitar={(nome) => aoMudar({ nome, clienteId: undefined })} aoEscolher={escolher} />
+        </div>
+        {semCadastro && <BotaoCadastrarCliente nome={pessoa.nome.trim()} telefone={pessoa.telefone} aoCadastrar={escolher} />}
+      </div>
       <CampoDeTexto rotulo="Telefone (WhatsApp)" type="tel" autoComplete="off" dica="Pode ficar em branco se ainda não tiver o contato." value={pessoa.telefone} onChange={(e) => aoMudar({ telefone: mascararTelefone(e.target.value), clienteId: undefined })} />
-    </>
+    </div>
   )
 }
 

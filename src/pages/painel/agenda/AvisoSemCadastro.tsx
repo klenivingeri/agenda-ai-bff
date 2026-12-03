@@ -6,7 +6,7 @@ import { normalizarTelefone } from '@/lib/telefone.ts'
 import { criarCliente } from '@/services/clientesService.ts'
 import { useComSessaoVencida } from '@/sessao/useComSessaoVencida.ts'
 
-interface AvisoSemCadastroProps {
+interface BotaoCadastrarClienteProps {
   nome: string
   /** Como está no formulário (com máscara ou vazio): é o telefone do cadastro. */
   telefone: string
@@ -14,7 +14,7 @@ interface AvisoSemCadastroProps {
   aoCadastrar: (cliente: ClientePainelDto) => void
 }
 
-function useCadastrarAgora({ nome, telefone, aoCadastrar }: AvisoSemCadastroProps) {
+function useCadastrarAgora({ nome, telefone, aoCadastrar }: BotaoCadastrarClienteProps) {
   const comSessao = useComSessaoVencida()
   const [erro, definirErro] = useState<string | null>(null)
   const [carregando, definirCarregando] = useState(false)
@@ -34,16 +34,24 @@ function useCadastrarAgora({ nome, telefone, aoCadastrar }: AvisoSemCadastroProp
   return { erro, carregando, cadastrar }
 }
 
-/** Nome que não está na lista de clientes: diz que não há cadastro e oferece cadastrar agora (com o telefone digitado) para já agendar nele. */
-export function AvisoSemCadastro(props: AvisoSemCadastroProps) {
+/**
+ * Botão "Cadastrar cliente" para nome/telefone que não estão na lista de clientes: na frente do campo Nome, na altura do input
+ * (o pai alinha pela base). Cadastra com o telefone digitado para já agendar nele; o erro flutua embaixo do botão.
+ */
+export function BotaoCadastrarCliente(props: BotaoCadastrarClienteProps) {
   const { erro, carregando, cadastrar } = useCadastrarAgora(props)
   return (
-    <div className="mt-2 space-y-2 rounded-lg bg-neutro-100 px-3 py-2 text-sm text-neutro-600">
-      <p>Este cliente ainda não tem cadastro. Quer cadastrar na lista de clientes?</p>
-      <MensagemDeErro mensagem={erro} />
-      <Button type="button" variante="secundario" carregando={carregando} onClick={() => void cadastrar()}>
-        Cadastrar cliente
+    <div className="relative w-28 flex-none">
+      <Button type="button" variante="primario" carregando={carregando} className="w-full leading-tight" onClick={() => void cadastrar()}>
+        <span>
+          Cadastrar
+          <br />
+          cliente
+        </span>
       </Button>
+      <div className="absolute right-0 top-full z-10 mt-1 w-56">
+        <MensagemDeErro mensagem={erro} />
+      </div>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { renameSync } from 'node:fs'
+import { readFileSync, renameSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -11,11 +11,15 @@ const htmlComoPaginaDaFuncao = (): Plugin => ({
   closeBundle: () => renameSync('dist/index.html', 'dist/app.html'),
 })
 
+/** A versão do app é a do package.json; o hook `.githooks/pre-commit` a incrementa a cada commit. */
+const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '')
 
   return {
+    define: { __APP_VERSION__: JSON.stringify(version) },
     plugins: [react(), tailwindcss(), htmlComoPaginaDaFuncao()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     // Em dev, /api vai para o servidor local do BFF (etapa 1). O proxy já manda o tenant: <img> e <link> (ícones, manifest) não enviam

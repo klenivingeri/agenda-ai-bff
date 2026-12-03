@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/Button.tsx'
 import { ROTULO_DO_PAPEL } from '@/lib/papeis.ts'
 import { useSessao, useUsuarioLogado } from '@/sessao/sessaoContext.ts'
 
-/** Nome e papel de quem está logado, com o botão de sair. Ao sair, o porteiro leva ao login. */
+/** Nome e papel de quem está logado, com o botão de sair e, à direita dele, a versão do app. Ao sair, o porteiro leva ao login. */
 export function MenuDoUsuario() {
   const usuario = useUsuarioLogado()
   const { sair } = useSessao()
@@ -17,6 +17,7 @@ export function MenuDoUsuario() {
       <Button variante="fantasma" tamanho="icone" aria-label="Sair" title="Sair" onClick={() => void sair()}>
         <LogOut aria-hidden="true" className="h-5 w-5" />
       </Button>
+      <span className="text-xs text-neutro-500" title="Versão do app">v{__APP_VERSION__}</span>
     </div>
   )
 }

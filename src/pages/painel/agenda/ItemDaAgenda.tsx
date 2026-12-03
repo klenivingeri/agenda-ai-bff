@@ -48,7 +48,7 @@ export function ItemDaAgenda({ agendamento, fuso, mostrarBarbeiro, aoAbrir }: It
   const destaque = ehCancelado(agendamento) ? 'ring-1 ring-danger' : estaPendente(agendamento) ? 'ring-1 ring-warning' : 'ring-neutro-200'
 
   return (
-    <button type="button" onClick={aoAbrir} className={cn('relative flex min-h-11 w-full items-center gap-3 overflow-hidden rounded-lg bg-bg-component px-3 py-2.5 text-left ring-1 transition hover:shadow-md active:bg-neutro-100', destaque, ehCancelado(agendamento) && 'opacity-70')}>
+    <button type="button" onClick={aoAbrir} className={cn('relative flex min-h-11 w-full items-center gap-3 overflow-hidden rounded-lg bg-bg-component px-3 py-2.5 text-left ring-1 transition hover:shadow-md active:bg-destaque', destaque, ehCancelado(agendamento) && 'opacity-70')}>
       <HorarioDoItem agendamento={agendamento} fuso={fuso} />
       <ResumoDoItem agendamento={agendamento} mostrarBarbeiro={mostrarBarbeiro} />
       <Badge variante={variante} className="flex-none text-xs">{rotulo}</Badge>

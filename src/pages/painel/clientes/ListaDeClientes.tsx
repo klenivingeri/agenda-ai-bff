@@ -16,7 +16,7 @@ function LinhaDoCliente({ cliente, aoAbrir }: { cliente: ClientePainelDto; aoAbr
   return (
     <li>
       <button type="button" onClick={() => aoAbrir(cliente)} className="block w-full rounded-xl text-left" aria-label={`Abrir ${cliente.nome}`}>
-        <Card className="flex items-center gap-3 transition hover:bg-neutro-100">
+        <Card className="flex items-center gap-3 transition hover:bg-destaque">
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-sm font-semibold text-text-default">{cliente.nome}</h3>
             <p className="truncate text-xs text-neutro-500">{formatarTelefone(cliente.telefone)}</p>

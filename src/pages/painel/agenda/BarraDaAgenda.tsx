@@ -40,7 +40,7 @@ function NavegacaoDeDias({ visao, data, aoAndar, aoIrParaHoje }: Pick<BarraDaAge
   return (
     <div className="flex items-center justify-between gap-2">
       <Button variante="fantasma" tamanho="icone" aria-label="Anterior" onClick={() => aoAndar(-1)}><ChevronLeft aria-hidden="true" className="h-5 w-5" /></Button>
-      <button type="button" onClick={aoIrParaHoje} title="Ir para hoje" className="min-h-11 flex-1 rounded-lg px-3 text-sm font-semibold first-letter:uppercase text-text-default hover:bg-neutro-100">
+      <button type="button" onClick={aoIrParaHoje} title="Ir para hoje" className="min-h-11 flex-1 rounded-lg px-3 text-sm font-semibold first-letter:uppercase text-text-default hover:bg-destaque">
         {visao === 'mes' ? descreverMes(data) : descreverDiaCurto(data)}
       </button>
       <Button variante="fantasma" tamanho="icone" aria-label="Próximo" onClick={() => aoAndar(1)}><ChevronRight aria-hidden="true" className="h-5 w-5" /></Button>

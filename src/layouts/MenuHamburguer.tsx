@@ -24,7 +24,7 @@ function useFecharAoTocarFora(ativo: boolean, fechar: () => void) {
   return ref
 }
 
-const CLASSE_ITEM = 'flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition hover:bg-neutro-100'
+const CLASSE_ITEM = 'flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition hover:bg-destaque'
 
 function CabecalhoDaLista() {
   const usuario = useUsuarioLogado()

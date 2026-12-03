@@ -77,7 +77,7 @@ export function AvisoDeNotificacoes({ para = 'cliente' }: { para?: DestinoDoPush
 
   return (
     <Card className="relative space-y-3" role="region" aria-label={para === 'cliente' ? 'Notificações do agendamento' : 'Notificações de novos agendamentos'}>
-      <button type="button" aria-label="Dispensar aviso de notificações" onClick={dispensar} className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-lg text-neutro-600 hover:bg-neutro-100">
+      <button type="button" aria-label="Dispensar aviso de notificações" onClick={dispensar} className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-lg text-neutro-600 hover:bg-destaque">
         <X aria-hidden="true" className="h-5 w-5" />
       </button>
       {estado.dados === 'ativar' ? <ConviteParaAtivar destino={para} ativando={ativando} aoAtivar={() => void ativar()} /> : <ExplicacaoDoBloqueio />}

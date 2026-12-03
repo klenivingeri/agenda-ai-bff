@@ -7,9 +7,9 @@ const BASE =
 
 const VARIANTES = {
   primario: 'bg-brand-default text-brand-contrast hover:bg-brand-hover active:bg-brand-pressed',
-  secundario: 'bg-bg-component text-text-default ring-1 ring-neutro-200 hover:bg-neutro-100',
+  secundario: 'bg-bg-component text-text-default ring-1 ring-neutro-200 hover:bg-destaque',
   perigo: 'bg-danger text-neutral-950 hover:bg-danger-hover',
-  fantasma: 'text-neutro-600 hover:bg-neutro-100',
+  fantasma: 'text-neutro-600 hover:bg-destaque',
 } as const
 
 // Altura mínima de 44 px: alvo de toque confortável no celular.

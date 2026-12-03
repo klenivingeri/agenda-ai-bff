@@ -9,7 +9,7 @@ function ItemDaBarra({ item }: { item: ItemDoPainel }) {
   const classes = ({ isActive }: { isActive: boolean }) =>
     cn(
       'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition',
-      isActive ? 'bg-brand-default text-brand-contrast' : 'text-neutro-600 hover:bg-neutro-100',
+      isActive ? 'bg-brand-default text-brand-contrast' : 'text-neutro-600 hover:bg-destaque',
     )
 
   return (

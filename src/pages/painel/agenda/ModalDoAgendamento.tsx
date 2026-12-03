@@ -3,7 +3,6 @@ import { Pencil } from 'lucide-react'
 import { STATUS_QUE_OCUPAM_AGENDA, type AcaoDoAgendamento, type AgendamentoPainelDto } from '../../../../shared/contracts.ts'
 import { papelPodeAgendarPeloPainel } from '../../../../shared/permissoes.ts'
 import { IconeWhatsapp } from '@/components/IconeWhatsapp.tsx'
-import { SeloDeContatoVerificado } from '@/components/SeloDeContatoVerificado.tsx'
 import { Button, classesDoBotao } from '@/components/ui/Button.tsx'
 import { MensagemDeErro } from '@/components/ui/MensagemDeErro.tsx'
 import { Modal } from '@/components/ui/Modal.tsx'
@@ -61,11 +60,10 @@ function ContatoDoCliente({ agendamento }: { agendamento: AgendamentoPainelDto }
   const link = linkDoWhatsapp(agendamento.cliente.telefone)
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl bg-neutro-100 p-3">
+    <div className="flex items-center justify-between gap-3 rounded-xl bg-destaque p-3">
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-text-default">{agendamento.cliente.nome}</p>
         <p className="text-xs text-neutro-500">{formatarTelefone(agendamento.cliente.telefone)}</p>
-        {agendamento.cliente.verificado && <SeloDeContatoVerificado />}
       </div>
       {link && (
         <a href={link} target="_blank" rel="noreferrer" aria-label="Abrir WhatsApp do cliente" className={classesDoBotao('secundario', 'icone')}>

@@ -2,7 +2,7 @@ import type { HTMLAttributes } from 'react'
 import { cn } from '@/lib/cn.ts'
 
 const VARIANTES = {
-  neutro: 'bg-neutro-100 text-neutro-600',
+  neutro: 'bg-destaque text-neutro-600',
   marca: 'bg-brand-default/15 text-brand-default',
   /* Status em tom pastel, com o mesmo texto nos dois temas. */
   sucesso: 'bg-success text-neutral-950',

@@ -19,7 +19,7 @@ function ListaDeSugestoes({ clientes, aoEscolher }: { clientes: readonly Cliente
     <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-xl border border-neutro-200 bg-bg-component p-1 shadow-xl">
       {clientes.map((cliente) => (
         <li key={cliente.clienteId}>
-          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => aoEscolher(cliente)} className="flex w-full items-baseline justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutro-100">
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => aoEscolher(cliente)} className="flex w-full items-baseline justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-destaque">
             <span className="truncate font-medium text-text-default">{cliente.nome}</span>
             <span className="flex-none text-xs text-neutro-500">{formatarTelefone(cliente.telefone)}</span>
           </button>

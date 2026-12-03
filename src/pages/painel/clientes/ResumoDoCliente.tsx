@@ -6,7 +6,7 @@ export function ResumoDoCliente({ resumo }: { resumo: ResumoDoClienteDto }) {
   return (
     <dl className="grid grid-cols-4 gap-2 text-center">
       {itens.map(([rotulo, valor]) => (
-        <div key={rotulo} className="rounded-lg bg-neutro-100 px-1 py-2">
+        <div key={rotulo} className="rounded-lg bg-destaque px-1 py-2">
           <dd className="text-lg font-bold text-text-default">{valor}</dd>
           <dt className="text-xs text-neutro-500">{rotulo}</dt>
         </div>

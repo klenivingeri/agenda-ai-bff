@@ -25,7 +25,7 @@ function Bolinha({ aviso, selecionado }: { aviso: string; selecionado: boolean }
 }
 
 function BotaoDoDia({ dia, selecionado, aoClicar }: { dia: DiaDaSemana; selecionado: boolean; aoClicar: () => void }) {
-  const cores = selecionado ? 'bg-brand-default text-brand-contrast' : 'bg-bg-component text-neutro-600 ring-1 ring-neutro-200 hover:bg-neutro-100'
+  const cores = selecionado ? 'bg-brand-default text-brand-contrast' : 'bg-bg-component text-neutro-600 ring-1 ring-neutro-200 hover:bg-destaque'
   return (
     <button type="button" role="tab" aria-selected={selecionado} onClick={aoClicar} className={cn('relative flex min-h-14 min-w-0 flex-col items-center justify-center overflow-hidden rounded-lg px-0.5 py-1 leading-tight transition', cores)}>
       <span className="text-xs font-semibold sm:text-sm">{nomeCurtoDoDia(dia.data)}</span>

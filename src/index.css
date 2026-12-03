@@ -10,7 +10,7 @@
 /*
  * Tokens de cor, regra 60-30-10:
  *  - 60% base: --background (fundo das telas) e a escala --neutro-* (fixos, tom de barbearia).
- *  - 30% apoio: --bg-component (cards, header, menus, campos).
+ *  - 30% apoio: --bg-component (cards, header, menus, campos); --bg-destaque é o bloco/hover sobre ele (no escuro a escala --neutro-* inverte e o neutro-100 vira a mesma cor do card).
  *  - 10% destaque: --brand-* (botões principais, links, item ativo), recalculada em tempo de execução
  *    a partir da cor principal do tenant (src/lib/brand.ts); os valores abaixo são o padrão até a
  *    configuração chegar do servidor.
@@ -41,6 +41,7 @@
 
   --background: #f5f3ef;
   --bg-component: #ffffff;
+  --bg-destaque: #f5f3ef;
   --text-default: #1b1b1f;
 
   /* Status: iguais nos dois temas e independentes da marca (alerta laranja, confirmado verde, perigo vermelho). */
@@ -69,6 +70,7 @@
 
   --background: #121212;
   --bg-component: #1e1e22;
+  --bg-destaque: #2a2a2f;
   --text-default: #f5f5f6;
 }
 
@@ -97,6 +99,7 @@
 
   --color-background: var(--background);
   --color-bg-component: var(--bg-component);
+  --color-destaque: var(--bg-destaque);
   --color-text-default: var(--text-default);
 
   /* Sucesso e erro não dependem da cor da marca escolhida pelo tenant. */

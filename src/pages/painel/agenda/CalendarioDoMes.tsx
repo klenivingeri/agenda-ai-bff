@@ -22,7 +22,7 @@ function DiaVazio({ data, ehHoje, esmaecido, aoAgendar }: { data: string; ehHoje
   const classes = cn('flex h-12 items-center justify-center rounded-lg text-sm sm:h-16 sm:text-base', ehHoje ? 'font-bold text-brand-default' : 'text-neutro-500', esmaecido)
   if (!aoAgendar) return <span className={classes}>{Number(data.slice(8))}</span>
   return (
-    <button type="button" onClick={aoAgendar} aria-label={`Agendar em ${descreverDiaCurto(data)}`} className={cn(classes, 'transition hover:bg-neutro-100')}>
+    <button type="button" onClick={aoAgendar} aria-label={`Agendar em ${descreverDiaCurto(data)}`} className={cn(classes, 'transition hover:bg-destaque')}>
       {Number(data.slice(8))}
     </button>
   )

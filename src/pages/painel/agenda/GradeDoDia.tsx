@@ -60,7 +60,7 @@ function BlocoDoAgendamento({ bloco, inicioDaGrade, fuso, aoAbrir }: BlocoDoAgen
   const destaque = corDoAnel(agendamento)
 
   return (
-    <button type="button" onClick={aoAbrir} title={agendamento.cliente.nome} style={estiloDoBloco(bloco, inicioDaGrade)} className={cn('pointer-events-auto absolute flex flex-col overflow-hidden rounded-lg bg-bg-component px-2 py-1 text-left transition hover:shadow-md active:bg-neutro-100', destaque, ehCancelado(agendamento) && 'opacity-70')}>
+    <button type="button" onClick={aoAbrir} title={agendamento.cliente.nome} style={estiloDoBloco(bloco, inicioDaGrade)} className={cn('pointer-events-auto absolute flex flex-col overflow-hidden rounded-lg bg-bg-component px-2 py-1 text-left transition hover:shadow-md active:bg-destaque', destaque, ehCancelado(agendamento) && 'opacity-70')}>
       <span className={cn('truncate font-bold text-text-default', bloco.fim - bloco.inicio > DURACAO_DO_CARTAO_CURTO ? 'text-sm sm:text-base' : 'text-xs sm:text-sm')}>{agendamento.cliente.nome}</span>
       <span className="truncate text-xs text-neutro-500">{horaNoFuso(agendamento.inicio, fuso)}–{horaNoFuso(agendamento.fim, fuso)} · {servicos}</span>
     </button>

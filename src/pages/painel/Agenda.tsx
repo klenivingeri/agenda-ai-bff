@@ -65,7 +65,7 @@ function AgendaCarregada({ dados, agenda }: { dados: AgendaDoPainelDto; agenda: 
 
   return (
     <>
-      <ConteudoDaAgenda visao={agenda.visao} forma={agenda.forma} aoMudarForma={agenda.definirForma} agendamentos={visiveis} periodo={agenda.periodo} fuso={fuso} hoje={hoje} diasParaAgendar={diasParaAgendar} mostrarBarbeiro={dados.barbeiros.length > 0} ocultarCancelados={agenda.ocultarCancelados} aoAlternarCancelados={agenda.alternarCancelados} cancelados={cancelados} aoAbrir={agenda.definirAberto} aoAlterar={agenda.recarregar} />
+      <ConteudoDaAgenda visao={agenda.visao} forma={agenda.forma} aoMudarForma={agenda.definirForma} agendamentos={visiveis} periodo={agenda.periodo} fuso={fuso} hoje={hoje} diasParaAgendar={diasParaAgendar} mostrarBarbeiro={dados.barbeiros.length > 0} ocultarCancelados={agenda.ocultarCancelados} aoAlternarCancelados={agenda.alternarCancelados} cancelados={cancelados} aoAbrir={agenda.definirAberto} meusHorarios={dados.meusHorarios} aoAlterar={agenda.recarregar} />
       {aberto && <ModalDoAgendamento agendamento={aberto} fuso={fuso} aoFechar={() => agenda.definirAberto(null)} aoAlterado={agenda.recarregar} />}
     </>
   )

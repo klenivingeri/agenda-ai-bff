@@ -3,8 +3,9 @@ import type { BarbeiroPublicoDto, CategoriaDto } from '../../../../shared/contra
 import { Button } from '@/components/ui/Button.tsx'
 import { Card } from '@/components/ui/Card.tsx'
 import { CampoDeSelecao, CampoDeTexto } from '@/components/ui/Field.tsx'
-import { LIMITES_AGENDAMENTO } from '../../../../shared/contracts.ts'
 import type { CamposDaPessoa } from './camposDoAgendamentoDaEquipe.ts'
+import { formatarTelefone, mascararTelefone } from '@/lib/telefone.ts'
+import { NomeComSugestoes } from './NomeComSugestoes.tsx'
 import { ServicosDaPessoa } from './ServicosDaPessoa.tsx'
 
 interface PessoaDoAgendamentoProps {
@@ -44,8 +45,8 @@ function DadosDoCliente({ pessoa, somenteLeitura, aoMudar }: { pessoa: CamposDaP
   if (somenteLeitura) return <p className="text-sm font-semibold text-text-default">{pessoa.nome}</p>
   return (
     <>
-      <CampoDeTexto rotulo="Nome" autoComplete="off" required maxLength={LIMITES_AGENDAMENTO.nomeCliente} value={pessoa.nome} onChange={(e) => aoMudar({ nome: e.target.value })} />
-      <CampoDeTexto rotulo="Telefone (WhatsApp)" type="tel" autoComplete="off" dica="Pode ficar em branco se ainda não tiver o contato." value={pessoa.telefone} onChange={(e) => aoMudar({ telefone: e.target.value })} />
+      <NomeComSugestoes nome={pessoa.nome} aoDigitar={(nome) => aoMudar({ nome })} aoEscolher={(c) => aoMudar(c.telefone ? { nome: c.nome, telefone: formatarTelefone(c.telefone) } : { nome: c.nome })} />
+      <CampoDeTexto rotulo="Telefone (WhatsApp)" type="tel" autoComplete="off" dica="Pode ficar em branco se ainda não tiver o contato." value={pessoa.telefone} onChange={(e) => aoMudar({ telefone: mascararTelefone(e.target.value) })} />
     </>
   )
 }

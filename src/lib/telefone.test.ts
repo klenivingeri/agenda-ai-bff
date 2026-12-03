@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarTelefone, normalizarTelefone } from './telefone.ts'
+import { formatarTelefone, mascararTelefone, normalizarTelefone } from './telefone.ts'
 
 describe('normalizarTelefone', () => {
   it.each([
@@ -18,4 +18,18 @@ describe('formatarTelefone', () => {
     ['551133334444', '(11) 3333-4444'],
     ['14155550123', '14155550123'],
   ])('%s vira %s', (guardado, esperado) => expect(formatarTelefone(guardado)).toBe(esperado))
+})
+
+describe('mascararTelefone', () => {
+  it.each([
+    ['', ''],
+    ['1', '(1'],
+    ['16', '(16'],
+    ['169', '(16) 9'],
+    ['1699999', '(16) 9999-9'],
+    ['1633334444', '(16) 3333-4444'],
+    ['16999999999', '(16) 99999-9999'],
+    ['5516999999999', '(16) 99999-9999'],
+    ['(16) 99999-9999 99', '(16) 99999-9999'],
+  ])('%s vira %s', (digitado, esperado) => expect(mascararTelefone(digitado)).toBe(esperado))
 })

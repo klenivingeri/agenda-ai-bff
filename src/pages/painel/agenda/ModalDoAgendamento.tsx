@@ -9,6 +9,7 @@ import { MensagemDeErro } from '@/components/ui/MensagemDeErro.tsx'
 import { Modal } from '@/components/ui/Modal.tsx'
 import { useToast } from '@/components/ui/toastContext.ts'
 import { descreverInstante } from '@/lib/dias.ts'
+import { formatarTelefone } from '@/lib/telefone.ts'
 import { linkDoWhatsapp } from '@/lib/whatsapp.ts'
 import { CartaoDoAgendamento } from '@/pages/cliente/agendamento/CartaoDoAgendamento.tsx'
 import { agirNoAgendamento } from '@/services/agendaService.ts'
@@ -63,7 +64,7 @@ function ContatoDoCliente({ agendamento }: { agendamento: AgendamentoPainelDto }
     <div className="flex items-center justify-between gap-3 rounded-xl bg-neutro-100 p-3">
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-text-default">{agendamento.cliente.nome}</p>
-        <p className="text-xs text-neutro-500">{agendamento.cliente.telefone}</p>
+        <p className="text-xs text-neutro-500">{formatarTelefone(agendamento.cliente.telefone)}</p>
         {agendamento.cliente.verificado && <SeloDeContatoVerificado />}
       </div>
       {link && (

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { CalendarOff, CalendarPlus } from 'lucide-react'
-import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
+import type { AgendamentoPainelDto, HorarioSemanalDto } from '../../../../shared/contracts.ts'
 import { papelPodeAgendarPeloPainel } from '../../../../shared/permissoes.ts'
 import { Badge } from '@/components/ui/Badge.tsx'
 import { Button } from '@/components/ui/Button.tsx'
@@ -38,6 +38,8 @@ export interface VisaoProps {
   /** Todos os cancelados do período (já sem os de outro barbeiro, se há filtro), escondidos ou não: dão o número do círculo de cada dia. */
   cancelados: AgendamentoPainelDto[]
   aoAbrir: (codigo: string) => void
+  /** Horário semanal de quem está logado: a grade marca o almoço dele. */
+  meusHorarios: HorarioSemanalDto[]
   /** Recarrega a agenda depois de criar agendamentos pelo painel. */
   aoAlterar: () => Promise<void>
 }
@@ -87,7 +89,7 @@ function GradeAgendavel({ data, itens, visao }: DiaDaAgendaProps) {
   const podeAgendar = papelPodeAgendarPeloPainel(papel)
   return (
     <>
-      <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} aoAgendarEm={podeAgendar ? escolherHora : undefined} />
+      <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} aoAgendarEm={podeAgendar ? escolherHora : undefined} meusHorarios={visao.meusHorarios} />
       {hora && <ModalDeAgendamentoDaEquipe data={data} hora={hora} aoFechar={() => escolherHora(null)} aoCriar={visao.aoAlterar} />}
     </>
   )

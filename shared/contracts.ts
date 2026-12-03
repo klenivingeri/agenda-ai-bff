@@ -498,6 +498,8 @@ export interface AgendaDoPainelDto {
   pendentes: number | null
   /** Dias ("AAAA-MM-DD", fuso da barbearia) com pendência de hoje em diante, de qualquer período: dão as bolinhas das abas Dia, Semana e Mês. Vazio para quem não recebe avisos. */
   diasComPendencia: string[]
+  /** Horário semanal de quem está logado: a grade do dia marca o almoço dele. Vazio para quem não atende. */
+  meusHorarios: HorarioSemanalDto[]
 }
 
 /** Maior intervalo pedido de uma vez à agenda do painel. */

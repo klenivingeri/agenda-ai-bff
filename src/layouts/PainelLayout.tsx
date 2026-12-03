@@ -1,16 +1,14 @@
 import { useLayoutEffect } from 'react'
-import { Settings } from 'lucide-react'
-import { Link, Outlet } from 'react-router-dom'
+import { Outlet } from 'react-router-dom'
 import { AlternarTema } from '@/components/AlternarTema.tsx'
-import { classesDoBotao } from '@/components/ui/Button.tsx'
 import { aplicarCorPrincipal } from '@/lib/brand.ts'
 import { guardarCor } from '@/lib/marcaGuardada.ts'
-import { papelPodeAcessar } from '../../shared/permissoes.ts'
 import { storage } from '@/services/storageService.ts'
 import { useUsuarioLogado } from '@/sessao/sessaoContext.ts'
 import { useSite } from '@/site/siteContext.ts'
 import { BarraLateral } from './BarraLateral.tsx'
 import { MenuDoUsuario } from './MenuDoUsuario.tsx'
+import { MenuHamburguer } from './MenuHamburguer.tsx'
 import { MenuEmPilula } from './MenuEmPilula.tsx'
 
 /** Logo e nome da barbearia no cabeçalho do celular (no computador ficam na barra lateral). */
@@ -24,25 +22,16 @@ function NomeNoCabecalho() {
   )
 }
 
-/** Atalho para a Configuração, ao lado do tema, só no celular (no computador ela está na barra lateral). Só o admin vê: é quem pode abrir a página. */
-function AtalhoDaConfiguracao() {
-  const { papel } = useUsuarioLogado()
-  if (!papelPodeAcessar(papel, 'configuracao')) return null
-  return (
-    <Link to="/painel/configuracao" aria-label="Configuração" className={classesDoBotao('fantasma', 'icone', 'lg:hidden')}>
-      <Settings aria-hidden="true" className="h-5 w-5" />
-    </Link>
-  )
-}
-
 function CabecalhoDoPainel() {
   return (
     <header className="flex min-h-14 items-center justify-between gap-3 border-b border-neutro-200 bg-bg-component px-4 lg:justify-end">
       <NomeNoCabecalho />
       <div className="flex items-center gap-1">
-        <AtalhoDaConfiguracao />
-        <AlternarTema />
-        <MenuDoUsuario />
+        <div className="hidden items-center gap-1 lg:flex">
+          <AlternarTema />
+          <MenuDoUsuario />
+        </div>
+        <MenuHamburguer />
       </div>
     </header>
   )

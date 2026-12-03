@@ -1,3 +1,4 @@
+import { formatarTelefone, normalizarTelefone } from '@/lib/telefone.ts'
 import {
   GRADES_MINUTOS,
   LIMITES_CONFIGURACAO,
@@ -94,7 +95,7 @@ function camposDeConfirmacao(configuracao: ConfiguracaoAdminDto) {
   return {
     modoConfirmacao: configuracao.modoConfirmacao,
     limiteAgendamentosAtivos: String(configuracao.limiteAgendamentosAtivos),
-    whatsappBarbearia: configuracao.whatsappBarbearia,
+    whatsappBarbearia: formatarTelefone(configuracao.whatsappBarbearia),
     enderecoBarbearia: configuracao.enderecoBarbearia,
   }
 }
@@ -119,9 +120,10 @@ function lerGrade(texto: string): GradeMinutos {
 }
 
 function lerWhatsapp(texto: string): string {
-  const digitos = soDigitos(texto)
-  if (/^(\d{10,15})?$/.test(digitos)) return digitos
-  throw new Error(`WhatsApp: informe o número com DDD e código do país, de 10 a 15 dígitos (recebido: ${JSON.stringify(texto)}). Exemplo: 5511999998888.`)
+  if (soDigitos(texto) === '') return ''
+  const digitos = normalizarTelefone(texto)
+  if (digitos !== null) return digitos
+  throw new Error(`WhatsApp: informe o número com DDD, como (11) 99999-8888 (recebido: ${JSON.stringify(texto)}).`)
 }
 
 function lerEndereco(texto: string): string {

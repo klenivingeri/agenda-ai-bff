@@ -20,6 +20,9 @@ export const ITENS_PAINEL: readonly ItemDoPainel[] = [
   { pagina: 'perfil', rota: '/painel/perfil', rotulo: 'Perfil', icone: UserRound },
 ]
 
+/** No celular estas páginas ficam no menu hambúrguer do cabeçalho, não na pílula. */
+export const PAGINAS_NO_HAMBURGUER: readonly PaginaDoPainel[] = ['configuracao', 'assinatura']
+
 /** Só os itens que o papel pode abrir. Barbeiro vê Agenda e Perfil; o gerente também vê Clientes; o admin vê tudo. */
 export function itensVisiveisParaPapel(papel: Papel): ItemDoPainel[] {
   return ITENS_PAINEL.filter((item) => papelPodeAcessar(papel, item.pagina))

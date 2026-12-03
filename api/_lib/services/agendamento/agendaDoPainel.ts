@@ -47,7 +47,7 @@ export async function listarAgendaDoPainel(membro: MembroEquipeDoc, periodo: Per
   const barbeiros = configuracao.clienteEscolheBarbeiro ? await barbeirosParaFiltro(membro.tenant, repositorios) : []
   const { pendentes, diasComPendencia } = await pendenciasDoMembro(membro, fuso, dependencias)
   const porId = new Map(clientes.map((cliente) => [cliente.clienteId, cliente]))
-  return { hoje: dataLocalDe(agora.getTime(), fuso), fusoHorario: fuso, diasParaAgendar: configuracao.diasParaAgendar, barbeiros, agendamentos: agendamentos.map((item) => dtoDoPainel(item, porId.get(item.clienteId), membro, nomes, chaveDeDados)), pendentes, diasComPendencia }
+  return { hoje: dataLocalDe(agora.getTime(), fuso), fusoHorario: fuso, diasParaAgendar: configuracao.diasParaAgendar, barbeiros, agendamentos: agendamentos.map((item) => dtoDoPainel(item, porId.get(item.clienteId), membro, nomes, chaveDeDados)), pendentes, diasComPendencia, meusHorarios: membro.atende ? membro.horarios : [] }
 }
 
 /** Barbeiros ativos que atendem, no formato das abas de filtro da Agenda. */

@@ -5,7 +5,7 @@ import { CampoDeTexto } from '@/components/ui/Field.tsx'
 import { MensagemDeErro } from '@/components/ui/MensagemDeErro.tsx'
 import { useEnvioDeFormulario, type EnvioDeFormulario } from '@/hooks/useEnvioDeFormulario.ts'
 import { lerContato } from '@/lib/clienteDoNavegador.ts'
-import { formatarTelefone, normalizarTelefone } from '@/lib/telefone.ts'
+import { formatarTelefone, mascararTelefone, normalizarTelefone } from '@/lib/telefone.ts'
 import { storage } from '@/services/storageService.ts'
 
 type AoConfirmar = (nome: string, telefone: string) => Promise<void>
@@ -58,7 +58,7 @@ function CampoDeTelefone({ campos }: { campos: CamposDeContato }) {
       value={campos.telefone}
       erro={campos.erroDoTelefone}
       dica="Usamos para confirmar o seu agendamento."
-      onChange={(e) => campos.definirTelefone(e.target.value)}
+      onChange={(e) => campos.definirTelefone(mascararTelefone(e.target.value))}
     />
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALTURA_DA_HORA, distribuirEmColunas, faixaDaGrade, horaDoClique, minutosNoDia } from './gradeDaAgenda.ts'
+import { ALTURA_DA_HORA, almocoDoDia, distribuirEmColunas, faixaDaGrade, horaDoClique, minutosNoDia } from './gradeDaAgenda.ts'
 
 const FUSO = 'America/Sao_Paulo'
 
@@ -61,5 +61,19 @@ describe('faixaDaGrade', () => {
 
   it('estica para horas cheias quando algo sai do expediente', () => {
     expect(faixaDaGrade([{ inicio: 390, fim: 1230 }])).toEqual({ inicio: 360, fim: 1260 })
+  })
+})
+
+describe('almocoDoDia', () => {
+  // 2026-12-02 é quarta-feira (diaSemana 3).
+  const quarta = (almoco: { inicio: string; fim: string } | null) => [{ diaSemana: 3, expediente: { inicio: '09:00', fim: '18:00' }, almoco }]
+
+  it('devolve o almoço do dia em minutos', () => {
+    expect(almocoDoDia(quarta({ inicio: '12:00', fim: '13:00' }), '2026-12-02')).toEqual({ inicio: 720, fim: 780 })
+  })
+
+  it('sem almoço ou sem horário no dia, nenhum', () => {
+    expect(almocoDoDia(quarta(null), '2026-12-02')).toBeNull()
+    expect(almocoDoDia([], '2026-12-02')).toBeNull()
   })
 })

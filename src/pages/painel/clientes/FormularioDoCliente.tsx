@@ -5,7 +5,7 @@ import { CampoDeTexto } from '@/components/ui/Field.tsx'
 import { MensagemDeErro } from '@/components/ui/MensagemDeErro.tsx'
 import { useToast } from '@/components/ui/toastContext.ts'
 import { useEnvioDeFormulario } from '@/hooks/useEnvioDeFormulario.ts'
-import { formatarTelefone, normalizarTelefone } from '@/lib/telefone.ts'
+import { formatarTelefone, mascararTelefone, normalizarTelefone } from '@/lib/telefone.ts'
 import { editarCliente } from '@/services/clientesService.ts'
 import { useComSessaoVencida } from '@/sessao/useComSessaoVencida.ts'
 
@@ -41,7 +41,7 @@ export function FormularioDoCliente({ cliente, aoSalvar }: FormularioDoClientePr
   return (
     <form onSubmit={envio.enviar} className="space-y-3" noValidate>
       <CampoDeTexto rotulo="Nome" autoComplete="off" required value={nome} onChange={(e) => definirNome(e.target.value)} />
-      <CampoDeTexto rotulo="Telefone (WhatsApp)" type="tel" autoComplete="off" required value={telefone} onChange={(e) => definirTelefone(e.target.value)} />
+      <CampoDeTexto rotulo="Telefone (WhatsApp)" type="tel" autoComplete="off" required value={telefone} onChange={(e) => definirTelefone(mascararTelefone(e.target.value))} />
       <MensagemDeErro mensagem={envio.erro} />
       <Button type="submit" carregando={envio.carregando} className="w-full">
         Salvar

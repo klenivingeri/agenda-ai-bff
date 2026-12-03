@@ -4,7 +4,7 @@ import { diaDaSemana } from '@/lib/dias.ts'
 const MIN_POR_DIA = 24 * 60
 const DIA_INTEIRO: IntervaloDoDiaDto = { inicio: '00:00', fim: '23:59' }
 
-const emMinutos = (hora: string): number => {
+export const emMinutos = (hora: string): number => {
   const [h = 0, m = 0] = hora.split(':').map(Number)
   return h * 60 + m
 }

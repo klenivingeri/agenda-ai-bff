@@ -1,5 +1,6 @@
-import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
-import { horaNoFuso } from '@/lib/dias.ts'
+import type { AgendamentoPainelDto, HorarioSemanalDto } from '../../../../shared/contracts.ts'
+import { diaDaSemana, horaNoFuso } from '@/lib/dias.ts'
+import { emMinutos } from './horasDoAgendamento.ts'
 import { dataNoFuso, ehCancelado } from './periodoDaAgenda.ts'
 
 /** Altura de uma hora na grade, em px. */
@@ -109,6 +110,13 @@ export function blocosDoDia(agendamentos: readonly AgendamentoPainelDto[], fuso:
       return { agendamento, inicio, fim: Math.max(minutosNoDia(agendamento.fim, fuso, data), inicio + DURACAO_MINIMA_VISUAL) }
     })
   return distribuirEmColunas(intervalos, (intervalo) => ehCancelado(intervalo.agendamento))
+}
+
+/** O almoço da pessoa no dia, em minutos; `null` na folga ou sem almoço cadastrado. */
+export function almocoDoDia(horarios: readonly HorarioSemanalDto[], data: string): Intervalo | null {
+  const dia = horarios.find((horario) => horario.diaSemana === diaDaSemana(data))
+  if (!dia?.expediente || !dia.almoco) return null
+  return { inicio: emMinutos(dia.almoco.inicio), fim: emMinutos(dia.almoco.fim) }
 }
 
 /** Faixa de horas da grade, em minutos e em horas cheias: o expediente comum, esticado se algum agendamento sair dele. */

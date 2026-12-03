@@ -1,9 +1,10 @@
-import { useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
-import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
+import { Clock } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
+import type { AgendamentoPainelDto, HorarioSemanalDto } from '../../../../shared/contracts.ts'
 import { cn } from '@/lib/cn.ts'
 import { horaNoFuso } from '@/lib/dias.ts'
-import { ALTURA_DA_HORA, blocosDoDia, canceladosPorHora, faixaDaGrade, horaCheiaDoInicio, horaDoClique, type BlocoDaGrade } from './gradeDaAgenda.ts'
-import { ehCancelado, estaPendente } from './periodoDaAgenda.ts'
+import { ALTURA_DA_HORA, almocoDoDia, blocosDoDia, canceladosPorHora, faixaDaGrade, horaCheiaDoInicio, horaDoClique, minutosNoDia, type BlocoDaGrade, type Intervalo } from './gradeDaAgenda.ts'
+import { dataNoFuso, ehCancelado, estaPendente } from './periodoDaAgenda.ts'
 
 interface GradeDoDiaProps {
   data: string
@@ -13,6 +14,8 @@ interface GradeDoDiaProps {
   aoAbrir: (codigo: string) => void
   /** Quando existe, tocar num espaço vazio da grade chama isto com o horário "HH:mm" do ponto tocado. */
   aoAgendarEm?: (hora: string) => void
+  /** Horário semanal de quem está logado: o relógio na régua marca o almoço dele. */
+  meusHorarios?: readonly HorarioSemanalDto[]
 }
 
 const pixels = (minutos: number): number => (minutos / 60) * ALTURA_DA_HORA
@@ -49,6 +52,19 @@ function BlocoDoAgendamento({ bloco, inicioDaGrade, fuso, aoAbrir }: BlocoDoAgen
       <span className="truncate text-xs font-bold text-text-default sm:text-sm">{agendamento.cliente.nome}</span>
       <span className="truncate text-xs text-neutro-500">{horaNoFuso(agendamento.inicio, fuso)}–{horaNoFuso(agendamento.fim, fuso)} · {servicos}</span>
     </button>
+  )
+}
+
+/** Relógio na régua, com o texto "Almoço", no meio do intervalo do almoço de quem está logado. */
+function RelogioDoAlmoco({ horarios, data, inicioDaGrade }: { horarios: readonly HorarioSemanalDto[]; data: string; inicioDaGrade: number }) {
+  const almoco = almocoDoDia(horarios, data)
+  if (!almoco) return null
+  const meio = pixels((almoco.inicio + almoco.fim) / 2 - inicioDaGrade)
+  return (
+    <div className="pointer-events-none absolute left-0 flex w-6 -translate-y-1/2 flex-col items-center text-neutro-500" style={{ top: meio }}>
+      <Clock aria-hidden="true" className="h-6 w-6" />
+      <span className="whitespace-nowrap text-[9px] font-semibold leading-tight">Almoço</span>
+    </div>
   )
 }
 
@@ -151,8 +167,51 @@ function useIgnorarArrasto() {
   }
 }
 
+interface BlocosDoDiaProps {
+  itens: AgendamentoPainelDto[]
+  data: string
+  fuso: string
+  inicioDaGrade: number
+  aoAbrir: (codigo: string) => void
+}
+
+function BlocosDoDia({ itens, data, fuso, inicioDaGrade, aoAbrir }: BlocosDoDiaProps) {
+  return (
+    <div className="absolute inset-y-0 left-11 right-0">
+      {blocosDoDia(itens, fuso, data).map((bloco) => (
+        <BlocoDoAgendamento key={bloco.agendamento.codigo} bloco={bloco} inicioDaGrade={inicioDaGrade} fuso={fuso} aoAbrir={() => aoAbrir(bloco.agendamento.codigo)} />
+      ))}
+    </div>
+  )
+}
+
+const UM_MINUTO = 60_000
+
+/** O instante de agora, atualizado a cada minuto. */
+function useAgora(): Date {
+  const [agora, definir] = useState(() => new Date())
+  useEffect(() => {
+    const id = setInterval(() => definir(new Date()), UM_MINUTO)
+    return () => clearInterval(id)
+  }, [])
+  return agora
+}
+
+/** Risco na cor do tema no minuto atual, como no Google Agenda. Só no dia de hoje e dentro da faixa da grade. */
+function RiscoDeAgora({ data, fuso, faixa }: { data: string; fuso: string; faixa: Intervalo }) {
+  const iso = useAgora().toISOString()
+  if (dataNoFuso(iso, fuso) !== data) return null
+  const minutos = minutosNoDia(iso, fuso, data)
+  if (minutos < faixa.inicio || minutos > faixa.fim) return null
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-10 h-0.5 -translate-y-1/2 bg-brand-default" style={{ top: pixels(minutos - faixa.inicio) }}>
+      <span className="absolute left-10 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-brand-default" />
+    </div>
+  )
+}
+
 /** Dia em grade de horas, como o Google Agenda: régua de horas à esquerda, riscos a cada hora e cada agendamento no seu horário. */
-export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm }: GradeDoDiaProps) {
+export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm, meusHorarios = [] }: GradeDoDiaProps) {
   const [abertas, alternar] = useHorasAbertas()
   const ignorarArrasto = useIgnorarArrasto()
   const porHora = canceladosPorHora(itens, fuso, data)
@@ -164,11 +223,9 @@ export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm }: GradeDoD
       {horasDaFaixa(faixa.inicio, faixa.fim).map((minutos) => (
         <RiscoDaHora key={minutos} minutos={minutos} topo={pixels(minutos - faixa.inicio)} cancelados={porHora.get(minutos) ?? 0} aberta={abertas.has(minutos)} aoAlternar={() => alternar(minutos)} aoAgendar={aoAgendarEm && (() => aoAgendarEm(rotuloDaHora(minutos)))} />
       ))}
-      <div className="absolute inset-y-0 left-11 right-0">
-        {blocosDoDia(mostrados, fuso, data).map((bloco) => (
-          <BlocoDoAgendamento key={bloco.agendamento.codigo} bloco={bloco} inicioDaGrade={faixa.inicio} fuso={fuso} aoAbrir={() => aoAbrir(bloco.agendamento.codigo)} />
-        ))}
-      </div>
+      <RelogioDoAlmoco horarios={meusHorarios} data={data} inicioDaGrade={faixa.inicio} />
+      <BlocosDoDia itens={mostrados} data={data} fuso={fuso} inicioDaGrade={faixa.inicio} aoAbrir={aoAbrir} />
+      <RiscoDeAgora data={data} fuso={fuso} faixa={faixa} />
     </div>
   )
 }

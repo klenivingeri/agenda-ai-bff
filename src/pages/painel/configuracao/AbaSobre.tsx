@@ -1,3 +1,4 @@
+import { mascararTelefone } from '@/lib/telefone.ts'
 import { LIMITES_CONFIGURACAO } from '../../../../shared/contracts.ts'
 import { CampoDeTexto } from '@/components/ui/Field.tsx'
 import { SeletorDeMarca } from '@/components/SeletorDeMarca.tsx'
@@ -22,7 +23,7 @@ export function AbaSobre(props: PropsDaAba) {
     <div className="space-y-4">
       <CampoDeTexto rotulo="Subtítulo" dica="Aparece abaixo do nome na Home." maxLength={LIMITES_CONFIGURACAO.subtitulo} value={campos.subtitulo} onChange={(e) => mudar({ subtitulo: e.target.value })} />
       <CampoDaMarca {...props} />
-      <CampoDeTexto rotulo="WhatsApp da barbearia" type="tel" dica="Com DDD e código do país. Ex.: 5511999998888." value={campos.whatsappBarbearia} onChange={(e) => mudar({ whatsappBarbearia: e.target.value })} />
+      <CampoDeTexto rotulo="WhatsApp da barbearia" type="tel" dica="Com DDD. Ex.: (11) 99999-8888." value={campos.whatsappBarbearia} onChange={(e) => mudar({ whatsappBarbearia: mascararTelefone(e.target.value) })} />
       <CampoDeEndereco endereco={campos.enderecoBarbearia} aoMudar={(enderecoBarbearia) => mudar({ enderecoBarbearia })} />
     </div>
   )

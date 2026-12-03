@@ -1,11 +1,10 @@
 import { Badge } from '@/components/ui/Badge.tsx'
 import { Card } from '@/components/ui/Card.tsx'
 import { PageHeader } from '@/components/ui/PageHeader.tsx'
-import { Secao } from '@/components/ui/Secao.tsx'
 import { ROTULO_DO_PAPEL } from '@/lib/papeis.ts'
 import { useUsuarioLogado } from '@/sessao/sessaoContext.ts'
 import { EstatisticasDoMembro } from './equipe/EstatisticasDoMembro.tsx'
-import { TemaDoPainel } from './TemaDoPainel.tsx'
+import { BotaoDoTema } from './TemaDoPainel.tsx'
 
 function CartaoDoUsuario() {
   const usuario = useUsuarioLogado()
@@ -18,16 +17,13 @@ function CartaoDoUsuario() {
   )
 }
 
-/** Meu perfil (docs/explore.md, 8.3): dados de quem está logado, os atendimentos dele por dia, semana e mês, e o tema. */
+/** Meu perfil (docs/explore.md, 8.3): dados de quem está logado, os atendimentos dele por dia, semana e mês, e o tema (pincel no cabeçalho). */
 export function PerfilPainel() {
   return (
     <>
-      <PageHeader titulo="Meu perfil" />
+      <PageHeader titulo="Meu perfil" acoes={<BotaoDoTema />} />
       <div className="space-y-6">
         <CartaoDoUsuario />
-        <Secao titulo="Tema" abertaInicialmente={false}>
-          <TemaDoPainel />
-        </Secao>
         <EstatisticasDoMembro membroId={null} />
       </div>
     </>

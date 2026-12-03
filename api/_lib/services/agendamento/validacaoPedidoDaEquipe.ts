@@ -9,7 +9,8 @@ import {
 import { campoInvalido, lerLista, lerObjeto, lerTexto, lerTextoNoFormato, type Objeto } from '../leituraDeCampos.ts'
 import { FORMATO_ID, lerItem, lerTelefone } from './validacaoPedido.ts'
 
-const FORMATO_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** ID do navegador (UUID) ou da conta Google (`conta-<uuid>`): os dois são `clienteId` válidos (shared/clientes.ts). */
+const FORMATO_CLIENTE_ID = /^(conta-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const FORMATO_DATA = /^\d{4}-\d{2}-\d{2}$/
 const FORMATO_HORA = /^([01]\d|2[0-3]):[0-5]\d$/
 
@@ -18,10 +19,10 @@ function lerTelefoneOpcional(valor: unknown): string {
   return valor === undefined || valor === null || valor === '' ? '' : lerTelefone(valor)
 }
 
-/** Cliente já cadastrado que a equipe escolheu (UUID); sem ele o agendamento cria um cliente novo. */
+/** Cliente já cadastrado que a equipe escolheu; sem ele o agendamento cria um cliente novo. */
 function lerClienteOpcional(valor: unknown, campo: string): { clienteId?: string } {
   if (valor === undefined || valor === null) return {}
-  return { clienteId: lerTextoNoFormato(valor, campo, FORMATO_UUID, 'UUID do cliente cadastrado') }
+  return { clienteId: lerTextoNoFormato(valor, campo, FORMATO_CLIENTE_ID, 'ID do cliente cadastrado (UUID ou conta-UUID)') }
 }
 
 /** Data real de calendário: rejeita 2026-02-30, que o formato sozinho deixaria passar. */

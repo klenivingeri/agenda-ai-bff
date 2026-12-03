@@ -122,6 +122,27 @@ export function almocoDoDia(horarios: readonly HorarioSemanalDto[], data: string
   return { inicio: emMinutos(dia.almoco.inicio), fim: emMinutos(dia.almoco.fim) }
 }
 
+/**
+ * A hora cheia que começa em `minutos` está fora do expediente de quem está logado (folga, ou antes/depois do horário dele)? A
+ * grade mostra o horário da loja inteiro e enfraquece estas horas. Sem horário semanal cadastrado não há o que comparar: nenhuma fica fraca.
+ */
+export function horaForaDoExpedienteDaPessoa(horarios: readonly HorarioSemanalDto[], data: string, minutos: number): boolean {
+  if (horarios.length === 0) return false
+  const expediente = horarios.find((horario) => horario.diaSemana === diaDaSemana(data))?.expediente
+  if (!expediente) return true
+  return minutos + 60 <= emMinutos(expediente.inicio) || minutos >= emMinutos(expediente.fim)
+}
+
+/**
+ * Minuto da grade onde vai o texto "Final do expediente": o fim do expediente de quem está logado; sem horário semanal, o fim da
+ * barbearia. `null` na folga (não há fim de expediente para marcar).
+ */
+export function fimDoExpedienteNaGrade(horarios: readonly HorarioSemanalDto[], data: string, fimDaBarbearia: number): number | null {
+  if (horarios.length === 0) return fimDaBarbearia
+  const expediente = horarios.find((horario) => horario.diaSemana === diaDaSemana(data))?.expediente
+  return expediente ? emMinutos(expediente.fim) : null
+}
+
 /** Horário de funcionamento da barbearia em `data`, em minutos; sem horário no dia vale o expediente padrão da grade. */
 export function expedienteDaBarbearia(funcionamento: readonly FuncionamentoDiaDto[], data: string): Intervalo {
   const expediente = funcionamento.find((dia) => dia.diaSemana === diaDaSemana(data))?.expediente

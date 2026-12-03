@@ -1,7 +1,7 @@
 {
   "name": "eniv",
   "private": true,
-  "version": "0.0.10",
+  "version": "0.0.11",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -19,6 +19,7 @@
     "db:aplicar": "node --env-file=.env scripts/aplicarEstrutura.ts",
     "tenant:criar": "node --env-file=.env scripts/criarTenant.ts",
     "tenant:dominio": "node --env-file=.env scripts/adicionarDominio.ts",
+    "clientes:uuid": "node --env-file=.env scripts/uuidParaClientes.ts",
     "vapid:tenant": "node --env-file=.env scripts/gerarVapidDoTenant.ts",
     "vapid:gerar": "node scripts/gerarChavesVapid.ts",
     "admin:criar": "node --env-file=.env scripts/criarAdmin.ts"

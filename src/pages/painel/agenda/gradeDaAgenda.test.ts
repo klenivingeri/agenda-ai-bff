@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ALTURA_DA_HORA, almocoDoDia, distribuirEmColunas, faixaDaGrade, horaDoClique, minutosNoDia } from './gradeDaAgenda.ts'
+import type { HorarioSemanalDto } from '../../../../shared/contracts.ts'
+import { ALTURA_DA_HORA, almocoDoDia, distribuirEmColunas, faixaDaGrade, fimDoExpedienteNaGrade, horaDoClique, horaForaDoExpedienteDaPessoa, minutosNoDia } from './gradeDaAgenda.ts'
 
 const FUSO = 'America/Sao_Paulo'
 
@@ -75,5 +76,37 @@ describe('almocoDoDia', () => {
   it('sem almoço ou sem horário no dia, nenhum', () => {
     expect(almocoDoDia(quarta(null), '2026-12-02')).toBeNull()
     expect(almocoDoDia([], '2026-12-02')).toBeNull()
+  })
+})
+
+describe('horaForaDoExpedienteDaPessoa', () => {
+  // 2026-12-02 é quarta (diaSemana 3); ela trabalha das 09:00 às 18:00.
+  const quarta = [{ diaSemana: 3, expediente: { inicio: '09:00', fim: '18:00' }, almoco: null }]
+  const fora = (minutos: number, horarios: readonly HorarioSemanalDto[] = quarta) => horaForaDoExpedienteDaPessoa(horarios, '2026-12-02', minutos)
+
+  it('hora dentro do expediente da pessoa não fica fraca', () => {
+    expect(fora(9 * 60)).toBe(false)
+    expect(fora(17 * 60)).toBe(false)
+  })
+
+  it('hora antes do início ou a partir do fim fica fraca', () => {
+    expect(fora(8 * 60)).toBe(true)
+    expect(fora(18 * 60)).toBe(true)
+  })
+
+  it('dia sem horário ou folga: todas fracas; sem horário semanal nenhum: nenhuma', () => {
+    expect(fora(10 * 60, [{ diaSemana: 3, expediente: null, almoco: null }])).toBe(true)
+    expect(fora(10 * 60, [{ diaSemana: 1, expediente: { inicio: '09:00', fim: '18:00' }, almoco: null }])).toBe(true)
+    expect(fora(10 * 60, [])).toBe(false)
+  })
+})
+
+describe('fimDoExpedienteNaGrade', () => {
+  const quarta: HorarioSemanalDto[] = [{ diaSemana: 3, expediente: { inicio: '09:00', fim: '19:00' }, almoco: null }]
+
+  it('usa o fim do expediente da pessoa; sem horário semanal, o fim da barbearia; na folga, nenhum', () => {
+    expect(fimDoExpedienteNaGrade(quarta, '2026-12-02', 21 * 60)).toBe(19 * 60)
+    expect(fimDoExpedienteNaGrade([], '2026-12-02', 21 * 60)).toBe(21 * 60)
+    expect(fimDoExpedienteNaGrade([{ diaSemana: 3, expediente: null, almoco: null }], '2026-12-02', 21 * 60)).toBeNull()
   })
 })

@@ -4,7 +4,7 @@ import type { AgendamentoDaEquipePedidoDto, AgendamentosDaEquipePedidoDto, Agend
 import { ErroHttp } from '../../http/ErroHttp.ts'
 import type { AgendamentoDoc, MembroEquipeDoc, ServicoDoc } from '../../models/documentos.ts'
 import type { Repositorios } from '../../repositories/contratos.ts'
-import { cifrar } from '../cifra.ts'
+import { cifrar, decifrar } from '../cifra.ts'
 import { calcularReserva, type ReservaCalculada } from './calculoReserva.ts'
 import { instanteDeHoraLocal } from '../disponibilidade/tempoLocal.ts'
 import { janelaDoDia, montarBlocos, type DependenciasDaReserva } from './criarAgendamento.ts'
@@ -82,13 +82,25 @@ function documentoDoAgendamento(tenant: string, clienteId: string, codigo: strin
   }
 }
 
+/** Mesmo nome (sem diferenciar caixa) e mesmo telefone: é o mesmo cliente digitado de novo. Sem telefone não dá para afirmar, então nunca casa. */
+async function clienteComOsMesmosDados(tenant: string, pedido: AgendamentoDaEquipePedidoDto, dependencias: DependenciasDaReserva): Promise<string | null> {
+  if (pedido.telefone === '') return null
+  const { repositorios, chaveDeDados } = dependencias
+  const nome = pedido.nome.trim().toLowerCase()
+  const clientes = await repositorios.clientes.listar(tenant)
+  const igual = clientes.find((cliente) => cliente.nome.trim().toLowerCase() === nome && decifrar(cliente.telefoneCifrado, chaveDeDados) === pedido.telefone)
+  return igual?.clienteId ?? null
+}
+
 /**
- * O cliente do agendamento: o que a equipe escolheu na lista (se ainda existe nesta barbearia) ou um novo, com ID novo,
- * porque não existe navegador por trás de quem a equipe agenda. Devolve o `clienteId`.
+ * O cliente do agendamento: o que a equipe escolheu na lista (se ainda existe nesta barbearia), o que já tem o mesmo nome e
+ * telefone, ou um novo, com ID novo, porque não existe navegador por trás de quem a equipe agenda. Devolve o `clienteId`.
  */
 async function clienteDoAgendamento(tenant: string, pedido: AgendamentoDaEquipePedidoDto, dependencias: DependenciasDaReserva): Promise<string> {
   const { repositorios, chaveDeDados, agora } = dependencias
   if (pedido.clienteId && (await repositorios.clientes.buscarPorClienteId(tenant, pedido.clienteId))) return pedido.clienteId
+  const existente = await clienteComOsMesmosDados(tenant, pedido, dependencias)
+  if (existente) return existente
   const clienteId = randomUUID()
   await repositorios.clientes.salvar({ _id: new ObjectId(), tenant, clienteId, nome: pedido.nome, telefoneCifrado: cifrar(pedido.telefone, chaveDeDados), criadoEm: agora })
   return clienteId

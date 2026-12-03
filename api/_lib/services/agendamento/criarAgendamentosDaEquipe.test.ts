@@ -101,6 +101,16 @@ describe('criarAgendamentosDaEquipe', () => {
     expect(c.repositorios.agenda.itens.map((item) => item.clienteId)).toEqual([cadastrado?.clienteId, cadastrado?.clienteId])
   })
 
+  it('digitar de novo o nome e o telefone de quem já é cliente reaproveita o cadastro; sem telefone, cria outro', async () => {
+    const c = await cenario()
+    const felipe = { nome: 'Felipe', telefone: '5511999998888' }
+    await criarAgendamentosDaEquipe(c.dono, { agendamentos: [pessoa(c, felipe)] }, c.dependencias)
+    await criarAgendamentosDaEquipe(c.dono, { agendamentos: [pessoa(c, { ...felipe, nome: 'felipe', hora: '22:30' })] }, c.dependencias)
+    expect(await c.repositorios.clientes.listar(c.tenant)).toHaveLength(1)
+    await criarAgendamentosDaEquipe(c.dono, { agendamentos: [pessoa(c, { nome: 'Felipe', hora: '23:00' })] }, c.dependencias)
+    expect(await c.repositorios.clientes.listar(c.tenant)).toHaveLength(2)
+  })
+
   it('recusa barbeiro que não atende nesta barbearia', async () => {
     const c = await cenario()
     const pedido = { agendamentos: [pessoa(c, { barbeiroId: new ObjectId().toHexString() })] }

@@ -54,7 +54,7 @@ export function BotaoDeNovo({ aba, semCategorias, aoCriar }: BotaoDeNovoProps) {
   const naAbaDeCategorias = aba === 'categorias'
   return (
     <Button disabled={!naAbaDeCategorias && semCategorias} onClick={() => aoCriar({ tipo: naAbaDeCategorias ? 'categoria' : 'servico', item: null })}>
-      <Plus aria-hidden="true" className="h-4 w-4" /> {naAbaDeCategorias ? 'Nova categoria' : 'Novo serviço'}
+      <Plus aria-hidden="true" className="h-4 w-4" /> {naAbaDeCategorias ? 'Categoria' : 'Serviço'}
     </Button>
   )
 }

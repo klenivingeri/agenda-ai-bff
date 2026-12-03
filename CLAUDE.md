@@ -14,6 +14,7 @@
 - `npm run lint`: ESLint; os limites do AGENTS.md (arquivo < 500 linhas, função <= 20 linhas, profundidade <= 2) são `error`.
 - `npm test`: Vitest (`*.test.ts` ao lado do código).
 - `npm run typecheck`: `tsc -b` (app e arquivos de build, em modo estrito).
+- **Versão:** o hook `.githooks/pre-commit` sobe o patch do `package.json` a cada commit (a versão aparece ao lado do botão de sair). Em cada clone, uma vez: `git config core.hooksPath .githooks`. Não roda no servidor.
 - **Windows:** abra o terminal com a letra do disco **maiúscula** (`C:\Projetos\...`). Com `c:\` o Vitest falha com "failed to find the current suite".
 - Sem Storybook. A conferência visual do kit de interface é na rota `/kit` (só em desenvolvimento).
 

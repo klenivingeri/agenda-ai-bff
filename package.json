@@ -1,13 +1,12 @@
 {
   "name": "eniv",
   "private": true,
-  "version": "0.0.3",
+  "version": "0.0.4",
   "type": "module",
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
-    "prepare": "git config core.hooksPath .githooks",
     "dev": "vite --host",
     "build": "tsc -b && vite build",
     "preview": "vite preview",

@@ -87,6 +87,9 @@ export function horaDoClique(deslocamentoY: number, inicioDaGrade: number): stri
   return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`
 }
 
+/** "HH:00" da hora cheia que começa em `minutos` desde 00:00. */
+export const rotuloDaHora = (minutos: number): string => `${String(minutos / 60).padStart(2, '0')}:00`
+
 /** Hora cheia (em minutos desde 00:00) em que o agendamento começa neste dia: a linha da grade sob a qual ele fica. */
 export const horaCheiaDoInicio = (agendamento: AgendamentoPainelDto, fuso: string, data: string): number =>
   Math.floor(minutosNoDia(agendamento.inicio, fuso, data) / 60) * 60

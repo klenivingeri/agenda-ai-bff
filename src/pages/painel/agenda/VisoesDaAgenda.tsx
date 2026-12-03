@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { CalendarOff, CalendarPlus } from 'lucide-react'
 import type { AgendamentoPainelDto, HorarioSemanalDto } from '../../../../shared/contracts.ts'
 import { papelPodeAgendarPeloPainel } from '../../../../shared/permissoes.ts'
+import { bloquearHorario, desbloquearHorario } from '@/services/agendaService.ts'
 import { Badge } from '@/components/ui/Badge.tsx'
 import { Button } from '@/components/ui/Button.tsx'
 import { EmptyState } from '@/components/ui/EmptyState.tsx'
@@ -24,6 +25,10 @@ export interface VisaoProps {
   forma: FormaDaAgenda
   aoMudarForma: (forma: FormaDaAgenda) => void
   agendamentos: AgendamentoPainelDto[]
+  /** Horários bloqueados pela equipe (já sem os de outro barbeiro, se há filtro): só a grade do dia os mostra. */
+  bloqueios: AgendamentoPainelDto[]
+  /** Barbeiro escolhido no filtro; nulo = todos (o bloqueio vale para quem está logado). */
+  barbeiroId: string | null
   /** Primeiro dia e quantidade de dias que foram pedidos. */
   periodo: { data: string; dias: number }
   fuso: string
@@ -82,14 +87,29 @@ function AgendarNoDia({ data, visao, rotulo = 'Agendar' }: { data: string; visao
   )
 }
 
+/**
+ * Bloquear e desbloquear horas da grade. Sem barbeiro escolhido no filtro o bloqueio vale para quem está logado, então só
+ * quem atende (tem horário) o oferece. Cada chamada só resolve depois de recarregar a agenda.
+ */
+function bloqueiosDaGrade(data: string, visao: VisaoProps) {
+  if (visao.barbeiroId === null && visao.meusHorarios.length === 0) return { bloqueios: doDia(visao, data, visao.bloqueios) }
+  const pedido = (hora: string) => ({ data, hora, ...(visao.barbeiroId === null ? {} : { barbeiroId: visao.barbeiroId }) })
+  return {
+    bloqueios: doDia(visao, data, visao.bloqueios),
+    aoBloquear: async (hora: string) => { await bloquearHorario(pedido(hora)); await visao.aoAlterar() },
+    aoDesbloquear: async (codigo: string) => { await desbloquearHorario(codigo); await visao.aoAlterar() },
+  }
+}
+
 /** A grade do dia; para quem pode agendar pelo painel, tocar num espaço vazio abre o formulário com o dia e o horário tocados. */
 function GradeAgendavel({ data, itens, visao }: DiaDaAgendaProps) {
   const { papel } = useUsuarioLogado()
   const [hora, escolherHora] = useState<string | null>(null)
   const podeAgendar = papelPodeAgendarPeloPainel(papel)
+  const bloqueio = bloqueiosDaGrade(data, visao)
   return (
     <>
-      <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} aoAgendarEm={podeAgendar ? escolherHora : undefined} meusHorarios={visao.meusHorarios} />
+      <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} aoAgendarEm={podeAgendar ? escolherHora : undefined} meusHorarios={visao.meusHorarios} {...bloqueio} />
       {hora && <ModalDeAgendamentoDaEquipe data={data} hora={hora} aoFechar={() => escolherHora(null)} aoCriar={visao.aoAlterar} />}
     </>
   )
@@ -129,8 +149,8 @@ function DiaDaAgenda({ data, itens, visao }: DiaDaAgendaProps) {
 }
 
 /** Agendamentos de um dia "AAAA-MM-DD" (no fuso da barbearia). */
-function doDia(visao: VisaoProps, data: string): AgendamentoPainelDto[] {
-  return agruparPorDia(visao.agendamentos, visao.fuso).find(([dia]) => dia === data)?.[1] ?? []
+function doDia(visao: VisaoProps, data: string, lista: AgendamentoPainelDto[] = visao.agendamentos): AgendamentoPainelDto[] {
+  return agruparPorDia(lista, visao.fuso).find(([dia]) => dia === data)?.[1] ?? []
 }
 
 /** O dia aberto pelo calendário do Mês: o mesmo conteúdo da visão Dia (grade ou cartões), numa janela. */

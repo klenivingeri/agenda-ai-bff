@@ -426,6 +426,13 @@ export interface AgendamentosDaEquipePedidoDto {
 /** Pedido de `PUT /painel/agendamentos/:codigo` (admin e gerente): muda dia, horário, barbeiro e serviços; o cliente e o código ficam. */
 export type EdicaoDeAgendamentoPedidoDto = Pick<AgendamentoDaEquipePedidoDto, 'data' | 'hora' | 'barbeiroId' | 'itens'>
 
+/** Pedido de `POST /painel/bloqueios`: bloqueia a hora cheia `hora` ("HH:00") de `data` para um barbeiro. Sem `barbeiroId`, vale quem está logado. */
+export interface BloqueioPedidoDto {
+  data: string
+  hora: string
+  barbeiroId?: string
+}
+
 export interface AgendamentosDaEquipeRespostaDto {
   /** Códigos curtos dos agendamentos criados, na ordem do pedido. */
   codigos: string[]
@@ -466,6 +473,8 @@ export interface AgendamentoDto {
   preco: number
   blocos: BlocoDoAgendamentoDto[]
   criadoEm: string
+  /** Horário bloqueado pela equipe (emergência): não é atendimento, não tem cliente e fica fora das estatísticas. */
+  bloqueio: boolean
 }
 
 /** O que a equipe faz com um agendamento no painel (docs/explore.md, seção 3 e 2.5). */

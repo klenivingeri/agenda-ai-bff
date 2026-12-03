@@ -58,14 +58,16 @@ function EstadoDaCarga({ estado, aoTentarDeNovo }: { estado: ReturnType<typeof u
 
 function AgendaCarregada({ dados, agenda }: { dados: AgendaDoPainelDto; agenda: ReturnType<typeof useAgenda> }) {
   const doBarbeiro = useMemo(() => filtrarPorBarbeiro(dados.agendamentos, agenda.barbeiroId), [dados, agenda.barbeiroId])
-  const visiveis = useMemo(() => filtrarCancelados(doBarbeiro, agenda.ocultarCancelados), [doBarbeiro, agenda.ocultarCancelados])
-  const cancelados = useMemo(() => doBarbeiro.filter(ehCancelado), [doBarbeiro])
+  const bloqueios = useMemo(() => doBarbeiro.filter((item) => item.bloqueio), [doBarbeiro])
+  const atendimentos = useMemo(() => doBarbeiro.filter((item) => !item.bloqueio), [doBarbeiro])
+  const visiveis = useMemo(() => filtrarCancelados(atendimentos, agenda.ocultarCancelados), [atendimentos, agenda.ocultarCancelados])
+  const cancelados = useMemo(() => atendimentos.filter(ehCancelado), [atendimentos])
   const aberto: AgendamentoPainelDto | undefined = dados.agendamentos.find((item) => item.codigo === agenda.aberto)
   const { fusoHorario: fuso, hoje, diasParaAgendar } = dados
 
   return (
     <>
-      <ConteudoDaAgenda visao={agenda.visao} forma={agenda.forma} aoMudarForma={agenda.definirForma} agendamentos={visiveis} periodo={agenda.periodo} fuso={fuso} hoje={hoje} diasParaAgendar={diasParaAgendar} mostrarBarbeiro={dados.barbeiros.length > 0} ocultarCancelados={agenda.ocultarCancelados} aoAlternarCancelados={agenda.alternarCancelados} cancelados={cancelados} aoAbrir={agenda.definirAberto} meusHorarios={dados.meusHorarios} aoAlterar={agenda.recarregar} />
+      <ConteudoDaAgenda visao={agenda.visao} forma={agenda.forma} aoMudarForma={agenda.definirForma} agendamentos={visiveis} bloqueios={bloqueios} barbeiroId={agenda.barbeiroId} periodo={agenda.periodo} fuso={fuso} hoje={hoje} diasParaAgendar={diasParaAgendar} mostrarBarbeiro={dados.barbeiros.length > 0} ocultarCancelados={agenda.ocultarCancelados} aoAlternarCancelados={agenda.alternarCancelados} cancelados={cancelados} aoAbrir={agenda.definirAberto} meusHorarios={dados.meusHorarios} aoAlterar={agenda.recarregar} />
       {aberto && <ModalDoAgendamento agendamento={aberto} fuso={fuso} aoFechar={() => agenda.definirAberto(null)} aoAlterado={agenda.recarregar} />}
     </>
   )

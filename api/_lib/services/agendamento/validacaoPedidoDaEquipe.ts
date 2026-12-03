@@ -4,6 +4,7 @@ import {
   type AgendamentoDaEquipePedidoDto,
   type EdicaoDeAgendamentoPedidoDto,
   type AgendamentosDaEquipePedidoDto,
+  type BloqueioPedidoDto,
 } from '../../../../shared/contracts.ts'
 import { campoInvalido, lerLista, lerObjeto, lerTexto, lerTextoNoFormato, type Objeto } from '../leituraDeCampos.ts'
 import { FORMATO_ID, lerItem, lerTelefone } from './validacaoPedido.ts'
@@ -50,6 +51,18 @@ function lerAgendamento(valor: unknown, campo: string): AgendamentoDaEquipePedid
 /** Corpo de `PUT /painel/agendamentos/:codigo` já validado: os campos do "Agendar", menos nome e telefone (são do cliente). */
 export function lerEdicaoDaEquipe(corpo: Objeto): EdicaoDeAgendamentoPedidoDto {
   return lerEdicao(corpo, 'corpo')
+}
+
+const FORMATO_HORA_CHEIA = /^([01]\d|2[0-3]):00$/
+
+/** Corpo de `POST /painel/bloqueios` já validado: data real, hora cheia "HH:00" e, se vier, o id do barbeiro em minúsculas. */
+export function lerBloqueio(corpo: Objeto): BloqueioPedidoDto {
+  const barbeiroId = corpo.barbeiroId === undefined || corpo.barbeiroId === null ? undefined : lerTextoNoFormato(corpo.barbeiroId, 'barbeiroId', FORMATO_ID, 'id do barbeiro (24 caracteres hexadecimais)').toLowerCase()
+  return {
+    data: lerData(corpo.data, 'data'),
+    hora: lerTextoNoFormato(corpo.hora, 'hora', FORMATO_HORA_CHEIA, 'hora cheia "HH:00" no fuso da barbearia'),
+    ...(barbeiroId === undefined ? {} : { barbeiroId }),
+  }
 }
 
 /** Corpo de `POST /painel/agendamentos` já validado: data e hora no formato certo, ids em minúsculas, telefone vazio ou só dígitos. */

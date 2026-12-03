@@ -1,4 +1,4 @@
-import type { AcaoDoAgendamento, AgendaDoPainelDto, AgendamentoPainelDto, AgendamentosDaEquipePedidoDto, AgendamentosDaEquipeRespostaDto, EdicaoDeAgendamentoPedidoDto } from '../../shared/contracts.ts'
+import type { AcaoDoAgendamento, AgendaDoPainelDto, AgendamentoPainelDto, AgendamentosDaEquipePedidoDto, AgendamentosDaEquipeRespostaDto, BloqueioPedidoDto, EdicaoDeAgendamentoPedidoDto } from '../../shared/contracts.ts'
 import { clienteApi } from './apiClient.ts'
 
 /** Agendamentos de `dias` dias a partir de `data` ("AAAA-MM-DD" no fuso da barbearia), com as ações que o usuário logado pode fazer. */
@@ -18,4 +18,13 @@ export function editarAgendamentoDaEquipe(codigo: string, pedido: EdicaoDeAgenda
 
 export function agirNoAgendamento(codigo: string, acao: AcaoDoAgendamento): Promise<AgendamentoPainelDto> {
   return clienteApi.chamar<AgendamentoPainelDto>(`/painel/agendamentos/${encodeURIComponent(codigo)}/acao`, { metodo: 'POST', corpo: { acao } })
+}
+
+/** Bloqueia a hora cheia ("HH:00") de um dia para um barbeiro (emergência). Sem `barbeiroId`, vale quem está logado. */
+export function bloquearHorario(pedido: BloqueioPedidoDto): Promise<{ codigo: string }> {
+  return clienteApi.chamar<{ codigo: string }>('/painel/bloqueios', { metodo: 'POST', corpo: pedido })
+}
+
+export function desbloquearHorario(codigo: string): Promise<{ codigo: string }> {
+  return clienteApi.chamar<{ codigo: string }>(`/painel/bloqueios/${encodeURIComponent(codigo)}`, { metodo: 'DELETE' })
 }

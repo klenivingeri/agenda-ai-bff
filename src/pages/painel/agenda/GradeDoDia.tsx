@@ -1,10 +1,12 @@
 import { Clock } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { AgendamentoPainelDto, HorarioSemanalDto } from '../../../../shared/contracts.ts'
 import { cn } from '@/lib/cn.ts'
 import { horaNoFuso } from '@/lib/dias.ts'
-import { ALTURA_DA_HORA, almocoDoDia, blocosDoDia, canceladosPorHora, faixaDaGrade, horaCheiaDoInicio, horaDoClique, minutosNoDia, type BlocoDaGrade, type Intervalo } from './gradeDaAgenda.ts'
+import { ALTURA_DA_HORA, almocoDoDia, blocosDoDia, canceladosPorHora, faixaDaGrade, horaCheiaDoInicio, horaDoClique, minutosNoDia, rotuloDaHora, type BlocoDaGrade, type Intervalo } from './gradeDaAgenda.ts'
+import { BotaoDeBloquear, FaixasDosBloqueios } from './BloqueiosDaGrade.tsx'
 import { dataNoFuso, ehCancelado, estaPendente } from './periodoDaAgenda.ts'
+import { useBloqueiosDoDia } from './useBloqueiosDoDia.ts'
 
 interface GradeDoDiaProps {
   data: string
@@ -16,6 +18,11 @@ interface GradeDoDiaProps {
   aoAgendarEm?: (hora: string) => void
   /** Horário semanal de quem está logado: o relógio na régua marca o almoço dele. */
   meusHorarios?: readonly HorarioSemanalDto[]
+  /** Horários bloqueados do dia (emergência): saem da lista de agendamentos e aparecem como faixa vermelha na hora. */
+  bloqueios?: AgendamentoPainelDto[]
+  /** Quando existe, cada hora ganha o botão de bloquear; recebe "HH:00" e só resolve quando o servidor gravou. */
+  aoBloquear?: (hora: string) => Promise<void>
+  aoDesbloquear?: (codigo: string) => Promise<void>
 }
 
 const pixels = (minutos: number): number => (minutos / 60) * ALTURA_DA_HORA
@@ -48,7 +55,7 @@ function BlocoDoAgendamento({ bloco, inicioDaGrade, fuso, aoAbrir }: BlocoDoAgen
   const destaque = corDoAnel(agendamento)
 
   return (
-    <button type="button" onClick={aoAbrir} title={agendamento.cliente.nome} style={estiloDoBloco(bloco, inicioDaGrade)} className={cn('absolute flex flex-col overflow-hidden rounded-lg bg-bg-component px-2 py-1 text-left transition hover:shadow-md active:bg-neutro-100', destaque, ehCancelado(agendamento) && 'opacity-70')}>
+    <button type="button" onClick={aoAbrir} title={agendamento.cliente.nome} style={estiloDoBloco(bloco, inicioDaGrade)} className={cn('pointer-events-auto absolute flex flex-col overflow-hidden rounded-lg bg-bg-component px-2 py-1 text-left transition hover:shadow-md active:bg-neutro-100', destaque, ehCancelado(agendamento) && 'opacity-70')}>
       <span className="truncate text-xs font-bold text-text-default sm:text-sm">{agendamento.cliente.nome}</span>
       <span className="truncate text-xs text-neutro-500">{horaNoFuso(agendamento.inicio, fuso)}–{horaNoFuso(agendamento.fim, fuso)} · {servicos}</span>
     </button>
@@ -72,8 +79,6 @@ function RelogioDoAlmoco({ horarios, data, inicioDaGrade }: { horarios: readonly
 function horasDaFaixa(inicio: number, fim: number): number[] {
   return Array.from({ length: (fim - inicio) / 60 }, (_, i) => inicio + i * 60)
 }
-
-const rotuloDaHora = (minutos: number): string => `${String(minutos / 60).padStart(2, '0')}:00`
 
 /** Horas cheias em que o usuário abriu os cancelados pela bolinha. */
 function useHorasAbertas(): [ReadonlySet<number>, (minutos: number) => void] {
@@ -126,14 +131,17 @@ interface RiscoDaHoraProps {
   aberta: boolean
   aoAlternar: () => void
   aoAgendar?: () => void
+  /** Botão de bloquear a hora, no canto direito, no fim do slot. O agendamento da hora fica por cima dele: para bloquear, cancele o agendamento. */
+  bloqueio?: ReactNode
 }
 
-/** O risco de uma hora cheia, com o rótulo e, se houver cancelados nela, a bolinha logo abaixo. */
-function RiscoDaHora({ minutos, topo, cancelados, aberta, aoAlternar, aoAgendar }: RiscoDaHoraProps) {
+/** O risco de uma hora cheia, com o rótulo, a bolinha de cancelados (se houver) logo abaixo e, do lado direito, o botão de bloquear. */
+function RiscoDaHora({ minutos, topo, cancelados, aberta, aoAlternar, aoAgendar, bloqueio }: RiscoDaHoraProps) {
   return (
     <div className="absolute inset-x-0 border-t border-neutro-200" style={{ top: topo }}>
       <RotuloDaHora minutos={minutos} aoAgendar={aoAgendar} />
       {cancelados > 0 && <BolinhaDeCancelados minutos={minutos} quantidade={cancelados} aberta={aberta} aoAlternar={aoAlternar} />}
+      {bloqueio}
     </div>
   )
 }
@@ -177,7 +185,7 @@ interface BlocosDoDiaProps {
 
 function BlocosDoDia({ itens, data, fuso, inicioDaGrade, aoAbrir }: BlocosDoDiaProps) {
   return (
-    <div className="absolute inset-y-0 left-11 right-0">
+    <div className="pointer-events-none absolute inset-y-0 left-11 right-0">
       {blocosDoDia(itens, fuso, data).map((bloco) => (
         <BlocoDoAgendamento key={bloco.agendamento.codigo} bloco={bloco} inicioDaGrade={inicioDaGrade} fuso={fuso} aoAbrir={() => aoAbrir(bloco.agendamento.codigo)} />
       ))}
@@ -211,8 +219,9 @@ function RiscoDeAgora({ data, fuso, faixa }: { data: string; fuso: string; faixa
 }
 
 /** Dia em grade de horas, como o Google Agenda: régua de horas à esquerda, riscos a cada hora e cada agendamento no seu horário. */
-export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm, meusHorarios = [] }: GradeDoDiaProps) {
+export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm, meusHorarios = [], bloqueios = [], aoBloquear, aoDesbloquear }: GradeDoDiaProps) {
   const [abertas, alternar] = useHorasAbertas()
+  const toque = useBloqueiosDoDia({ data, fuso, bloqueios, aoBloquear, aoDesbloquear })
   const ignorarArrasto = useIgnorarArrasto()
   const porHora = canceladosPorHora(itens, fuso, data)
   const faixa = faixaDaGrade(blocosDoDia(itens, fuso, data)) // conta os escondidos: a altura não muda ao abrir a bolinha
@@ -221,10 +230,11 @@ export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm, meusHorari
   return (
     <div {...ignorarArrasto} className={cn('relative', aoAgendarEm && 'cursor-cell')} style={{ height: pixels(faixa.fim - faixa.inicio) }} onClick={aoAgendarEm && ((e) => agendarSeVazio(e, faixa.inicio, aoAgendarEm))}>
       {horasDaFaixa(faixa.inicio, faixa.fim).map((minutos) => (
-        <RiscoDaHora key={minutos} minutos={minutos} topo={pixels(minutos - faixa.inicio)} cancelados={porHora.get(minutos) ?? 0} aberta={abertas.has(minutos)} aoAlternar={() => alternar(minutos)} aoAgendar={aoAgendarEm && (() => aoAgendarEm(rotuloDaHora(minutos)))} />
+        <RiscoDaHora key={minutos} minutos={minutos} topo={pixels(minutos - faixa.inicio)} cancelados={porHora.get(minutos) ?? 0} aberta={abertas.has(minutos)} aoAlternar={() => alternar(minutos)} aoAgendar={aoAgendarEm && (() => aoAgendarEm(rotuloDaHora(minutos)))} bloqueio={aoBloquear && !toque.bloqueadas.has(minutos) ? <BotaoDeBloquear hora={rotuloDaHora(minutos)} carregando={toque.pendente?.minutos === minutos} aoTocar={() => toque.alternar({ minutos, acao: 'bloquear' })} /> : undefined} />
       ))}
       <RelogioDoAlmoco horarios={meusHorarios} data={data} inicioDaGrade={faixa.inicio} />
       <BlocosDoDia itens={mostrados} data={data} fuso={fuso} inicioDaGrade={faixa.inicio} aoAbrir={aoAbrir} />
+      <FaixasDosBloqueios bloqueadas={toque.bloqueadas} pendente={toque.pendente} inicioDaGrade={faixa.inicio} aoTocar={toque.alternar} />
       <RiscoDeAgora data={data} fuso={fuso} faixa={faixa} />
     </div>
   )

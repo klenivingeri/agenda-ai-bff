@@ -30,6 +30,6 @@ const TODAS_AS_ACOES: readonly AcaoDoAgendamento[] = ['ACEITAR', 'RECUSAR', 'CON
 
 /** Ações que este membro pode fazer agora neste agendamento: status permite **e** o papel permite. */
 export function acoesDisponiveis(membro: MembroEquipeDoc, agendamento: AgendamentoDoc): AcaoDoAgendamento[] {
-  if (!podeOperar(membro, agendamento)) return []
+  if (agendamento.bloqueio || !podeOperar(membro, agendamento)) return []
   return TODAS_AS_ACOES.filter((acao) => transicao(acao, agendamento.status) !== null)
 }

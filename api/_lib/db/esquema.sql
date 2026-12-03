@@ -105,6 +105,8 @@ CREATE TABLE IF NOT EXISTS agendamentos (
   blocos jsonb NOT NULL,
   CONSTRAINT agendamentos_codigo_unico UNIQUE (tenant, codigo)
 );
+-- Horário bloqueado pela equipe (emergência): ocupa a agenda do barbeiro, sem cliente e fora das estatísticas.
+ALTER TABLE agendamentos ADD COLUMN IF NOT EXISTS bloqueio boolean NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS agendamentos_periodo ON agendamentos (tenant, inicio, fim);
 CREATE INDEX IF NOT EXISTS agendamentos_cliente ON agendamentos (tenant, cliente_id, criado_em DESC);
 CREATE INDEX IF NOT EXISTS agendamentos_pendentes ON agendamentos (tenant, status, criado_em);

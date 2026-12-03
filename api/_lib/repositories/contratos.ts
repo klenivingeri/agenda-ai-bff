@@ -124,6 +124,8 @@ export interface RepositorioAgenda {
   atualizarStatus(tenant: string, id: ObjectId, de: readonly StatusAgendamento[], para: StatusAgendamento): Promise<boolean>
   /** Passa todos os agendamentos de um ID de cliente para outro (o ID do navegador vira o e-mail da conta). */
   transferirDoCliente(tenant: string, de: string, para: string): Promise<void>
+  /** Apaga um bloqueio de horário (agendamento com `bloqueio`); atendimento de cliente não é apagado. Devolve se apagou. */
+  removerBloqueio(tenant: string, id: ObjectId): Promise<boolean>
   /** Agendamentos que ainda ocupam a agenda e terminam depois de `aPartirDe`. Base do limite por cliente. */
   contarAtivosDoCliente(tenant: string, clienteId: string, aPartirDe: Date): Promise<number>
 }

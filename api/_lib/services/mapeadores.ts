@@ -138,6 +138,7 @@ export function paraAgendamentoDto(agendamento: AgendamentoDoc, nomes: ReadonlyM
     preco: agendamento.preco,
     blocos: agendamento.blocos.map((bloco) => paraBlocoDto(bloco, nomes)),
     criadoEm: agendamento.criadoEm.toISOString(),
+    bloqueio: agendamento.bloqueio === true,
   }
 }
 

@@ -4,7 +4,7 @@ import { agruparPorDia, contarDoDia, dataNoFuso, filtrarCancelados, filtrarPorBa
 
 function agendamento(codigo: string, inicio: string, barbeiroId: string | null = 'b1', barbeiroNome = 'João'): AgendamentoPainelDto {
   const bloco = { pessoa: 'Eu', barbeiroId, barbeiroNome, inicio, fim: inicio, servicos: [] }
-  return { codigo, status: 'CONFIRMED', inicio, fim: inicio, duracaoMin: 30, preco: 0, criadoEm: inicio, blocos: [bloco], cliente: { nome: 'C', telefone: '5511999998888', verificado: false }, acoes: [] }
+  return { codigo, status: 'CONFIRMED', inicio, fim: inicio, duracaoMin: 30, preco: 0, criadoEm: inicio, blocos: [bloco], bloqueio: false, cliente: { nome: 'C', telefone: '5511999998888', verificado: false }, acoes: [] }
 }
 
 describe('periodoDaVisao', () => {

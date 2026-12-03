@@ -11,8 +11,8 @@ import { agendamentoDeLinha, emJson, periodoDosBlocos, type LinhaAgendamento } f
 const RESTRICAO_DO_CODIGO = 'agendamentos_codigo_unico'
 
 const INSERIR_AGENDAMENTO = `
-  INSERT INTO agendamentos (id, tenant, codigo, cliente_id, status, duracao_min, preco, criado_em, inicio, fim, blocos)
-  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb)`
+  INSERT INTO agendamentos (id, tenant, codigo, cliente_id, status, duracao_min, preco, criado_em, inicio, fim, blocos, bloqueio)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12)`
 
 /**
  * Pré-filtro por período feito no banco (superconjunto): `inicio` e `fim` cobrem todos os blocos. O corte exato, bloco a bloco,
@@ -25,7 +25,7 @@ const STATUS_ATIVOS = [...STATUS_QUE_OCUPAM_AGENDA]
 async function inserirAgendamento(executor: ExecutorDeSql, agendamento: AgendamentoDoc): Promise<void> {
   const { inicio, fim } = periodoDosBlocos(agendamento)
   const a = agendamento
-  await executor.query(INSERIR_AGENDAMENTO, [a._id.toHexString(), a.tenant, a.codigo, a.clienteId, a.status, a.duracaoMin, a.preco, a.criadoEm, inicio, fim, emJson(a.blocos)])
+  await executor.query(INSERIR_AGENDAMENTO, [a._id.toHexString(), a.tenant, a.codigo, a.clienteId, a.status, a.duracaoMin, a.preco, a.criadoEm, inicio, fim, emJson(a.blocos), a.bloqueio === true])
 }
 
 async function listarAtivosNaJanela(executor: ExecutorDeSql, tenant: string, de: Date, ate: Date): Promise<AgendamentoDoc[]> {
@@ -114,6 +114,11 @@ export class PostgresRepositorioAgenda implements RepositorioAgenda {
   async atualizarStatus(tenant: string, id: ObjectId, de: readonly StatusAgendamento[], para: StatusAgendamento): Promise<boolean> {
     const sql = 'UPDATE agendamentos SET status = $4 WHERE tenant = $1 AND id = $2 AND status = ANY($3::text[])'
     return linhasAfetadas(await this.pool.query(sql, [tenant, id.toHexString(), de, para])) > 0
+  }
+
+  /** Só apaga bloqueio (`bloqueio` verdadeiro): atendimento de cliente nunca some por aqui. */
+  async removerBloqueio(tenant: string, id: ObjectId): Promise<boolean> {
+    return linhasAfetadas(await this.pool.query('DELETE FROM agendamentos WHERE tenant = $1 AND id = $2 AND bloqueio', [tenant, id.toHexString()])) > 0
   }
 
   async contarAtivosDoCliente(tenant: string, clienteId: string, aPartirDe: Date): Promise<number> {

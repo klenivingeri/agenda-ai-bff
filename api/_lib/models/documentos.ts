@@ -171,6 +171,8 @@ export interface AgendamentoDoc {
   duracaoMin: number
   preco: number
   criadoEm: Date
+  /** Horário bloqueado pela equipe: ocupa a agenda do barbeiro, mas não tem cliente nem entra nas estatísticas. Ausente = atendimento normal. */
+  bloqueio?: boolean
 }
 
 /** Cadastro simples de quem agenda sem login. O selo de verificado é de quem tem conta Google (docs/explore.md, 2.6). */

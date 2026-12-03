@@ -5,9 +5,10 @@ import { respostaJson } from '../http/respostas.ts'
 import type { ExecutorDeRota } from '../http/roteador.ts'
 import { executarAcaoDoPainel, listarAgendaDoPainel, type PeriodoDaAgenda } from '../services/agendamento/agendaDoPainel.ts'
 import { sortearCodigo } from '../services/agendamento/codigoCurto.ts'
+import { bloquearHorario, desbloquearHorario } from '../services/agendamento/bloqueioDeHorario.ts'
 import { criarAgendamentosDaEquipe } from '../services/agendamento/criarAgendamentosDaEquipe.ts'
 import { editarAgendamentoDaEquipe } from '../services/agendamento/editarAgendamentoDaEquipe.ts'
-import { lerEdicaoDaEquipe, lerPedidoDaEquipe } from '../services/agendamento/validacaoPedidoDaEquipe.ts'
+import { lerBloqueio, lerEdicaoDaEquipe, lerPedidoDaEquipe } from '../services/agendamento/validacaoPedidoDaEquipe.ts'
 import { exigirPapelQueAgenda } from '../services/autenticacao.ts'
 import { avisarClienteDaConfirmacao } from '../services/push/avisos.ts'
 import { lerEnumerado, lerNumero, lerTextoNoFormato } from '../services/leituraDeCampos.ts'
@@ -47,6 +48,23 @@ export const editarAgendamentoPelaEquipe: ExecutorDeRota = async (contexto) => {
   const dependencias = { repositorios, chaveDeDados: contexto.ambiente.dataEncryptionKey, agora: new Date(), sortearCodigo }
   const codigo = contexto.parametros.codigo ?? ''
   await editarAgendamentoDaEquipe(membro, codigo, pedido, dependencias)
+  return respostaJson({ codigo })
+}
+
+/** POST /painel/bloqueios { data, hora, barbeiroId? }: bloqueia a hora cheia de um barbeiro (emergência). Barbeiro bloqueia só a própria agenda. */
+export const bloquearHoraDoBarbeiro: ExecutorDeRota = async (contexto) => {
+  const { membro, repositorios } = await autorizarPagina(contexto, 'agenda')
+  const pedido = lerBloqueio(await lerCorpoJson(contexto.requisicao))
+  const dependencias = { repositorios, chaveDeDados: contexto.ambiente.dataEncryptionKey, agora: new Date(), sortearCodigo }
+  return respostaJson(await bloquearHorario(membro, pedido, dependencias), 201)
+}
+
+/** DELETE /painel/bloqueios/:codigo: desfaz o bloqueio. */
+export const desbloquearHoraDoBarbeiro: ExecutorDeRota = async (contexto) => {
+  const { membro, repositorios } = await autorizarPagina(contexto, 'agenda')
+  const dependencias = { repositorios, chaveDeDados: contexto.ambiente.dataEncryptionKey, agora: new Date(), sortearCodigo }
+  const codigo = contexto.parametros.codigo ?? ''
+  await desbloquearHorario(membro, codigo, dependencias)
   return respostaJson({ codigo })
 }
 

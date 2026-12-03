@@ -5,7 +5,7 @@ import { separarAgendamentos } from './statusDoAgendamento.ts'
 function agendamento(codigo: string, status: StatusAgendamento, inicio: string, extra: Partial<AgendamentoDto> = {}): AgendamentoDto {
   const fim = new Date(new Date(inicio).getTime() + 30 * 60_000).toISOString()
   const servicos = [{ servicoId: 'a'.repeat(24), nome: 'Cabelo', preco: 40, duracaoMin: 30, respostas: [] }]
-  return { codigo, status, inicio, fim, duracaoMin: 30, preco: 40, criadoEm: inicio, blocos: [{ pessoa: 'Eu', barbeiroId: null, barbeiroNome: 'João', inicio, fim, servicos }], ...extra }
+  return { codigo, status, inicio, fim, duracaoMin: 30, preco: 40, criadoEm: inicio, blocos: [{ pessoa: 'Eu', barbeiroId: null, barbeiroNome: 'João', inicio, fim, servicos }], bloqueio: false, ...extra }
 }
 
 const AGORA = new Date('2026-11-21T15:00:00Z')

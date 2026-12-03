@@ -212,6 +212,13 @@ export class FakeRepositorioAgenda implements RepositorioAgenda {
     return true
   }
 
+  async removerBloqueio(tenant: string, id: ObjectId): Promise<boolean> {
+    const indice = this.itens.findIndex((item) => item.tenant === tenant && item._id.equals(id) && item.bloqueio === true)
+    if (indice < 0) return false
+    this.itens.splice(indice, 1)
+    return true
+  }
+
   async contarAtivosDoCliente(tenant: string, clienteId: string, aPartirDe: Date): Promise<number> {
     const ativos = this.itens.filter((item) => item.tenant === tenant && item.clienteId === clienteId && STATUS_QUE_OCUPAM_AGENDA.includes(item.status))
     return ativos.filter((item) => fimDoAgendamento(item) > aPartirDe).length

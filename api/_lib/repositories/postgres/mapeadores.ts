@@ -179,6 +179,7 @@ export interface LinhaAgendamento {
   preco: number
   criado_em: Date
   blocos: BlocoEmJson[]
+  bloqueio: boolean
 }
 
 const servicoReservadoDeJson = (servico: ServicoReservadoEmJson): ServicoReservadoDoc => ({ ...servico, servicoId: paraObjectId(servico.servicoId) })
@@ -195,6 +196,7 @@ export function agendamentoDeLinha(linha: LinhaAgendamento): AgendamentoDoc {
   return {
     _id: paraObjectId(linha.id), tenant: linha.tenant, codigo: linha.codigo, clienteId: linha.cliente_id, status: linha.status,
     blocos: linha.blocos.map(blocoDeJson), duracaoMin: linha.duracao_min, preco: linha.preco, criadoEm: linha.criado_em,
+    ...(linha.bloqueio ? { bloqueio: true } : {}),
   }
 }
 

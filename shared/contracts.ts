@@ -513,6 +513,11 @@ export interface AgendaDoPainelDto {
   meusHorarios: HorarioSemanalDto[]
 }
 
+/** Resposta de uma ação da equipe: o agendamento já no novo status e as pendências de agora, para a Agenda se ajustar sem buscar tudo de novo. */
+export interface AcaoDoAgendamentoRespostaDto extends Pick<AgendaDoPainelDto, 'pendentes' | 'diasComPendencia'> {
+  agendamento: AgendamentoPainelDto
+}
+
 /** Maior intervalo pedido de uma vez à agenda do painel. */
 export const DIAS_MAXIMOS_DA_AGENDA = 62
 

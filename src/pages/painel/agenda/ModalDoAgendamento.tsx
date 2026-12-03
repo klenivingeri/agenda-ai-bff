@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pencil } from 'lucide-react'
-import { STATUS_QUE_OCUPAM_AGENDA, type AcaoDoAgendamento, type AgendamentoPainelDto } from '../../../../shared/contracts.ts'
+import { STATUS_QUE_OCUPAM_AGENDA, type AcaoDoAgendamento, type AcaoDoAgendamentoRespostaDto, type AgendamentoPainelDto } from '../../../../shared/contracts.ts'
 import { papelPodeAgendarPeloPainel } from '../../../../shared/permissoes.ts'
 import { IconeWhatsapp } from '@/components/IconeWhatsapp.tsx'
 import { Button, classesDoBotao } from '@/components/ui/Button.tsx'
@@ -30,11 +30,14 @@ interface ModalDoAgendamentoProps {
   agendamento: AgendamentoPainelDto
   fuso: string
   aoFechar: () => void
+  /** Editar mexe em dia, horário e serviços: a agenda é buscada de novo. */
   aoAlterado: () => Promise<void>
+  /** Uma ação (aceitar, concluir...) já devolve o que mudou: a agenda se ajusta sem buscar tudo de novo. */
+  aoAgir: (resposta: AcaoDoAgendamentoRespostaDto) => void
 }
 
-/** Faz a ação e, quando dá certo, avisa, recarrega a agenda e fecha. Erro (ex.: outra pessoa agiu antes) fica no modal. */
-function useAcaoDoAgendamento({ agendamento, aoFechar, aoAlterado }: ModalDoAgendamentoProps) {
+/** Faz a ação e, quando dá certo, avisa, ajusta a agenda com a resposta e fecha. Erro (ex.: outra pessoa agiu antes) fica no modal. */
+function useAcaoDoAgendamento({ agendamento, aoFechar, aoAgir }: ModalDoAgendamentoProps) {
   const { mostrar } = useToast()
   const [executando, definirExecutando] = useState<AcaoDoAgendamento | null>(null)
   const [erro, definirErro] = useState<string | null>(null)
@@ -43,9 +46,8 @@ function useAcaoDoAgendamento({ agendamento, aoFechar, aoAlterado }: ModalDoAgen
     definirExecutando(acao)
     definirErro(null)
     try {
-      await agirNoAgendamento(agendamento.codigo, acao)
+      aoAgir(await agirNoAgendamento(agendamento.codigo, acao))
       mostrar('sucesso', `${ROTULO_DA_ACAO[acao]}: feito.`)
-      await aoAlterado()
       aoFechar()
     } catch (falha) {
       definirErro(falha instanceof Error ? falha.message : 'Algo deu errado. Tente de novo.')

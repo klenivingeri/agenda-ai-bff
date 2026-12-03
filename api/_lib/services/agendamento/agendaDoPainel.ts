@@ -1,4 +1,4 @@
-import type { AcaoDoAgendamento, AgendaDoPainelDto, AgendamentoPainelDto } from '../../../../shared/contracts.ts'
+import type { AcaoDoAgendamento, AcaoDoAgendamentoRespostaDto, AgendaDoPainelDto, AgendamentoPainelDto } from '../../../../shared/contracts.ts'
 import { ErroHttp } from '../../http/ErroHttp.ts'
 import type { AgendamentoDoc, ClienteDoc, MembroEquipeDoc } from '../../models/documentos.ts'
 import type { Repositorios } from '../../repositories/contratos.ts'
@@ -8,7 +8,7 @@ import { somarDias } from '../../../../shared/calendario.ts'
 import { dataLocalDe, instanteDeHoraLocal } from '../disponibilidade/tempoLocal.ts'
 import { nomesDaEquipe, paraAgendamentoPainelDto } from '../mapeadores.ts'
 import { acoesDisponiveis, transicao } from './maquinaDeStatus.ts'
-import { contarPendencias, diasDasPendencias, recebeAvisos } from './pendencias.ts'
+import { diasDasPendencias, recebeAvisos } from './pendencias.ts'
 
 interface DependenciasDaAgenda {
   repositorios: Repositorios
@@ -63,8 +63,8 @@ function barbeirosParaFiltro(equipe: readonly MembroEquipeDoc[]): AgendaDoPainel
 /** Contador e dias das pendências para quem recebe avisos; `null` e nenhum dia para os outros. */
 async function pendenciasDoMembro(membro: MembroEquipeDoc, fuso: string, { repositorios, agora }: DependenciasDaAgenda): Promise<Pick<AgendaDoPainelDto, 'pendentes' | 'diasComPendencia'>> {
   if (!recebeAvisos(membro)) return { pendentes: null, diasComPendencia: [] }
-  const ativos = await repositorios.agenda.listarAtivosAPartirDe(membro.tenant, agora)
-  return { pendentes: contarPendencias(ativos), diasComPendencia: diasDasPendencias(ativos, fuso) }
+  const inicios = await repositorios.agenda.listarInicioDasPendencias(membro.tenant, agora)
+  return { pendentes: inicios.length, diasComPendencia: diasDasPendencias(inicios, fuso) }
 }
 
 /**
@@ -89,7 +89,7 @@ function acaoNaoPermitida(acao: AcaoDoAgendamento, agendamento: AgendamentoDoc):
  * Aplica uma ação da equipe. Só passa se `acoesDisponiveis` a lista para este membro (status **e** papel); a troca
  * de status é condicional ao status lido, então duas pessoas agindo ao mesmo tempo não se atropelam.
  */
-export async function executarAcaoDoPainel(membro: MembroEquipeDoc, codigo: string, acao: AcaoDoAgendamento, dependencias: DependenciasDaAgenda): Promise<AgendamentoPainelDto> {
+export async function executarAcaoDoPainel(membro: MembroEquipeDoc, codigo: string, acao: AcaoDoAgendamento, dependencias: DependenciasDaAgenda): Promise<AcaoDoAgendamentoRespostaDto> {
   const { repositorios, chaveDeDados, agora, aoConfirmar } = dependencias
   const agendamento = await repositorios.agenda.buscarPorCodigo(membro.tenant, codigo.toUpperCase())
   if (!agendamento) throw new ErroHttp(404, 'AGENDAMENTO_NAO_ENCONTRADO', `Agendamento ${JSON.stringify(codigo)} não encontrado.`)
@@ -101,6 +101,17 @@ export async function executarAcaoDoPainel(membro: MembroEquipeDoc, codigo: stri
   // Não se espera o envio do push: ele é um extra e a resposta não deve esperar o serviço de push externo.
   if (destino === 'CONFIRMED') void aoConfirmar?.(agendamento).catch((erro: unknown) => console.error('[push] aviso de confirmação falhou:', erro))
   // A troca foi condicional ao status lido, então o estado atual é o `destino`: não precisa reler o agendamento.
-  const [equipe, clienteAtual] = await Promise.all([repositorios.equipe.listar(membro.tenant), repositorios.clientes.buscarPorClienteId(membro.tenant, agendamento.clienteId)])
-  return dtoDoPainel({ ...agendamento, status: destino }, clienteAtual ?? undefined, membro, nomesDaEquipe(equipe), chaveDeDados)
+  const [equipe, clienteAtual, pendencias] = await Promise.all([
+    repositorios.equipe.listar(membro.tenant),
+    repositorios.clientes.buscarPorClienteId(membro.tenant, agendamento.clienteId),
+    pendenciasAposAcao(membro, dependencias),
+  ])
+  return { agendamento: dtoDoPainel({ ...agendamento, status: destino }, clienteAtual ?? undefined, membro, nomesDaEquipe(equipe), chaveDeDados), ...pendencias }
+}
+
+/** Pendências de agora, para a Agenda atualizar o contador e as bolinhas sem recarregar. Sem configuração (sem fuso para contar os dias), nada a informar. */
+async function pendenciasAposAcao(membro: MembroEquipeDoc, dependencias: DependenciasDaAgenda): Promise<Pick<AgendaDoPainelDto, 'pendentes' | 'diasComPendencia'>> {
+  const configuracao = await dependencias.repositorios.configuracoes.buscar(membro.tenant)
+  if (!configuracao) return { pendentes: null, diasComPendencia: [] }
+  return pendenciasDoMembro(membro, configuracao.fusoHorario, dependencias)
 }

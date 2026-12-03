@@ -1,4 +1,4 @@
-import type { AcaoDoAgendamento, AgendaDoPainelDto, AgendamentoPainelDto, AgendamentosDaEquipePedidoDto, AgendamentosDaEquipeRespostaDto, BloqueioPedidoDto, EdicaoDeAgendamentoPedidoDto } from '../../shared/contracts.ts'
+import type { AcaoDoAgendamento, AcaoDoAgendamentoRespostaDto, AgendaDoPainelDto,AgendamentosDaEquipePedidoDto, AgendamentosDaEquipeRespostaDto, BloqueioPedidoDto, EdicaoDeAgendamentoPedidoDto } from '../../shared/contracts.ts'
 import { clienteApi } from './apiClient.ts'
 
 /** Agendamentos de `dias` dias a partir de `data` ("AAAA-MM-DD" no fuso da barbearia), com as ações que o usuário logado pode fazer. */
@@ -16,8 +16,9 @@ export function editarAgendamentoDaEquipe(codigo: string, pedido: EdicaoDeAgenda
   return clienteApi.chamar<{ codigo: string }>(`/painel/agendamentos/${encodeURIComponent(codigo)}`, { metodo: 'PUT', corpo: pedido })
 }
 
-export function agirNoAgendamento(codigo: string, acao: AcaoDoAgendamento): Promise<AgendamentoPainelDto> {
-  return clienteApi.chamar<AgendamentoPainelDto>(`/painel/agendamentos/${encodeURIComponent(codigo)}/acao`, { metodo: 'POST', corpo: { acao } })
+/** A resposta traz o agendamento no novo status e as pendências de agora: a Agenda se ajusta sem buscar tudo de novo. */
+export function agirNoAgendamento(codigo: string, acao: AcaoDoAgendamento): Promise<AcaoDoAgendamentoRespostaDto> {
+  return clienteApi.chamar<AcaoDoAgendamentoRespostaDto>(`/painel/agendamentos/${encodeURIComponent(codigo)}/acao`, { metodo: 'POST', corpo: { acao } })
 }
 
 /** Bloqueia a hora cheia ("HH:00") de um dia para um barbeiro (emergência). Sem `barbeiroId`, vale quem está logado. */

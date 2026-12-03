@@ -1,5 +1,5 @@
 import { diasDoMes, primeiroDiaDoMes, somarDias } from '../../../../shared/calendario.ts'
-import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
+import type { AcaoDoAgendamentoRespostaDto, AgendaDoPainelDto, AgendamentoPainelDto } from '../../../../shared/contracts.ts'
 
 export type VisaoDaAgenda = 'dia' | 'semana' | 'mes'
 
@@ -43,6 +43,12 @@ export interface BarbeiroDaAgenda {
 }
 
 /** `null` mostra todos. */
+/** A agenda carregada depois de uma ação: o agendamento trocado pelo novo e as pendências de agora. O resto da agenda não muda, então não precisa buscar tudo de novo. */
+export function aplicarAcaoNaAgenda(agenda: AgendaDoPainelDto, { agendamento, pendentes, diasComPendencia }: AcaoDoAgendamentoRespostaDto): AgendaDoPainelDto {
+  const agendamentos = agenda.agendamentos.map((item) => (item.codigo === agendamento.codigo ? agendamento : item))
+  return { ...agenda, agendamentos, pendentes, diasComPendencia }
+}
+
 export function filtrarPorBarbeiro(agendamentos: readonly AgendamentoPainelDto[], barbeiroId: string | null): AgendamentoPainelDto[] {
   if (barbeiroId === null) return [...agendamentos]
   return agendamentos.filter((agendamento) => agendamento.blocos.some((bloco) => bloco.barbeiroId === barbeiroId))

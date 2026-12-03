@@ -1,5 +1,5 @@
-/** `site`: o que o cliente vê da barbearia (catálogo, aparência, equipe). `agenda`: o que depende dos agendamentos (horários livres). */
-export type GrupoDeLeitura = 'site' | 'agenda'
+/** `site`: o que o cliente vê da barbearia (catálogo, aparência, equipe). `agenda`: o que depende dos agendamentos (horários livres). `estatisticas`: números do painel, que só mudam por gravação do painel (concluir, editar). */
+export type GrupoDeLeitura = 'site' | 'agenda' | 'estatisticas'
 
 /** Teto de leituras guardadas por barbearia: a chave de `/horarios` vem do navegador (duração, barbeiro), e ninguém deve encher a memória variando-a. */
 const MAXIMO_POR_TENANT = 200

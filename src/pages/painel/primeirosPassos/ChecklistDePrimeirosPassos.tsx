@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Check, Circle } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Card } from '@/components/ui/Card.tsx'
@@ -23,15 +24,25 @@ function ItemDoPasso({ passo }: { passo: PassoDePrimeiroUso }) {
   )
 }
 
+/** Tudo pronto, visto nesta abertura do painel: voltar à Agenda não confere (3 leituras) o que já se sabe completo. */
+let tudoPronto = false
+
 /**
  * Cartão de primeiros passos (docs/explore.md, 8.6): só o admin o vê, e some quando tudo está pronto.
  * Não é crítico, então enquanto carrega ou se falhar a tela segue sem o cartão.
  */
 export function ChecklistDePrimeirosPassos() {
+  return tudoPronto ? null : <CartaoDePrimeirosPassos />
+}
+
+function CartaoDePrimeirosPassos() {
   const { estado } = useRecursoDoPainel(buscarDadosDoChecklist)
-  if (estado.situacao !== 'pronto') return null
-  const passos = passosDePrimeiroUso(estado.dados)
-  if (passos.every((passo) => passo.feito)) return null
+  const passos = estado.situacao === 'pronto' ? passosDePrimeiroUso(estado.dados) : []
+  const completo = passos.length > 0 && passos.every((passo) => passo.feito)
+  useEffect(() => {
+    if (completo) tudoPronto = true
+  }, [completo])
+  if (passos.length === 0 || completo) return null
   const feitos = passos.filter((passo) => passo.feito).length
 
   return (

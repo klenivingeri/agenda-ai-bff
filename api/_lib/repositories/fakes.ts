@@ -17,7 +17,7 @@ import type {
   Repositorios,
   ResultadoDaCriacao,
 } from './contratos.ts'
-import { fimDoAgendamento, ocupacoesDosAgendamentos } from './ocupacoes.ts'
+import { fimDoAgendamento, inicioDoAgendamento, ocupacoesDosAgendamentos } from './ocupacoes.ts'
 
 function substituirOuAdicionar<Documento extends { _id: { equals(outro: unknown): boolean }; tenant: string }>(lista: Documento[], novo: Documento): void {
   const posicao = lista.findIndex((item) => item.tenant === novo.tenant && item._id.equals(novo._id))
@@ -196,13 +196,28 @@ export class FakeRepositorioAgenda implements RepositorioAgenda {
     return noPeriodo.sort((a, b) => (a.blocos[0]?.inicio.getTime() ?? 0) - (b.blocos[0]?.inicio.getTime() ?? 0))
   }
 
-  async listarAtivosAPartirDe(tenant: string, aPartirDe: Date): Promise<AgendamentoDoc[]> {
-    const ativos = this.itens.filter((item) => item.tenant === tenant && STATUS_QUE_OCUPAM_AGENDA.includes(item.status))
-    return ativos.filter((item) => fimDoAgendamento(item) > aPartirDe)
+  async listarConcluidosNoPeriodo(tenant: string, de: Date, ate: Date): Promise<AgendamentoDoc[]> {
+    return (await this.listarNoPeriodo(tenant, de, ate)).filter((item) => item.status === 'COMPLETED')
+  }
+
+  async listarInicioDasPendencias(tenant: string, aPartirDe: Date): Promise<Date[]> {
+    const pendentes = this.itens.filter((item) => item.tenant === tenant && item.status === 'PENDING_APPROVAL' && fimDoAgendamento(item) > aPartirDe)
+    return pendentes.map(inicioDoAgendamento)
   }
 
   async listarDoCliente(tenant: string, clienteId: string): Promise<AgendamentoDoc[]> {
     return this.itens.filter((item) => item.tenant === tenant && item.clienteId === clienteId).sort((a, b) => b.criadoEm.getTime() - a.criadoEm.getTime())
+  }
+
+  async listarDoClienteDesde(tenant: string, clienteId: string, desde: Date): Promise<AgendamentoDoc[]> {
+    const doCliente = this.itens.filter((item) => item.tenant === tenant && item.clienteId === clienteId && inicioDoAgendamento(item) >= desde)
+    return doCliente.sort((a, b) => inicioDoAgendamento(b).getTime() - inicioDoAgendamento(a).getTime())
+  }
+
+  async contarDoClientePorStatus(tenant: string, clienteId: string): Promise<Partial<Record<StatusAgendamento, number>>> {
+    const contagem: Partial<Record<StatusAgendamento, number>> = {}
+    for (const item of this.itens) if (item.tenant === tenant && item.clienteId === clienteId) contagem[item.status] = (contagem[item.status] ?? 0) + 1
+    return contagem
   }
 
   async atualizarStatus(tenant: string, id: ObjectId, de: readonly StatusAgendamento[], para: StatusAgendamento): Promise<boolean> {

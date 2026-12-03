@@ -116,10 +116,16 @@ export interface RepositorioAgenda {
   buscarPorCodigo(tenant: string, codigo: string): Promise<AgendamentoDoc | null>
   /** Painel: todos os status, dos que têm algum bloco tocando `[de, ate)`, em ordem de início. */
   listarNoPeriodo(tenant: string, de: Date, ate: Date): Promise<AgendamentoDoc[]>
-  /** Agendamentos que ainda ocupam a agenda e terminam depois de `aPartirDe`, de qualquer cliente. Base do contador de pendências. */
-  listarAtivosAPartirDe(tenant: string, aPartirDe: Date): Promise<AgendamentoDoc[]>
+  /** Estatísticas: só os concluídos (`COMPLETED`) com algum bloco tocando `[de, ate)`, em ordem de início. Os outros status não entram em nenhum número. */
+  listarConcluidosNoPeriodo(tenant: string, de: Date, ate: Date): Promise<AgendamentoDoc[]>
+  /** Instante de início de cada agendamento que espera o "Aceitar" da equipe (`PENDING_APPROVAL`) e termina depois de `aPartirDe`, de qualquer cliente. Base do contador de pendências. */
+  listarInicioDasPendencias(tenant: string, aPartirDe: Date): Promise<Date[]>
   /** Do mais recente para o mais antigo. */
   listarDoCliente(tenant: string, clienteId: string): Promise<AgendamentoDoc[]>
+  /** Os que começam em `desde` ou depois, de qualquer status, do mais recente para o mais antigo. */
+  listarDoClienteDesde(tenant: string, clienteId: string, desde: Date): Promise<AgendamentoDoc[]>
+  /** Quantos agendamentos o cliente tem em cada status (só aparecem os status que existem). */
+  contarDoClientePorStatus(tenant: string, clienteId: string): Promise<Partial<Record<StatusAgendamento, number>>>
   /** Troca o status só se o atual está em `de` (evita sobrescrever uma mudança concorrente). Devolve se trocou. */
   atualizarStatus(tenant: string, id: ObjectId, de: readonly StatusAgendamento[], para: StatusAgendamento): Promise<boolean>
   /** Passa todos os agendamentos de um ID de cliente para outro (o ID do navegador vira o e-mail da conta). */

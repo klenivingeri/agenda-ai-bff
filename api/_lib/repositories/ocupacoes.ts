@@ -11,6 +11,11 @@ export function ocupacoesDosAgendamentos(agendamentos: AgendamentoDoc[], de: Dat
     .map((bloco) => ({ barbeiroId: bloco.barbeiroId?.toHexString() ?? null, inicio: bloco.inicio, fim: bloco.fim }))
 }
 
+/** Início do primeiro bloco: o mesmo valor que a coluna `inicio` guarda no banco. */
+export function inicioDoAgendamento(agendamento: AgendamentoDoc): Date {
+  return new Date(Math.min(...agendamento.blocos.map((bloco) => bloco.inicio.getTime())))
+}
+
 /** Fim do último bloco: o agendamento "acabou" quando o último atendimento acaba. */
 export function fimDoAgendamento(agendamento: AgendamentoDoc): Date {
   return agendamento.blocos.reduce((fim, bloco) => (bloco.fim > fim ? bloco.fim : fim), new Date(0))

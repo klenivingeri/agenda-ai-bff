@@ -13,10 +13,10 @@ import { lerAjustes, salvarAjustes, type AjustesDaGrade } from './agenda/ajustes
 import { lerForma, salvarForma } from './agenda/formaDaAgenda.ts'
 import { useOcultarCancelados } from './agenda/ocultarCancelados.ts'
 import { ModalDoAgendamento } from './agenda/ModalDoAgendamento.tsx'
-import { avisosDasVisoes, ehCancelado, filtrarCancelados, filtrarPorBarbeiro, moverData, periodoDaVisao, type FormaDaAgenda, type VisaoDaAgenda } from './agenda/periodoDaAgenda.ts'
+import { aplicarAcaoNaAgenda, avisosDasVisoes, ehCancelado, filtrarCancelados, filtrarPorBarbeiro, moverData, periodoDaVisao, type FormaDaAgenda, type VisaoDaAgenda } from './agenda/periodoDaAgenda.ts'
 import { ConteudoDaAgenda } from './agenda/VisoesDaAgenda.tsx'
 import { ChecklistDePrimeirosPassos } from './primeirosPassos/ChecklistDePrimeirosPassos.tsx'
-import { useRecursoDoPainel } from './useRecursoDoPainel.ts'
+import { useRecursoDoPainelPorChave } from './useRecursoDoPainel.ts'
 
 /** Data de hoje do aparelho só para a primeira busca; a tela passa a usar o `hoje` que o servidor devolve (fuso da barbearia). */
 const hojeDoAparelho = (): string => new Date().toLocaleDateString('en-CA')
@@ -51,7 +51,7 @@ function useAgenda() {
   const [aberto, definirAberto] = useState<string | null>(null)
   const periodo = periodoDaVisao(visao, data)
   const buscar = useCallback(() => buscarAgenda(periodo.data, periodo.dias), [periodo.data, periodo.dias])
-  const recurso = useRecursoDoPainel(buscar)
+  const recurso = useRecursoDoPainelPorChave(`${periodo.data}|${periodo.dias}`, buscar)
   const cancelados = useOcultarCancelados()
   const hoje = recurso.estado.situacao === 'pronto' ? recurso.estado.dados.hoje : hojeDoAparelho()
   /** Dia e Semana partem sempre de hoje (a Semana é hoje e os 6 dias seguintes); só o Mês anda por outros meses. */
@@ -80,7 +80,7 @@ function AgendaCarregada({ dados, agenda }: { dados: AgendaDoPainelDto; agenda: 
   return (
     <>
       <ConteudoDaAgenda visao={agenda.visao} forma={agenda.forma} aoMudarForma={agenda.definirForma} ajustes={agenda.ajustes} aoMudarAjustes={agenda.definirAjustes} agendamentos={visiveis} bloqueios={bloqueios} barbeiroId={agenda.barbeiroId} periodo={agenda.periodo} fuso={fuso} hoje={hoje} diasParaAgendar={diasParaAgendar} mostrarBarbeiro={dados.barbeiros.length > 0} ocultarCancelados={agenda.ocultarCancelados} aoAlternarCancelados={agenda.alternarCancelados} cancelados={cancelados} aoAbrir={agenda.definirAberto} meusHorarios={dados.meusHorarios} aoAlterar={agenda.recarregar} />
-      {aberto && <ModalDoAgendamento agendamento={aberto} fuso={fuso} aoFechar={() => agenda.definirAberto(null)} aoAlterado={agenda.recarregar} />}
+      {aberto && <ModalDoAgendamento agendamento={aberto} fuso={fuso} aoFechar={() => agenda.definirAberto(null)} aoAlterado={agenda.recarregar} aoAgir={(resposta) => agenda.atualizar((atual) => aplicarAcaoNaAgenda(atual, resposta))} />}
     </>
   )
 }

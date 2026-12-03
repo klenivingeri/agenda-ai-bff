@@ -105,12 +105,36 @@ describe.skipIf(!URL_DE_TESTE)('PostgresRepositorioAgenda (precisa de TEST_DATAB
     expect(await banco.repositorios.agenda.listarDoCliente(tenant, 'conta@x.com')).toHaveLength(2)
   })
 
-  it('lista os ativos que terminam depois do instante pedido', async () => {
+  it('lista o início só das pendências que terminam depois do instante pedido', async () => {
     const tenant = novoTenant()
-    const acabou = agendamentoDeTeste(tenant, { codigo: 'ACABOU', inicio: NOVE_HORAS, fim: NOVE_E_MEIA })
-    const futuro = agendamentoDeTeste(tenant, { codigo: 'FUTURO', inicio: '2026-11-22T17:00:00.000Z', fim: '2026-11-22T17:30:00.000Z' })
-    for (const novo of [acabou, futuro]) await banco.repositorios.agenda.criarSeLivre(tenant, DIA, () => novo)
-    const ativos = await banco.repositorios.agenda.listarAtivosAPartirDe(tenant, new Date('2026-11-22T13:00:00Z'))
-    expect(ativos.map((agendamento) => agendamento.codigo)).toEqual(['FUTURO'])
+    const acabou = agendamentoDeTeste(tenant, { codigo: 'ACABOU', inicio: NOVE_HORAS, fim: NOVE_E_MEIA, status: 'PENDING_APPROVAL' })
+    const futuro = agendamentoDeTeste(tenant, { codigo: 'FUTURO', inicio: '2026-11-22T17:00:00.000Z', fim: '2026-11-22T17:30:00.000Z', status: 'PENDING_APPROVAL' })
+    const confirmado = agendamentoDeTeste(tenant, { codigo: 'CONFIRM', inicio: '2026-11-22T18:00:00.000Z', fim: '2026-11-22T18:30:00.000Z' })
+    for (const novo of [acabou, futuro, confirmado]) await banco.repositorios.agenda.criarSeLivre(tenant, DIA, () => novo)
+    const inicios = await banco.repositorios.agenda.listarInicioDasPendencias(tenant, new Date('2026-11-22T13:00:00Z'))
+    expect(inicios.map((inicio) => inicio.toISOString())).toEqual(['2026-11-22T17:00:00.000Z'])
+  })
+
+  it('lista só os concluídos do período', async () => {
+    const tenant = novoTenant()
+    const concluido = agendamentoDeTeste(tenant, { codigo: 'FEITO1', inicio: NOVE_HORAS, fim: NOVE_E_MEIA, status: 'COMPLETED' })
+    const cancelado = agendamentoDeTeste(tenant, { codigo: 'CANCEL', inicio: '2026-11-22T14:00:00.000Z', fim: '2026-11-22T14:30:00.000Z', status: 'CANCELLED' })
+    const outroDia = agendamentoDeTeste(tenant, { codigo: 'FEITO2', inicio: '2026-11-25T14:00:00.000Z', fim: '2026-11-25T14:30:00.000Z', status: 'COMPLETED' })
+    for (const novo of [concluido, cancelado, outroDia]) await banco.repositorios.agenda.criarSeLivre(tenant, DIA, () => novo)
+    const lidos = await banco.repositorios.agenda.listarConcluidosNoPeriodo(tenant, DIA.de, DIA.ate)
+    expect(lidos.map((agendamento) => agendamento.codigo)).toEqual(['FEITO1'])
+  })
+
+  it('conta por status e lista só os do cliente a partir da data', async () => {
+    const tenant = novoTenant()
+    const dados: [string, string, AgendamentoDoc['status']][] = [['A1', '2026-05-10T12:00:00.000Z', 'COMPLETED'], ['A2', '2026-11-10T12:00:00.000Z', 'NO_SHOW'], ['A3', '2026-11-22T12:00:00.000Z', 'CONFIRMED']]
+    for (const [codigo, inicio, status] of dados) {
+      const fim = new Date(new Date(inicio).getTime() + 30 * 60_000).toISOString()
+      await banco.repositorios.agenda.criarSeLivre(tenant, { de: new Date(inicio), ate: new Date(fim) }, () => agendamentoDeTeste(tenant, { codigo, inicio, fim, status, clienteId: 'c1' }))
+    }
+    expect(await banco.repositorios.agenda.contarDoClientePorStatus(tenant, 'c1')).toEqual({ COMPLETED: 1, NO_SHOW: 1, CONFIRMED: 1 })
+    const recentes = await banco.repositorios.agenda.listarDoClienteDesde(tenant, 'c1', new Date('2026-11-01T00:00:00Z'))
+    expect(recentes.map((agendamento) => agendamento.codigo)).toEqual(['A3', 'A2'])
+    expect(await banco.repositorios.agenda.contarDoClientePorStatus(tenant, 'outro')).toEqual({})
   })
 })

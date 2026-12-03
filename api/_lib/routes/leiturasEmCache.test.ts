@@ -13,14 +13,16 @@ const ambiente = { databaseUrl: 'postgres://x', sessionSecret: 'z'.repeat(32), d
 const CLIENTE = '11111111-1111-4111-8111-111111111111'
 const semana = Array.from({ length: 7 }, (_, diaSemana) => ({ diaSemana, expediente: { inicio: '09:00', fim: '18:00' }, almoco: null }))
 
-/** Duas barbearias no mesmo processo, com contadores de quantas vezes o banco foi consultado para o site e para os horários. */
+/** Duas barbearias no mesmo processo, com contadores de quantas vezes o banco foi consultado para o site, os horários e as estatísticas. */
 async function montar() {
   const repositorios = new FakeRepositorios()
-  const consultas = { site: 0, horarios: 0 }
+  const consultas = { site: 0, horarios: 0, estatisticas: 0 }
   const listarCategorias = repositorios.catalogo.listarCategoriasAtivas.bind(repositorios.catalogo)
   repositorios.catalogo.listarCategoriasAtivas = async (tenant) => { consultas.site += 1; return listarCategorias(tenant) }
   const listarOcupacoes = repositorios.agenda.listarOcupacoes.bind(repositorios.agenda)
   repositorios.agenda.listarOcupacoes = async (...argumentos) => { consultas.horarios += 1; return listarOcupacoes(...argumentos) }
+  const listarConcluidos = repositorios.agenda.listarConcluidosNoPeriodo.bind(repositorios.agenda)
+  repositorios.agenda.listarConcluidosNoPeriodo = async (...argumentos) => { consultas.estatisticas += 1; return listarConcluidos(...argumentos) }
 
   const preparar = async (nome: string) => {
     const tenant = await criarTenant(repositorios, { nome })
@@ -81,7 +83,7 @@ describe('cache das leituras públicas', () => {
     expect(consultas).toEqual(antes)
     await chamar(a.tenant, 'GET', '/site')
     await chamar(a.tenant, 'GET', '/horarios?duracao=30')
-    expect(consultas).toEqual({ site: antes.site + 1, horarios: antes.horarios + 1 })
+    expect(consultas).toEqual({ ...antes, site: antes.site + 1, horarios: antes.horarios + 1 })
   })
 
   it('um agendamento limpa só os horários da barbearia dele: o site dela e a outra barbearia seguem em cache', async () => {
@@ -105,5 +107,26 @@ describe('cache das leituras públicas', () => {
     const horariosDeB = consultas.horarios
     await horarios(b.tenant)
     expect(consultas.horarios).toBe(horariosDeB)
+  })
+
+  it('as estatísticas de uma barbearia vão ao banco uma vez; o painel dela as limpa, a outra barbearia e o cliente não', async () => {
+    const { a, b, chamar, consultas, entrarComoAdmin } = await montar()
+    const [cookieA, cookieB] = [await entrarComoAdmin(a.tenant), await entrarComoAdmin(b.tenant)]
+    const pedir = (tenant: string, cookie: Record<string, string>) => chamar(tenant, 'GET', '/painel/servicos/estatisticas', undefined, cookie)
+    expect((await pedir(a.tenant, cookieA)).status).toBe(200)
+    const porLeitura = consultas.estatisticas
+    expect(porLeitura).toBeGreaterThan(0)
+    for (let i = 0; i < 20; i++) await pedir(a.tenant, cookieA)
+    expect(consultas.estatisticas).toBe(porLeitura)
+    await pedir(b.tenant, cookieB)
+    expect(consultas.estatisticas).toBe(porLeitura * 2)
+    await chamar(a.tenant, 'POST', '/agendamentos', { nome: 'x' })
+    await pedir(a.tenant, cookieA)
+    expect(consultas.estatisticas).toBe(porLeitura * 2)
+    expect((await chamar(b.tenant, 'PUT', '/auth/tema', { cor: MARCAS[0]!.cor }, cookieB)).status).toBe(200)
+    await pedir(a.tenant, cookieA)
+    expect(consultas.estatisticas).toBe(porLeitura * 2)
+    await pedir(b.tenant, cookieB)
+    expect(consultas.estatisticas).toBe(porLeitura * 3)
   })
 })

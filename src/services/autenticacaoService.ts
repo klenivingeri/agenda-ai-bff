@@ -1,5 +1,6 @@
 import type { LoginGooglePedidoDto, SessaoDto } from '../../shared/contracts.ts'
 import { clienteApi } from './apiClient.ts'
+import { gravarEsquecendoLeituras } from './leiturasDoPainel.ts'
 
 /** Quem está logado agora. Rejeita com `ErroDeApi` 401 se não há sessão. */
 export function consultarSessao(): Promise<SessaoDto> {
@@ -7,11 +8,11 @@ export function consultarSessao(): Promise<SessaoDto> {
 }
 
 export function entrarNoPainel(pedido: LoginGooglePedidoDto): Promise<SessaoDto> {
-  return clienteApi.chamar<SessaoDto>('/auth/google', { metodo: 'POST', corpo: pedido })
+  return gravarEsquecendoLeituras(() => clienteApi.chamar<SessaoDto>('/auth/google', { metodo: 'POST', corpo: pedido }))
 }
 
 export async function sairDoPainel(): Promise<void> {
-  await clienteApi.chamar('/auth/logout', { metodo: 'POST', corpo: {} })
+  await gravarEsquecendoLeituras(() => clienteApi.chamar('/auth/logout', { metodo: 'POST', corpo: {} }))
 }
 
 /** Guarda a cor do tema do painel de quem está logado e devolve a sessão atualizada. */

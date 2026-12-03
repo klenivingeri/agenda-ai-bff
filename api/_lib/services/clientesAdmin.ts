@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { STATUS_QUE_OCUPAM_AGENDA } from '../../../shared/contracts.ts'
+import { STATUS_QUE_OCUPAM_AGENDA, type StatusAgendamento } from '../../../shared/contracts.ts'
 import {
   CLIENTES_POR_PAGINA,
   primeiroDiaDoPeriodo,
@@ -12,12 +12,13 @@ import {
 } from '../../../shared/clientes.ts'
 import { ErroHttp } from '../http/ErroHttp.ts'
 import { ObjectId } from '../models/objectId.ts'
-import type { AgendamentoDoc, ClienteDoc } from '../models/documentos.ts'
+import type { ClienteDoc } from '../models/documentos.ts'
+import { inicioDoAgendamento } from '../repositories/ocupacoes.ts'
 import type { Repositorios } from '../repositories/contratos.ts'
 import { cifrar, comTelefoneHash, decifrar } from './cifra.ts'
 import { clienteVerificado } from './cliente/verificacao.ts'
 import { buscarConfiguracaoDoTenant } from './configuracaoAdmin.ts'
-import { dataLocalDe } from './disponibilidade/tempoLocal.ts'
+import { dataLocalDe, instanteDeHoraLocal } from './disponibilidade/tempoLocal.ts'
 
 const apenasDigitos = (texto: string): string => texto.replace(/\D/g, '')
 
@@ -84,37 +85,32 @@ async function exigirCliente(repositorios: Repositorios, tenant: string, cliente
   throw new ErroHttp(404, 'CLIENTE_NAO_ENCONTRADO', `Cliente não encontrado (recebido: ${JSON.stringify(clienteId)}). Esperado: um cliente desta barbearia.`)
 }
 
-const inicioDe = (agendamento: AgendamentoDoc): Date => new Date(Math.min(...agendamento.blocos.map((bloco) => bloco.inicio.getTime())))
-
-function resumir(agendamentos: readonly AgendamentoDoc[]): ResumoDoClienteDto {
-  const contar = (status: AgendamentoDoc['status']): number => agendamentos.filter((item) => item.status === status).length
-  return { total: agendamentos.length, concluidos: contar('COMPLETED'), faltas: contar('NO_SHOW'), cancelados: contar('CANCELLED') }
+/** Resumo de todos os status, somado pelo banco: `contagem` tem só os status que existem. */
+function resumir(contagem: Partial<Record<StatusAgendamento, number>>): ResumoDoClienteDto {
+  const total = Object.values(contagem).reduce((soma, quantidade) => soma + quantidade, 0)
+  return { total, concluidos: contagem.COMPLETED ?? 0, faltas: contagem.NO_SHOW ?? 0, cancelados: contagem.CANCELLED ?? 0 }
 }
 
 /**
  * Agendamentos de qualquer status a partir do primeiro mês do calendário, do mais recente para o mais antigo.
  * Sem limite no fim: agendamento futuro também é agendamento do mês dele.
  */
-function agendamentosDoPeriodo(agendamentos: readonly AgendamentoDoc[], hoje: string, fuso: string): AgendamentoDoClienteDto[] {
-  const primeiroDia = primeiroDiaDoPeriodo(hoje)
-  const linhas = agendamentos.map((item) => ({ inicio: inicioDe(item), status: item.status }))
-  const noPeriodo = linhas.filter(({ inicio }) => dataLocalDe(inicio.getTime(), fuso) >= primeiroDia)
-  return noPeriodo.sort((a, b) => b.inicio.getTime() - a.inicio.getTime()).map(({ inicio, status }) => ({ inicio: inicio.toISOString(), status }))
+async function agendamentosDoPeriodo(repositorios: Repositorios, tenant: string, clienteId: string, hoje: string, fuso: string): Promise<AgendamentoDoClienteDto[]> {
+  const desde = new Date(instanteDeHoraLocal(primeiroDiaDoPeriodo(hoje), 0, fuso))
+  const agendamentos = await repositorios.agenda.listarDoClienteDesde(tenant, clienteId, desde)
+  return agendamentos.map((item) => ({ inicio: inicioDoAgendamento(item).toISOString(), status: item.status }))
 }
 
-/** O cliente com o resumo (todos os status) e os agendamentos dos últimos 6 meses em diante. */
+/** O cliente com o resumo (todos os status) e os agendamentos dos últimos 6 meses em diante: o banco conta e limita, o histórico inteiro não é lido. */
 export async function detalharCliente(repositorios: Repositorios, tenant: string, clienteId: string, chave: string | undefined, agora: Date): Promise<ClienteDetalheDto> {
   const cliente = await exigirCliente(repositorios, tenant, clienteId)
   const { fusoHorario } = await buscarConfiguracaoDoTenant(repositorios.configuracoes, tenant)
-  const agendamentos = await repositorios.agenda.listarDoCliente(tenant, clienteId)
   const hoje = dataLocalDe(agora.getTime(), fusoHorario)
-  return {
-    ...paraClienteDto(cliente, chave),
-    hoje,
-    fusoHorario,
-    resumo: resumir(agendamentos),
-    agendamentos: agendamentosDoPeriodo(agendamentos, hoje, fusoHorario),
-  }
+  const [contagem, agendamentos] = await Promise.all([
+    repositorios.agenda.contarDoClientePorStatus(tenant, clienteId),
+    agendamentosDoPeriodo(repositorios, tenant, clienteId, hoje, fusoHorario),
+  ])
+  return { ...paraClienteDto(cliente, chave), hoje, fusoHorario, resumo: resumir(contagem), agendamentos }
 }
 
 /** Cadastra um cliente novo (nome, telefone e e-mail opcional) com ID próprio: não existe navegador por trás dele. Telefone e e-mail ficam cifrados. */

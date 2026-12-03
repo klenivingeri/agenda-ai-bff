@@ -8,10 +8,12 @@ export interface Recurso<Dados> {
   recarregar: () => Promise<void>
   /** Volta ao "carregando" e busca (botão "Tentar de novo"). */
   tentarDeNovo: () => Promise<void>
+  /** Ajusta os dados já carregados sem ir ao servidor (a resposta de uma ação já traz o que mudou). Sem dados prontos, não faz nada. */
+  atualizar: (ajustar: (dados: Dados) => Dados) => void
 }
 
 /** Nunca rejeita: falha vira `erro` com a mensagem para a tela. */
-async function buscarEstado<Dados>(buscar: () => Promise<Dados>): Promise<EstadoDoRecurso<Dados>> {
+export async function buscarEstado<Dados>(buscar: () => Promise<Dados>): Promise<EstadoDoRecurso<Dados>> {
   try {
     return { situacao: 'pronto', dados: await buscar() }
   } catch (erro) {
@@ -34,6 +36,10 @@ export function useRecurso<Dados>(buscar: () => Promise<Dados>): Recurso<Dados> 
     await recarregar()
   }, [recarregar])
 
+  const atualizar = useCallback((ajustar: (dados: Dados) => Dados) => {
+    definirEstado((atual) => (atual.situacao === 'pronto' ? { situacao: 'pronto', dados: ajustar(atual.dados) } : atual))
+  }, [])
+
   // O `ativo` evita atualizar o estado de um componente que já saiu (e o efeito duplo do StrictMode),
   // e descarta a resposta de uma busca antiga quando `buscar` mudou no meio do caminho.
   useEffect(() => {
@@ -44,5 +50,5 @@ export function useRecurso<Dados>(buscar: () => Promise<Dados>): Recurso<Dados> 
     }
   }, [buscar])
 
-  return { estado, recarregar, tentarDeNovo }
+  return { estado, recarregar, tentarDeNovo, atualizar }
 }

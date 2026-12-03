@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
-import { agruparPorDia, contarDoDia, dataNoFuso, filtrarCancelados, filtrarPorBarbeiro, moverData, periodoDaVisao } from './periodoDaAgenda.ts'
+import { agruparPorDia, aplicarAcaoNaAgenda, contarDoDia, dataNoFuso, filtrarCancelados, filtrarPorBarbeiro, moverData, periodoDaVisao } from './periodoDaAgenda.ts'
 
 function agendamento(codigo: string, inicio: string, barbeiroId: string | null = 'b1', barbeiroNome = 'João'): AgendamentoPainelDto {
   const bloco = { pessoa: 'Eu', barbeiroId, barbeiroNome, inicio, fim: inicio, servicos: [] }
@@ -73,5 +73,27 @@ describe('contarDoDia', () => {
     expect(contarDoDia(lista, '2026-11-20', 'America/Sao_Paulo')).toBe(2)
     expect(contarDoDia(lista, '2026-11-21', 'America/Sao_Paulo')).toBe(1)
     expect(contarDoDia(lista, '2026-11-22', 'America/Sao_Paulo')).toBe(0)
+  })
+})
+
+describe('aplicarAcaoNaAgenda', () => {
+  const agenda = { hoje: '2026-11-22', fusoHorario: 'America/Sao_Paulo', diasParaAgendar: 7, barbeiros: [], agendamentos: [agendamento('AAA111', '2026-11-22T12:00:00Z'), agendamento('BBB222', '2026-11-22T14:00:00Z')], pendentes: 2, diasComPendencia: ['2026-11-22'], meusHorarios: [] }
+
+  it('troca só o agendamento da ação e usa as pendências de agora', () => {
+    const aceito = { ...agendamento('AAA111', '2026-11-22T12:00:00Z'), status: 'CANCELLED' as const }
+    const nova = aplicarAcaoNaAgenda(agenda, { agendamento: aceito, pendentes: 1, diasComPendencia: ['2026-11-22'] })
+    expect(nova.agendamentos.map((item) => [item.codigo, item.status])).toEqual([['AAA111', 'CANCELLED'], ['BBB222', 'CONFIRMED']])
+    expect(nova).toMatchObject({ pendentes: 1, diasComPendencia: ['2026-11-22'], hoje: '2026-11-22' })
+  })
+
+  it('o dia sai das bolinhas quando a última pendência acaba, e a agenda original não muda', () => {
+    const nova = aplicarAcaoNaAgenda(agenda, { agendamento: agendamento('BBB222', '2026-11-22T14:00:00Z'), pendentes: 0, diasComPendencia: [] })
+    expect(nova.diasComPendencia).toEqual([])
+    expect(agenda.diasComPendencia).toEqual(['2026-11-22'])
+  })
+
+  it('um código que não está na agenda carregada não entra na lista', () => {
+    const nova = aplicarAcaoNaAgenda(agenda, { agendamento: agendamento('ZZZ999', '2026-12-30T12:00:00Z'), pendentes: 2, diasComPendencia: [] })
+    expect(nova.agendamentos.map((item) => item.codigo)).toEqual(['AAA111', 'BBB222'])
   })
 })

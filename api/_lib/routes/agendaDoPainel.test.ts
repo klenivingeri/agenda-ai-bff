@@ -1,6 +1,6 @@
 import { ObjectId } from '../models/objectId.ts'
 import { describe, expect, it } from 'vitest'
-import type { AgendaDoPainelDto, AgendamentoDto, AgendamentoPainelDto, ErroApiDto, HorariosLivresDto } from '../../../shared/contracts.ts'
+import type { AcaoDoAgendamentoRespostaDto, AgendaDoPainelDto, AgendamentoDto, ErroApiDto, HorariosLivresDto } from '../../../shared/contracts.ts'
 import { criarAplicacao } from '../aplicacao.ts'
 import type { MembroEquipeDoc, ServicoDoc } from '../models/documentos.ts'
 import { FakeRepositorios } from '../repositories/fakes.ts'
@@ -43,10 +43,10 @@ async function montar() {
 type Cenario = Awaited<ReturnType<typeof montar>>
 
 /** O cliente agenda o primeiro horário de amanhã; devolve o agendamento criado. */
-async function agendarAmanha({ chamar, cabelo }: Cenario): Promise<AgendamentoDto> {
+async function agendarAmanha({ chamar, cabelo }: Cenario, cliente = CLIENTE): Promise<AgendamentoDto> {
   const { dias } = (await (await chamar('GET', '/horarios?duracao=30')).json()) as HorariosLivresDto
   const corpo = { nome: 'Carlos', telefone: '5511999998888', inicio: dias[1]?.horarios[0]?.inicio, barbeiroId: null, pessoas: [{ nome: 'Eu', itens: [{ servicoId: cabelo._id.toHexString(), respostas: {} }] }] }
-  return (await (await chamar('POST', '/agendamentos', corpo, { 'x-cliente-id': CLIENTE })).json()) as AgendamentoDto
+  return (await (await chamar('POST', '/agendamentos', corpo, { 'x-cliente-id': cliente })).json()) as AgendamentoDto
 }
 
 async function lerAgenda(cenario: Cenario): Promise<AgendaDoPainelDto> {
@@ -103,7 +103,20 @@ describe('POST /painel/agendamentos/:codigo/acao', () => {
     const criado = await agendarAmanha(cenario)
     const resposta = await cenario.chamar('POST', `/painel/agendamentos/${criado.codigo}/acao`, { acao: 'ACEITAR' }, cenario.admin)
     expect(resposta.status).toBe(200)
-    expect((await resposta.json()) as AgendamentoPainelDto).toMatchObject({ status: 'CONFIRMED', acoes: ['CONCLUIR', 'FALTOU', 'CANCELAR'] })
+    expect((await resposta.json()) as AcaoDoAgendamentoRespostaDto).toMatchObject({ agendamento: { status: 'CONFIRMED', acoes: ['CONCLUIR', 'FALTOU', 'CANCELAR'] }, pendentes: 0, diasComPendencia: [] })
+  })
+
+  it('a resposta traz as pendências de agora: sobra a que ainda espera, e o dia dela', async () => {
+    const cenario = await montar()
+    const primeiro = await agendarAmanha(cenario)
+    const segundo = await agendarAmanha(cenario, '22222222-2222-4222-8222-222222222222')
+    const aceitar = await cenario.chamar('POST', `/painel/agendamentos/${primeiro.codigo}/acao`, { acao: 'ACEITAR' }, cenario.admin)
+    const { pendentes, diasComPendencia } = (await aceitar.json()) as AcaoDoAgendamentoRespostaDto
+    const agenda = await lerAgenda(cenario)
+    expect(segundo.codigo).not.toBe(primeiro.codigo)
+    expect(pendentes).toBe(1)
+    expect(diasComPendencia).toEqual(agenda.diasComPendencia)
+    expect(diasComPendencia).toHaveLength(1)
   })
 
   it('recusa ação que o status não permite, com 409, e ação desconhecida, com 400', async () => {

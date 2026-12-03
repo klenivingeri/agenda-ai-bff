@@ -100,14 +100,29 @@ export class PostgresRepositorioAgenda implements RepositorioAgenda {
     return rows.map(agendamentoDeLinha).filter((agendamento) => agendamento.blocos.some((bloco) => bloco.inicio < ate && bloco.fim > de))
   }
 
-  async listarAtivosAPartirDe(tenant: string, aPartirDe: Date): Promise<AgendamentoDoc[]> {
-    const { rows } = await this.pool.query<LinhaAgendamento>('SELECT * FROM agendamentos WHERE tenant = $1 AND status = ANY($2::text[]) AND fim > $3', [tenant, STATUS_ATIVOS, aPartirDe])
-    return rows.map(agendamentoDeLinha)
+  async listarConcluidosNoPeriodo(tenant: string, de: Date, ate: Date): Promise<AgendamentoDoc[]> {
+    const { rows } = await this.pool.query<LinhaAgendamento>(`SELECT * FROM agendamentos WHERE ${AGENDAMENTOS_NO_PERIODO} AND status = 'COMPLETED' ORDER BY inicio, id`, [tenant, de, ate])
+    return rows.map(agendamentoDeLinha).filter((agendamento) => agendamento.blocos.some((bloco) => bloco.inicio < ate && bloco.fim > de))
+  }
+
+  async listarInicioDasPendencias(tenant: string, aPartirDe: Date): Promise<Date[]> {
+    const { rows } = await this.pool.query<{ inicio: Date }>("SELECT inicio FROM agendamentos WHERE tenant = $1 AND status = 'PENDING_APPROVAL' AND fim > $2", [tenant, aPartirDe])
+    return rows.map((linha) => linha.inicio)
   }
 
   async listarDoCliente(tenant: string, clienteId: string): Promise<AgendamentoDoc[]> {
     const { rows } = await this.pool.query<LinhaAgendamento>('SELECT * FROM agendamentos WHERE tenant = $1 AND cliente_id = $2 ORDER BY criado_em DESC', [tenant, clienteId])
     return rows.map(agendamentoDeLinha)
+  }
+
+  async listarDoClienteDesde(tenant: string, clienteId: string, desde: Date): Promise<AgendamentoDoc[]> {
+    const { rows } = await this.pool.query<LinhaAgendamento>('SELECT * FROM agendamentos WHERE tenant = $1 AND cliente_id = $2 AND inicio >= $3 ORDER BY inicio DESC', [tenant, clienteId, desde])
+    return rows.map(agendamentoDeLinha)
+  }
+
+  async contarDoClientePorStatus(tenant: string, clienteId: string): Promise<Partial<Record<StatusAgendamento, number>>> {
+    const { rows } = await this.pool.query<{ status: StatusAgendamento; total: number }>('SELECT status, count(*)::int AS total FROM agendamentos WHERE tenant = $1 AND cliente_id = $2 GROUP BY status', [tenant, clienteId])
+    return Object.fromEntries(rows.map((linha) => [linha.status, linha.total]))
   }
 
   /** O `status = ANY(de)` no filtro evita sobrescrever uma mudança concorrente: só troca se o status ainda é um dos esperados. */

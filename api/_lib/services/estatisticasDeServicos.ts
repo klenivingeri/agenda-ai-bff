@@ -108,7 +108,7 @@ async function fecharMesesPendentes(repositorios: Repositorios, contexto: Contex
   const mesAtual = mesDe(hoje)
   if (primeiroPendente !== null && primeiroPendente >= mesAtual) return mensais
   const de = primeiroPendente === null ? new Date(0) : new Date(instanteDeHoraLocal(`${primeiroPendente}-01`, 0, fuso))
-  const brutos = await repositorios.agenda.listarNoPeriodo(tenant, de, new Date(instanteDeHoraLocal(`${mesAtual}-01`, 0, fuso)))
+  const brutos = await repositorios.agenda.listarConcluidosNoPeriodo(tenant, de, new Date(instanteDeHoraLocal(`${mesAtual}-01`, 0, fuso)))
   const novos = resumosPendentes(contexto, atendimentosDe(brutos, hoje, fuso), primeiroPendente)
   await repositorios.estatisticas.fecharMeses(novos)
   return [...mensais, ...novos]
@@ -145,11 +145,11 @@ export async function fusoEHoje(repositorios: Repositorios, tenant: string, agor
   return { fuso: configuracao.fusoHorario, hoje: dataLocalDe(agora.getTime(), configuracao.fusoHorario) }
 }
 
-/** Agendamentos dos últimos `MESES_COM_DETALHE_POR_DIA` meses (e os de data futura), de qualquer status. */
+/** Agendamentos concluídos dos últimos `MESES_COM_DETALHE_POR_DIA` meses (e os de data futura): os únicos que as estatísticas contam. */
 export function listarDoDetalhe(repositorios: Repositorios, tenant: string, hoje: string, fuso: string): Promise<AgendamentoDoc[]> {
   const de = new Date(instanteDeHoraLocal(primeiroDiaDoPeriodo(hoje, MESES_COM_DETALHE_POR_DIA - 1), 0, fuso))
   const ate = new Date(instanteDeHoraLocal(somarDias(hoje, LIMITE_DE_DIAS_A_FRENTE), 0, fuso))
-  return repositorios.agenda.listarNoPeriodo(tenant, de, ate)
+  return repositorios.agenda.listarConcluidosNoPeriodo(tenant, de, ate)
 }
 
 /** Fecha os meses pendentes, lê os agendamentos do detalhe por dia e calcula. */

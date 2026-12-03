@@ -255,13 +255,31 @@ function BlocosDoDia({ itens, abertas, data, fuso, inicioDaGrade, aoAbrir }: Blo
 
 const UM_MINUTO = 60_000
 
-/** O instante de agora, atualizado a cada minuto. */
+/** Chama `aoMarcar` a cada minuto enquanto a aba está visível; escondida, o relógio para (poupa a bateria) e acerta assim que ela volta. Devolve como parar. */
+function iniciarRelogioDaAba(aoMarcar: () => void): () => void {
+  let id: ReturnType<typeof setInterval> | undefined
+  const parar = () => clearInterval(id)
+  const andar = () => {
+    parar()
+    id = setInterval(aoMarcar, UM_MINUTO)
+  }
+  const aoMudarVisibilidade = () => {
+    if (document.hidden) return parar()
+    aoMarcar()
+    andar()
+  }
+  if (!document.hidden) andar()
+  document.addEventListener('visibilitychange', aoMudarVisibilidade)
+  return () => {
+    parar()
+    document.removeEventListener('visibilitychange', aoMudarVisibilidade)
+  }
+}
+
+/** O instante de agora, atualizado a cada minuto com a aba visível. */
 function useAgora(): Date {
   const [agora, definir] = useState(() => new Date())
-  useEffect(() => {
-    const id = setInterval(() => definir(new Date()), UM_MINUTO)
-    return () => clearInterval(id)
-  }, [])
+  useEffect(() => iniciarRelogioDaAba(() => definir(new Date())), [])
   return agora
 }
 

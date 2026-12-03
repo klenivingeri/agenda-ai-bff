@@ -31,6 +31,7 @@ function montarCadastroDaConta(tenant: string, conta: ContaGoogle, existente: Cl
     clienteId: existente?.clienteId ?? `conta-${randomUUID()}`,
     nome: base?.nome ?? conta.nome,
     telefoneCifrado: base?.telefoneCifrado ?? cifrar('', chave),
+    ...(base?.telefoneHash ? { telefoneHash: base.telefoneHash } : {}),
     emailCifrado: emailCifradoDaConta(existente, conta.email, chave),
     googleSub: conta.sub,
     criadoEm: base?.criadoEm ?? agora,

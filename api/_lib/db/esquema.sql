@@ -162,3 +162,37 @@ CREATE TABLE IF NOT EXISTS sistema (
 UPDATE agendamentos SET status = 'CONFIRMED' WHERE status = 'AWAITING_CONTACT';
 ALTER TABLE clientes DROP COLUMN IF EXISTS contato_confirmado_em;
 ALTER TABLE clientes DROP COLUMN IF EXISTS contato_confirmado_por;
+
+-- Pendências e contagem de ativos olham só o futuro (`fim > agora`) de um tenant: o índice de período (tenant, inicio, fim) não serve a esse filtro.
+CREATE INDEX IF NOT EXISTS agendamentos_fim ON agendamentos (tenant, fim);
+
+-- Só os status que o código conhece. `NOT VALID` não revisa as linhas antigas (o esquema não pode falhar num banco com sobra de dado), mas barra toda gravação nova fora da lista.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'agendamentos_status_valido') THEN
+    ALTER TABLE agendamentos ADD CONSTRAINT agendamentos_status_valido
+      CHECK (status IN ('PENDING_APPROVAL', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW')) NOT VALID;
+  END IF;
+END $$;
+
+-- Índice cego do telefone (HMAC; ver `hashDoTelefone`): a equipe acha o cliente pelo telefone sem decifrar a tabela inteira.
+-- Linhas sem o valor (anteriores a ele, ou sem telefone) entram em toda busca como candidatas, então o preenchimento (`npm run clientes:telefone-hash`) pode vir depois do deploy.
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS telefone_hash text;
+CREATE INDEX IF NOT EXISTS clientes_telefone_hash ON clientes (tenant, telefone_hash) WHERE telefone_hash IS NOT NULL;
+CREATE INDEX IF NOT EXISTS clientes_sem_telefone_hash ON clientes (tenant) WHERE telefone_hash IS NULL;
+
+-- Ordem alfabética do painel de clientes igual à do português (acentos e caixa), como o `localeCompare('pt-BR')` que o painel usava.
+-- Collation do próprio banco, criada aqui: se o PostgreSQL não tiver ICU, o esquema falha no deploy, não numa tela.
+CREATE COLLATION IF NOT EXISTS nome_ptbr (provider = icu, locale = 'pt-BR');
+
+-- Preço em `numeric(10,2)`: dinheiro não pode carregar o erro de arredondamento do ponto flutuante. O código segue lendo e gravando `number`
+-- (o `pg` devolve texto, convertido nos mapeadores). Troca só uma vez: a checagem evita travar a tabela a cada execução do esquema.
+DO $$
+BEGIN
+  IF (SELECT data_type FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'servicos' AND column_name = 'preco') <> 'numeric' THEN
+    ALTER TABLE servicos ALTER COLUMN preco TYPE numeric(10, 2) USING round(preco::numeric, 2);
+  END IF;
+  IF (SELECT data_type FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'agendamentos' AND column_name = 'preco') <> 'numeric' THEN
+    ALTER TABLE agendamentos ALTER COLUMN preco TYPE numeric(10, 2) USING round(preco::numeric, 2);
+  END IF;
+END $$;

@@ -121,7 +121,8 @@ export interface LinhaServico {
   subcategoria: string | null
   nome: string
   descricao: string
-  preco: number
+  /** `numeric` volta do `pg` como texto ('42.50'). */
+  preco: string
   duracao_base_min: number
   ordem: number
   ativo: boolean
@@ -132,7 +133,7 @@ export interface LinhaServico {
 export function servicoDeLinha(linha: LinhaServico): ServicoDoc {
   return {
     _id: paraObjectId(linha.id), tenant: linha.tenant, categoriaId: paraObjectId(linha.categoria_id), subcategoria: linha.subcategoria,
-    nome: linha.nome, descricao: linha.descricao, preco: linha.preco, duracaoBaseMin: linha.duracao_base_min, ordem: linha.ordem,
+    nome: linha.nome, descricao: linha.descricao, preco: Number(linha.preco), duracaoBaseMin: linha.duracao_base_min, ordem: linha.ordem,
     ativo: linha.ativo, restricaoCombinacao: linha.restricao_combinacao, perguntas: linha.perguntas,
   }
 }
@@ -176,7 +177,8 @@ export interface LinhaAgendamento {
   cliente_id: string
   status: StatusAgendamento
   duracao_min: number
-  preco: number
+  /** `numeric` volta do `pg` como texto ('42.50'). */
+  preco: string
   criado_em: Date
   blocos: BlocoEmJson[]
   bloqueio: boolean
@@ -195,7 +197,7 @@ const blocoDeJson = (bloco: BlocoEmJson): BlocoAgendamentoDoc => ({
 export function agendamentoDeLinha(linha: LinhaAgendamento): AgendamentoDoc {
   return {
     _id: paraObjectId(linha.id), tenant: linha.tenant, codigo: linha.codigo, clienteId: linha.cliente_id, status: linha.status,
-    blocos: linha.blocos.map(blocoDeJson), duracaoMin: linha.duracao_min, preco: linha.preco, criadoEm: linha.criado_em,
+    blocos: linha.blocos.map(blocoDeJson), duracaoMin: linha.duracao_min, preco: Number(linha.preco), criadoEm: linha.criado_em,
     ...(linha.bloqueio ? { bloqueio: true } : {}),
   }
 }
@@ -218,6 +220,7 @@ export interface LinhaCliente {
   cliente_id: string
   nome: string
   telefone_cifrado: string
+  telefone_hash: string | null
   email_cifrado: string | null
   google_sub: string | null
   criado_em: Date
@@ -226,6 +229,7 @@ export interface LinhaCliente {
 export function clienteDeLinha(linha: LinhaCliente): ClienteDoc {
   return {
     _id: paraObjectId(linha.id), tenant: linha.tenant, clienteId: linha.cliente_id, nome: linha.nome, telefoneCifrado: linha.telefone_cifrado,
+    ...(linha.telefone_hash ? { telefoneHash: linha.telefone_hash } : {}),
     ...(linha.email_cifrado ? { emailCifrado: linha.email_cifrado } : {}),
     ...(linha.google_sub ? { googleSub: linha.google_sub } : {}),
     criadoEm: linha.criado_em,

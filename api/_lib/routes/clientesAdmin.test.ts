@@ -5,7 +5,7 @@ import type { StatusAgendamento } from '../../../shared/contracts.ts'
 import { criarAplicacao, type AplicacaoFetch } from '../aplicacao.ts'
 import type { AgendamentoDoc } from '../models/documentos.ts'
 import { FakeRepositorios } from '../repositories/fakes.ts'
-import { cifrar } from '../services/cifra.ts'
+import { cifrar, hashDoTelefone } from '../services/cifra.ts'
 import { criarAdmin, criarTenant } from '../services/provisionamento.ts'
 import { ROTAS } from './index.ts'
 import { verificarGoogleDeTeste } from './googleDeTeste.ts'
@@ -166,6 +166,7 @@ describe('clientes do painel: editar', () => {
     expect(await resposta.json()).toMatchObject({ telefone: '5511955556666', verificado: false })
     const guardado = cenario.repositorios.clientes.itens[0]!
     expect(guardado.telefoneCifrado).not.toContain('5511955556666')
+    expect(guardado.telefoneHash).toBe(hashDoTelefone('5511955556666', CHAVE))
   })
 
   it('recusa telefone fora do formato e nome vazio, sem alterar nada', async () => {
@@ -186,6 +187,7 @@ describe('clientes do painel: cadastrar', () => {
     const guardado = cenario.repositorios.clientes.itens[0]!
     expect(guardado.clienteId).toMatch(/^[0-9a-f-]{36}$/)
     expect(guardado.telefoneCifrado).not.toContain('5511955556666')
+    expect(guardado.telefoneHash).toBe(hashDoTelefone('5511955556666', CHAVE))
     expect(guardado.emailCifrado).not.toContain('bia@exemplo.com')
     const { clientes } = (await (await pedir(cenario, 'GET', '/painel/clientes')).json()) as ClientesPaginaDto
     expect(clientes[0]).toMatchObject({ nome: 'Bia', email: 'bia@exemplo.com' })

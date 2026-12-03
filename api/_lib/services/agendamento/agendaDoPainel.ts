@@ -42,19 +42,22 @@ export async function listarAgendaDoPainel(membro: MembroEquipeDoc, periodo: Per
   const fuso = configuracao.fusoHorario
   const de = new Date(instanteDeHoraLocal(periodo.data, 0, fuso))
   const ate = new Date(instanteDeHoraLocal(somarDias(periodo.data, periodo.dias), 0, fuso))
-  const agendamentos = await repositorios.agenda.listarNoPeriodo(membro.tenant, de, ate)
+  const [agendamentos, equipe, pendencias] = await Promise.all([
+    repositorios.agenda.listarNoPeriodo(membro.tenant, de, ate),
+    repositorios.equipe.listar(membro.tenant),
+    pendenciasDoMembro(membro, fuso, dependencias),
+  ])
   const clientes = await repositorios.clientes.listarPorClienteIds(membro.tenant, [...new Set(agendamentos.map((item) => item.clienteId))])
-  const nomes = nomesDaEquipe(await repositorios.equipe.listar(membro.tenant))
-  const barbeiros = configuracao.clienteEscolheBarbeiro ? await barbeirosParaFiltro(membro.tenant, repositorios) : []
-  const { pendentes, diasComPendencia } = await pendenciasDoMembro(membro, fuso, dependencias)
+  const nomes = nomesDaEquipe(equipe)
+  const barbeiros = configuracao.clienteEscolheBarbeiro ? barbeirosParaFiltro(equipe) : []
+  const { pendentes, diasComPendencia } = pendencias
   const porId = new Map(clientes.map((cliente) => [cliente.clienteId, cliente]))
   return { hoje: dataLocalDe(agora.getTime(), fuso), fusoHorario: fuso, diasParaAgendar: configuracao.diasParaAgendar, barbeiros, agendamentos: agendamentos.map((item) => dtoDoPainel(item, porId.get(item.clienteId), membro, nomes, chaveDeDados)), pendentes, diasComPendencia, meusHorarios: membro.atende ? membro.horarios : [] }
 }
 
 /** Barbeiros ativos que atendem, no formato das abas de filtro da Agenda. */
-async function barbeirosParaFiltro(tenant: string, repositorios: Repositorios): Promise<AgendaDoPainelDto['barbeiros']> {
-  const barbeiros = await repositorios.equipe.listarBarbeirosAtivos(tenant)
-  return barbeiros.map((barbeiro) => ({ id: barbeiro._id.toHexString(), nome: barbeiro.nome }))
+function barbeirosParaFiltro(equipe: readonly MembroEquipeDoc[]): AgendaDoPainelDto['barbeiros'] {
+  return equipe.filter((membro) => membro.ativo && membro.atende).map((barbeiro) => ({ id: barbeiro._id.toHexString(), nome: barbeiro.nome }))
 }
 
 /** Contador e dias das pendências para quem recebe avisos; `null` e nenhum dia para os outros. */
@@ -95,8 +98,9 @@ export async function executarAcaoDoPainel(membro: MembroEquipeDoc, codigo: stri
   if (acao === 'CONCLUIR') await garantirMesAbertoParaConcluir(agendamento, agora, repositorios)
   const trocou = await repositorios.agenda.atualizarStatus(membro.tenant, agendamento._id, [agendamento.status], destino)
   if (!trocou) throw new ErroHttp(409, 'STATUS_MUDOU', 'O agendamento mudou enquanto você agia. Atualize a agenda e tente de novo.')
-  if (destino === 'CONFIRMED') await aoConfirmar?.(agendamento)
-  const [atualizado, equipe] = await Promise.all([repositorios.agenda.buscarPorCodigo(membro.tenant, agendamento.codigo), repositorios.equipe.listar(membro.tenant)])
-  const clienteAtual = await repositorios.clientes.buscarPorClienteId(membro.tenant, agendamento.clienteId)
-  return dtoDoPainel(atualizado ?? agendamento, clienteAtual ?? undefined, membro, nomesDaEquipe(equipe), chaveDeDados)
+  // Não se espera o envio do push: ele é um extra e a resposta não deve esperar o serviço de push externo.
+  if (destino === 'CONFIRMED') void aoConfirmar?.(agendamento).catch((erro: unknown) => console.error('[push] aviso de confirmação falhou:', erro))
+  // A troca foi condicional ao status lido, então o estado atual é o `destino`: não precisa reler o agendamento.
+  const [equipe, clienteAtual] = await Promise.all([repositorios.equipe.listar(membro.tenant), repositorios.clientes.buscarPorClienteId(membro.tenant, agendamento.clienteId)])
+  return dtoDoPainel({ ...agendamento, status: destino }, clienteAtual ?? undefined, membro, nomesDaEquipe(equipe), chaveDeDados)
 }

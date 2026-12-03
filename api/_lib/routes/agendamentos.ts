@@ -27,8 +27,8 @@ export const incluirAgendamento: ExecutorDeRota = async ({ requisicao, ambiente,
   const login = { disponivel: Boolean(barbearia.googleClientId || ambiente.googleClientId), contaLogada }
   const dependencias = { repositorios, chaveDeDados: ambiente.dataEncryptionKey, agora: new Date(), sortearCodigo, login }
   const agendamento = await criarAgendamento(tenant, clienteId, pedido, dependencias)
-  // Com `await`: na função serverless, o que fica pendente depois da resposta pode nem rodar.
-  await avisarEquipeDoNovoAgendamento({ tenant, nomeDoCliente: pedido.nome, inicio: agendamento.inicio }, { repositorios, ambiente, transporte: transportarPush })
+  // Sem `await`: o BFF é um processo duradouro na VM, e a resposta não deve esperar o serviço de push externo.
+  void avisarEquipeDoNovoAgendamento({ tenant, nomeDoCliente: pedido.nome, inicio: agendamento.inicio }, { repositorios, ambiente, transporte: transportarPush }).catch((erro: unknown) => console.error('[push] aviso à equipe falhou:', erro))
   return respostaJson(agendamento, 201)
 }
 

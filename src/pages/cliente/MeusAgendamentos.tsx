@@ -8,9 +8,9 @@ import { ErrorState } from '@/components/ui/ErrorState.tsx'
 import { PageHeader } from '@/components/ui/PageHeader.tsx'
 import { PillTabs } from '@/components/ui/PillTabs.tsx'
 import { Skeleton } from '@/components/ui/Skeleton.tsx'
+import { useConta } from '@/conta/contaContext.ts'
 import { useRecurso } from '@/hooks/useRecurso.ts'
 import { listarMeusAgendamentos } from '@/services/agendamentoService.ts'
-import { buscarPerfil } from '@/services/contaService.ts'
 import { useSite } from '@/site/siteContext.ts'
 import { CartaoDoAgendamento } from './agendamento/CartaoDoAgendamento.tsx'
 import { separarAgendamentos } from './agendamento/statusDoAgendamento.ts'
@@ -65,7 +65,7 @@ function Cabecalho({ perfil }: { perfil: PerfilClienteDto | null }) {
 /** Meus agendamentos (docs/explore.md, 8.3): perfil, Próximos e Histórico, só os deste navegador. */
 export function MeusAgendamentos() {
   const { estado, tentarDeNovo } = useRecurso(listarMeusAgendamentos)
-  const { estado: estadoDoPerfil } = useRecurso(buscarPerfil)
+  const { estado: estadoDoPerfil } = useConta()
   const perfil = estadoDoPerfil.situacao === 'pronto' ? estadoDoPerfil.dados : null
   const [aba, definirAba] = useState<string>('proximos')
   const separados = useMemo(() => (estado.situacao === 'pronto' ? separarAgendamentos(estado.dados, new Date()) : null), [estado])

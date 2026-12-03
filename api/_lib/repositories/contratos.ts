@@ -131,8 +131,14 @@ export interface RepositorioAgenda {
 }
 
 export interface RepositorioClientes {
-  /** Painel: todos os clientes do tenant. */
+  /** Todos os clientes do tenant. Só para quem precisa deles todos (busca por telefone); o resto usa `listarPagina` ou `listarPorTelefone`. */
   listar(tenant: string): Promise<ClienteDoc[]>
+  /** Uma página de clientes em ordem alfabética (português), os que têm `busca` no nome (sem diferenciar caixa); `busca` vazia traz todos. */
+  listarPagina(tenant: string, busca: string, limite: number, deslocamento: number): Promise<ClienteDoc[]>
+  /** Quantos clientes `listarPagina` alcança com esta `busca`. */
+  contar(tenant: string, busca: string): Promise<number>
+  /** Candidatos a ter este telefone: os de `telefoneHash` igual e os sem índice (ainda não preenchido). Quem chama confere o telefone decifrado. */
+  listarPorTelefone(tenant: string, telefoneHash: string): Promise<ClienteDoc[]>
   buscarPorClienteId(tenant: string, clienteId: string): Promise<ClienteDoc | null>
   buscarPorGoogleSub(tenant: string, googleSub: string): Promise<ClienteDoc | null>
   listarPorClienteIds(tenant: string, clienteIds: readonly string[]): Promise<ClienteDoc[]>

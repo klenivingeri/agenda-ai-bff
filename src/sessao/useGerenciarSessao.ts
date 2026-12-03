@@ -16,14 +16,22 @@ function useCarregarSessaoAoMontar(aplicar: Aplicar): void {
   }, [aplicar])
 }
 
+/** Trocar de aba e voltar em seguida não precisa perguntar de novo ao servidor (cada pergunta lê a equipe no banco). */
+const INTERVALO_MINIMO_DA_REVALIDACAO_MS = 60_000
+
 /**
  * Ao voltar para a aba, confere se a sessão ainda vale: quem deixou o painel aberto e voltou depois do vencimento vai ao login.
  * Só a falta de sessão derruba a tela; sem conexão ou erro do servidor, o usuário segue com o que já tem.
+ * Confere no máximo uma vez por minuto.
  */
 function useRevalidarAoVoltar(aplicar: Aplicar): void {
+  const ultimaConferencia = useRef(0)
   useEffect(() => {
+    ultimaConferencia.current = Date.now()
     const aoMudarVisibilidade = () => {
       if (document.visibilityState !== 'visible') return
+      if (Date.now() - ultimaConferencia.current < INTERVALO_MINIMO_DA_REVALIDACAO_MS) return
+      ultimaConferencia.current = Date.now()
       void aplicar(buscarEstadoDaSessao().then((estado) => (estado.situacao === 'erro' ? null : estado)))
     }
     document.addEventListener('visibilitychange', aoMudarVisibilidade)

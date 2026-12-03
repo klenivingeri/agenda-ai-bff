@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Card } from '@/components/ui/Card.tsx'
 import { classesDoBotao } from '@/components/ui/Button.tsx'
-import { useRecurso } from '@/hooks/useRecurso.ts'
-import { buscarPerfil } from '@/services/contaService.ts'
+import { useConta } from '@/conta/contaContext.ts'
 import { loginGoogleDisponivel } from '@/services/googleIdentity.ts'
 import { useSite } from '@/site/siteContext.ts'
 
@@ -11,7 +10,7 @@ import { useSite } from '@/site/siteContext.ts'
  * Some sozinho se o login não está configurado, se já há conta ou se o perfil não carregou (convite não vale um erro na tela).
  */
 export function ConviteParaEntrar() {
-  const { estado } = useRecurso(buscarPerfil)
+  const { estado } = useConta()
   const { googleClientId } = useSite().site.integracoes
   const semConta = estado.situacao === 'pronto' && estado.dados.conta === null
   if (!loginGoogleDisponivel(googleClientId) || !semConta) return null

@@ -183,6 +183,8 @@ export interface ClienteDoc {
   nome: string
   /** Telefone cifrado em repouso (AES-256-GCM). */
   telefoneCifrado: string
+  /** Índice cego do telefone (`hashDoTelefone`), para achar o cliente por igualdade. Ausente em cadastros sem telefone ou ainda não preenchidos (`npm run clientes:telefone-hash`). */
+  telefoneHash?: string
   /** E-mail opcional (da conta Google ou cadastrado pela equipe), cifrado em repouso como o telefone. */
   emailCifrado?: string
   /** Identificador da conta Google; só quem tem é "verificado" (o `clienteId` dessas contas é `conta-<uuid>`). */

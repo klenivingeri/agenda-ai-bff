@@ -43,12 +43,16 @@ async function montar(opcoes: OpcoesDoCenario = {}) {
     envios.push({ endpoint: inscricao.endpoint, aviso })
   }
   const aplicacao = criarAplicacao({ ambiente: opcoes.ambiente ?? ambientePadrao, rotas: ROTAS, obterRepositorios: async () => repositorios, verificarGoogle: verificarGoogleDeTeste, transportarPush })
-  const chamar = (metodo: string, caminho: string, corpo?: unknown, cabecalhos: Record<string, string> = {}): Promise<Response> =>
-    aplicacao(new Request(`http://localhost/api${caminho}`, {
+  // O push sai depois da resposta (segundo plano): espera um ciclo para o envio terminar antes de quem chamou conferir.
+  const chamar = async (metodo: string, caminho: string, corpo?: unknown, cabecalhos: Record<string, string> = {}): Promise<Response> => {
+    const resposta = await aplicacao(new Request(`http://localhost/api${caminho}`, {
       method: metodo,
       headers: { 'x-tenant-id': tenant, ...(corpo === undefined ? {} : { 'content-type': 'application/json' }), ...cabecalhos },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
     }))
+    await new Promise((resolver) => setImmediate(resolver))
+    return resposta
+  }
   const login = await chamar('POST', '/auth/google', { credencial: 'dono@casa.com' })
   const admin = { cookie: (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '' }
   return { chamar, admin, repositorios, tenant, joao, cabelo, envios }

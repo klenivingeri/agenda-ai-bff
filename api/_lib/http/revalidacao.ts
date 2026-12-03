@@ -19,8 +19,12 @@ export class VersaoDosDados {
   }
 }
 
-/** Leituras que o navegador revalida: o site público (serviços) e a agenda do painel. */
-const CAMINHOS_REVALIDAVEIS: ReadonlySet<string> = new Set(['/site', '/painel/agenda'])
+/**
+ * Leituras que o navegador revalida: o site público (serviços), a agenda do painel e os cadastros do admin (catálogo, equipe e
+ * configuração), que quase nunca mudam e só mudam por gravação do BFF. Responder 304 vem antes da sessão, como na agenda:
+ * `Vary: cookie` faz o navegador só reaproveitar a cópia de quem a recebeu, e qualquer gravação troca a versão.
+ */
+const CAMINHOS_REVALIDAVEIS: ReadonlySet<string> = new Set(['/site', '/painel/agenda', '/painel/catalogo', '/painel/equipe', '/painel/configuracao'])
 
 /** A agenda também depende do relógio (o "hoje" e as ações possíveis), então a versão dela vence a cada janela. */
 const JANELA_DA_AGENDA_MS = 5 * 60_000

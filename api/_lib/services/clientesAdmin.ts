@@ -14,7 +14,7 @@ import { ErroHttp } from '../http/ErroHttp.ts'
 import { ObjectId } from '../models/objectId.ts'
 import type { AgendamentoDoc, ClienteDoc } from '../models/documentos.ts'
 import type { Repositorios } from '../repositories/contratos.ts'
-import { cifrar, decifrar } from './cifra.ts'
+import { cifrar, comTelefoneHash, decifrar } from './cifra.ts'
 import { clienteVerificado } from './cliente/verificacao.ts'
 import { buscarConfiguracaoDoTenant } from './configuracaoAdmin.ts'
 import { dataLocalDe } from './disponibilidade/tempoLocal.ts'
@@ -45,18 +45,37 @@ function combinaComBusca(cliente: ClientePainelDto, busca: string): boolean {
 
 const porNome = (a: { nome: string }, b: { nome: string }): number => a.nome.localeCompare(b.nome, 'pt-BR')
 
-/**
- * Uma página de clientes em ordem alfabética, filtrados pela busca. O telefone é cifrado no banco: com busca ele é
- * decifrado de todos para comparar; sem busca, só dos da página. Página fora do alcance volta ajustada à última.
- */
-export async function listarClientes(repositorios: Repositorios, tenant: string, busca: string, pagina: number, chave: string | undefined): Promise<ClientesPaginaDto> {
+function paginaAjustada(total: number, pagina: number): { atual: number; totalDePaginas: number } {
+  const totalDePaginas = Math.max(1, Math.ceil(total / CLIENTES_POR_PAGINA))
+  return { atual: Math.min(Math.max(1, pagina), totalDePaginas), totalDePaginas }
+}
+
+/** Busca que parece telefone: o telefone é cifrado no banco, então se decifra de todos para comparar (busca rara, poucos clientes por barbearia). */
+async function listarDecifrando(repositorios: Repositorios, tenant: string, busca: string, pagina: number, chave: string | undefined): Promise<ClientesPaginaDto> {
   const docs = (await repositorios.clientes.listar(tenant)).sort(porNome)
-  const filtrados = busca.trim() === '' ? docs : docs.filter((doc) => combinaComBusca(paraClienteDto(doc, chave), busca))
-  const totalDePaginas = Math.max(1, Math.ceil(filtrados.length / CLIENTES_POR_PAGINA))
-  const atual = Math.min(Math.max(1, pagina), totalDePaginas)
+  const filtrados = docs.filter((doc) => combinaComBusca(paraClienteDto(doc, chave), busca))
+  const { atual, totalDePaginas } = paginaAjustada(filtrados.length, pagina)
   const inicio = (atual - 1) * CLIENTES_POR_PAGINA
   const clientes = filtrados.slice(inicio, inicio + CLIENTES_POR_PAGINA).map((doc) => paraClienteDto(doc, chave))
   return { clientes, pagina: atual, totalDePaginas, total: filtrados.length }
+}
+
+/** Sem busca, ou busca por nome: o banco filtra, ordena e entrega só a página (e só dela se decifra o telefone). */
+async function listarNoBanco(repositorios: Repositorios, tenant: string, busca: string, pagina: number, chave: string | undefined): Promise<ClientesPaginaDto> {
+  const total = await repositorios.clientes.contar(tenant, busca)
+  const { atual, totalDePaginas } = paginaAjustada(total, pagina)
+  const docs = await repositorios.clientes.listarPagina(tenant, busca, CLIENTES_POR_PAGINA, (atual - 1) * CLIENTES_POR_PAGINA)
+  return { clientes: docs.map((doc) => paraClienteDto(doc, chave)), pagina: atual, totalDePaginas, total }
+}
+
+/**
+ * Uma página de clientes em ordem alfabética, filtrados pela busca. Por nome (ou sem busca) tudo acontece no banco; só a busca
+ * que parece telefone decifra os cadastros para comparar. Página fora do alcance volta ajustada à última.
+ */
+export async function listarClientes(repositorios: Repositorios, tenant: string, busca: string, pagina: number, chave: string | undefined): Promise<ClientesPaginaDto> {
+  const termo = busca.trim()
+  if (termo !== '' && PARECE_TELEFONE.test(termo)) return listarDecifrando(repositorios, tenant, termo, pagina, chave)
+  return listarNoBanco(repositorios, tenant, termo, pagina, chave)
 }
 
 async function exigirCliente(repositorios: Repositorios, tenant: string, clienteId: string): Promise<ClienteDoc> {
@@ -102,6 +121,7 @@ export async function detalharCliente(repositorios: Repositorios, tenant: string
 export async function criarCliente(repositorios: Repositorios, tenant: string, pedido: ClientePedidoDto, chave: string | undefined, agora: Date): Promise<ClientePainelDto> {
   const cliente: ClienteDoc = {
     _id: new ObjectId(), tenant, clienteId: randomUUID(), nome: pedido.nome, telefoneCifrado: cifrar(pedido.telefone, chave),
+    ...comTelefoneHash(pedido.telefone, chave),
     ...(pedido.email ? { emailCifrado: cifrar(pedido.email, chave) } : {}), criadoEm: agora,
   }
   await repositorios.clientes.salvar(cliente)
@@ -121,7 +141,8 @@ export async function editarCliente(repositorios: Repositorios, tenant: string, 
   const { emailCifrado, ...resto } = cliente
   const email = cifrarSeMudou(pedido.email, atual.email, emailCifrado, chave)
   const telefoneCifrado = cifrarSeMudou(pedido.telefone, atual.telefone, cliente.telefoneCifrado, chave) ?? cliente.telefoneCifrado
-  const atualizado: ClienteDoc = { ...resto, nome: pedido.nome, telefoneCifrado, ...(email ? { emailCifrado: email } : {}) }
+  // Telefone vazio mantém o antigo (acima), e com ele o índice antigo; telefone novo troca o índice junto.
+  const atualizado: ClienteDoc = { ...resto, nome: pedido.nome, telefoneCifrado, ...comTelefoneHash(pedido.telefone, chave), ...(email ? { emailCifrado: email } : {}) }
   await repositorios.clientes.salvar(atualizado)
   return paraClienteDto(atualizado, chave)
 }

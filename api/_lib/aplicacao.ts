@@ -4,6 +4,7 @@ import { respostaDeErro } from './http/respostas.ts'
 import { comRevalidacao, ehLeitura, etagDaLeitura, navegadorJaTem, respostaNaoModificada, VersaoDosDados } from './http/revalidacao.ts'
 import { extrairCaminho, localizarRota, type TabelaDeRotas } from './http/roteador.ts'
 import type { Repositorios } from './repositories/contratos.ts'
+import { BarbeariasEmCache } from './repositories/postgres/barbeariasEmCache.ts'
 import { criarRepositoriosPostgres } from './repositories/postgres/index.ts'
 import { ROTAS } from './routes/index.ts'
 import { criarVerificadorGoogle, type VerificadorGoogle } from './services/googleVerificador.ts'
@@ -52,9 +53,10 @@ function protegerComVersao(atender: AplicacaoFetch, versao: VersaoDosDados): Apl
   }
 }
 
-/** Repositórios do PostgreSQL (`DATABASE_URL`). O pool é criado uma vez e reaproveitado pelo processo todo. */
+/** Repositórios do PostgreSQL (`DATABASE_URL`). O pool é criado uma vez e reaproveitado pelo processo todo, e a barbearia fica em cache de memória. */
 export function criarProvedorDeRepositorios(ambiente: Ambiente): () => Promise<Repositorios> {
-  const repositorios = criarRepositoriosPostgres(criarPool(ambiente.databaseUrl))
+  const doBanco = criarRepositoriosPostgres(criarPool(ambiente.databaseUrl))
+  const repositorios = { ...doBanco, barbearias: new BarbeariasEmCache(doBanco.barbearias) }
   return async () => repositorios
 }
 

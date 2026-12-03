@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto'
 import { ErroHttp } from '../http/ErroHttp.ts'
 
 const ALGORITMO = 'aes-256-gcm'
@@ -32,4 +32,28 @@ export function decifrar(textoCifrado: string, chaveHex: string | undefined): st
   const decifra = createDecipheriv(ALGORITMO, bytesDaChave(chaveHex), iv)
   decifra.setAuthTag(etiqueta)
   return Buffer.concat([decifra.update(cifrado), decifra.final()]).toString('utf8')
+}
+
+/** Rótulo que separa a subchave do índice de telefone da chave que cifra: a mesma chave mestra, usos diferentes (HKDF). */
+const USO_DO_INDICE_DE_TELEFONE = 'eniv:telefone-hash'
+
+const apenasDigitos = (texto: string): string => texto.replace(/\D/g, '')
+
+/**
+ * Índice cego do telefone: HMAC-SHA256 dos dígitos, com uma subchave derivada da `DATA_ENCRYPTION_KEY`. O mesmo telefone dá sempre
+ * o mesmo valor, então o banco acha o cliente por igualdade (coluna `telefone_hash`) sem decifrar ninguém, e sem a chave o valor não
+ * volta ao telefone. Telefone vazio não tem índice (`undefined`). Só serve para igualdade, nunca para buscar um pedaço do número.
+ * Exemplo: `hashDoTelefone('(11) 99999-8888', chave) === hashDoTelefone('11999998888', chave)`.
+ */
+export function hashDoTelefone(telefone: string, chaveHex: string | undefined): string | undefined {
+  const digitos = apenasDigitos(telefone)
+  if (digitos === '') return undefined
+  const subchave = Buffer.from(hkdfSync('sha256', bytesDaChave(chaveHex), '', USO_DO_INDICE_DE_TELEFONE, 32))
+  return createHmac('sha256', subchave).update(digitos).digest('hex')
+}
+
+/** O campo `telefoneHash` do cadastro, para espalhar no documento: vazio quando o telefone é vazio. */
+export function comTelefoneHash(telefone: string, chaveHex: string | undefined): { telefoneHash?: string } {
+  const hash = hashDoTelefone(telefone, chaveHex)
+  return hash ? { telefoneHash: hash } : {}
 }

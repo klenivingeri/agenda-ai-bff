@@ -4,7 +4,7 @@ import type { AgendamentoDaEquipePedidoDto, AgendamentosDaEquipePedidoDto, Agend
 import { ErroHttp } from '../../http/ErroHttp.ts'
 import type { AgendamentoDoc, MembroEquipeDoc, ServicoDoc } from '../../models/documentos.ts'
 import type { Repositorios } from '../../repositories/contratos.ts'
-import { cifrar, decifrar } from '../cifra.ts'
+import { cifrar, comTelefoneHash, decifrar, hashDoTelefone } from '../cifra.ts'
 import { calcularReserva, type ReservaCalculada } from './calculoReserva.ts'
 import { instanteDeHoraLocal } from '../disponibilidade/tempoLocal.ts'
 import { janelaDoDia, montarBlocos, type DependenciasDaReserva } from './criarAgendamento.ts'
@@ -87,7 +87,10 @@ async function clienteComOsMesmosDados(tenant: string, pedido: AgendamentoDaEqui
   if (pedido.telefone === '') return null
   const { repositorios, chaveDeDados } = dependencias
   const nome = pedido.nome.trim().toLowerCase()
-  const clientes = await repositorios.clientes.listar(tenant)
+  const telefoneHash = hashDoTelefone(pedido.telefone, chaveDeDados)
+  if (!telefoneHash) return null
+  // Só os candidatos pelo índice do telefone (mais os cadastros ainda sem índice); o telefone decifrado confirma.
+  const clientes = await repositorios.clientes.listarPorTelefone(tenant, telefoneHash)
   const igual = clientes.find((cliente) => cliente.nome.trim().toLowerCase() === nome && decifrar(cliente.telefoneCifrado, chaveDeDados) === pedido.telefone)
   return igual?.clienteId ?? null
 }
@@ -102,7 +105,7 @@ async function clienteDoAgendamento(tenant: string, pedido: AgendamentoDaEquipeP
   const existente = await clienteComOsMesmosDados(tenant, pedido, dependencias)
   if (existente) return existente
   const clienteId = randomUUID()
-  await repositorios.clientes.salvar({ _id: new ObjectId(), tenant, clienteId, nome: pedido.nome, telefoneCifrado: cifrar(pedido.telefone, chaveDeDados), criadoEm: agora })
+  await repositorios.clientes.salvar({ _id: new ObjectId(), tenant, clienteId, nome: pedido.nome, telefoneCifrado: cifrar(pedido.telefone, chaveDeDados), ...comTelefoneHash(pedido.telefone, chaveDeDados), criadoEm: agora })
   return clienteId
 }
 

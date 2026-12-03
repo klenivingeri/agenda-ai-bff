@@ -236,6 +236,24 @@ export class FakeRepositorioClientes implements RepositorioClientes {
     return this.itens.filter((item) => item.tenant === tenant)
   }
 
+  private doTenantComNome(tenant: string, busca: string): ClienteDoc[] {
+    const termo = busca.toLowerCase()
+    return this.itens.filter((item) => item.tenant === tenant && item.nome.toLowerCase().includes(termo))
+  }
+
+  async listarPagina(tenant: string, busca: string, limite: number, deslocamento: number): Promise<ClienteDoc[]> {
+    const ordenados = this.doTenantComNome(tenant, busca).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+    return ordenados.slice(deslocamento, deslocamento + limite)
+  }
+
+  async contar(tenant: string, busca: string): Promise<number> {
+    return this.doTenantComNome(tenant, busca).length
+  }
+
+  async listarPorTelefone(tenant: string, telefoneHash: string): Promise<ClienteDoc[]> {
+    return this.itens.filter((item) => item.tenant === tenant && (item.telefoneHash === undefined || item.telefoneHash === telefoneHash))
+  }
+
   async buscarPorClienteId(tenant: string, clienteId: string): Promise<ClienteDoc | null> {
     return this.itens.find((item) => item.tenant === tenant && item.clienteId === clienteId) ?? null
   }

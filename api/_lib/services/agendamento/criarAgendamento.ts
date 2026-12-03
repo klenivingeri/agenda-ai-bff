@@ -6,7 +6,7 @@ import type { Ocupacao, Repositorios } from '../../repositories/contratos.ts'
 import { somarDias } from '../../../../shared/calendario.ts'
 import { dataLocalDe, instanteDeHoraLocal } from '../disponibilidade/tempoLocal.ts'
 import { calcularDia, regrasDaConfiguracao, selecionarBarbeiros } from '../horariosLivres.ts'
-import { cifrar } from '../cifra.ts'
+import { cifrar, comTelefoneHash } from '../cifra.ts'
 import { nomesDaEquipe, paraAgendamentoDto } from '../mapeadores.ts'
 import { calcularReserva, type ReservaCalculada } from './calculoReserva.ts'
 import { escolherBarbeiro, exigirLoginParaAgendar, statusInicial, type LoginDoCliente } from './regrasDaReserva.ts'
@@ -85,6 +85,7 @@ async function gravarCliente(tenant: string, clienteId: string, pedido: PedidoAg
     clienteId,
     nome: pedido.nome,
     telefoneCifrado: cifrar(pedido.telefone, dependencias.chaveDeDados),
+    ...comTelefoneHash(pedido.telefone, dependencias.chaveDeDados),
     criadoEm: existente?.criadoEm ?? dependencias.agora,
   }
   await dependencias.repositorios.clientes.salvar(cliente)

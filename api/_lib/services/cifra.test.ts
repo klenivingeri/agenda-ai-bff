@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cifrar, decifrar } from './cifra.ts'
+import { cifrar, decifrar, hashDoTelefone } from './cifra.ts'
 
 const CHAVE = 'ab'.repeat(32)
 const OUTRA_CHAVE = 'cd'.repeat(32)
@@ -29,5 +29,24 @@ describe('cifra do telefone', () => {
 
   it('recusa texto cifrado em formato inválido dizendo o que veio', () => {
     expect(() => decifrar('sem-separador', CHAVE)).toThrow(/1 partes/)
+  })
+})
+
+describe('índice cego do telefone', () => {
+  it('é o mesmo para o mesmo telefone, com ou sem máscara, e diferente para outro', () => {
+    const hash = hashDoTelefone('5511999998888', CHAVE)
+    expect(hash).toMatch(/^[0-9a-f]{64}$/)
+    expect(hashDoTelefone('+55 (11) 99999-8888', CHAVE)).toBe(hash)
+    expect(hashDoTelefone('5511999997777', CHAVE)).not.toBe(hash)
+  })
+
+  it('depende da chave e não repete a chave de cifra (subchave derivada)', () => {
+    expect(hashDoTelefone('5511999998888', OUTRA_CHAVE)).not.toBe(hashDoTelefone('5511999998888', CHAVE))
+  })
+
+  it('telefone vazio não tem índice, e sem chave falha em vez de gerar um valor fraco', () => {
+    expect(hashDoTelefone('', CHAVE)).toBeUndefined()
+    expect(hashDoTelefone('abc', CHAVE)).toBeUndefined()
+    expect(() => hashDoTelefone('5511999998888', undefined)).toThrow(/DATA_ENCRYPTION_KEY/)
   })
 })

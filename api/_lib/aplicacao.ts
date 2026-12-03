@@ -1,8 +1,10 @@
 import { lerAmbiente, type Ambiente } from './ambiente.ts'
 import { criarPool } from './db/pool.ts'
+import { CacheDeLeituras } from './http/cacheDeLeituras.ts'
 import { respostaDeErro } from './http/respostas.ts'
 import { comRevalidacao, ehLeitura, etagDaLeitura, navegadorJaTem, respostaNaoModificada, VersaoDosDados } from './http/revalidacao.ts'
 import { extrairCaminho, localizarRota, type TabelaDeRotas } from './http/roteador.ts'
+import { alvoDaInvalidacao } from './http/tenantDaGravacao.ts'
 import type { Repositorios } from './repositories/contratos.ts'
 import { BarbeariasEmCache } from './repositories/postgres/barbeariasEmCache.ts'
 import { criarRepositoriosPostgres } from './repositories/postgres/index.ts'
@@ -26,6 +28,7 @@ export type AplicacaoFetch = (requisicao: Request) => Promise<Response>
 export function criarAplicacao(dependencias: DependenciasDaAplicacao): AplicacaoFetch {
   const { ambiente, obterRepositorios, rotas, verificarGoogle, transportarPush, mercadoPago } = dependencias
   const versao = new VersaoDosDados()
+  const leituras = new CacheDeLeituras()
 
   const atender = async (requisicao: Request): Promise<Response> => {
     const caminho = extrairCaminho(requisicao.url)
@@ -33,22 +36,30 @@ export function criarAplicacao(dependencias: DependenciasDaAplicacao): Aplicacao
     const etag = etagDaLeitura(versao, requisicao.method, caminho)
     if (etag && navegadorJaTem(requisicao, etag)) return respostaNaoModificada(etag)
     const { executar, parametros } = localizarRota(rotas, requisicao.method, caminho)
-    const resposta = await executar({ requisicao, caminho, parametros, ambiente, obterRepositorios, verificarGoogle, transportarPush, mercadoPago })
+    const resposta = await executar({ requisicao, caminho, parametros, ambiente, obterRepositorios, leituras, verificarGoogle, transportarPush, mercadoPago })
     return etag ? comRevalidacao(resposta, etag) : resposta
   }
 
-  return protegerComVersao(atender, versao)
+  const aposGravar = async (requisicao: Request): Promise<void> => {
+    const alvo = await alvoDaInvalidacao(requisicao, extrairCaminho(requisicao.url), ambiente, (await obterRepositorios()).barbearias).catch(() => null)
+    if (alvo) leituras.invalidar(alvo.tenant, alvo.grupo)
+  }
+  return protegerComVersao(atender, versao, aposGravar)
 }
 
-/** Erro vira resposta padronizada; e qualquer gravação, deu certo ou não, invalida o que o navegador guardou (errar para o lado seguro). */
-function protegerComVersao(atender: AplicacaoFetch, versao: VersaoDosDados): AplicacaoFetch {
+/** Erro vira resposta padronizada; e qualquer gravação, deu certo ou não, invalida o que o navegador e o cache do servidor guardaram (errar para o lado seguro). */
+function protegerComVersao(atender: AplicacaoFetch, versao: VersaoDosDados, aposGravar: (requisicao: Request) => Promise<void>): AplicacaoFetch {
   return async (requisicao) => {
     try {
       return await atender(requisicao)
     } catch (erro) {
       return respostaDeErro(erro)
     } finally {
-      if (!ehLeitura(requisicao.method)) versao.mudou()
+      if (!ehLeitura(requisicao.method)) {
+        versao.mudou()
+        // Antes da resposta sair: quem lê logo depois de gravar já enxerga o dado novo.
+        await aposGravar(requisicao)
+      }
     }
   }
 }

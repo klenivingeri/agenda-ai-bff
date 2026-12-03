@@ -4,6 +4,7 @@ import type { VerificadorGoogle } from '../services/googleVerificador.ts'
 import type { ApiDeAssinaturas } from '../services/mercadoPago.ts'
 import type { TransportePush } from '../services/push/envio.ts'
 import { ErroHttp } from './ErroHttp.ts'
+import type { CacheDeLeituras } from './cacheDeLeituras.ts'
 
 /** O que cada rota recebe: a requisição, o caminho sem o prefixo `/api`, parâmetros do caminho (`:id`) e as dependências injetadas. */
 export interface ContextoDaRota {
@@ -12,6 +13,8 @@ export interface ContextoDaRota {
   parametros: Record<string, string>
   ambiente: Ambiente
   obterRepositorios: () => Promise<Repositorios>
+  /** Leituras públicas guardadas na memória, por barbearia. */
+  leituras: CacheDeLeituras
   /** Ausente quando `GOOGLE_CLIENT_ID` não está configurado. */
   verificarGoogle?: VerificadorGoogle
   /** Ausente nos testes: sem transporte, nenhum push é enviado. */

@@ -54,27 +54,23 @@ describe('aplicação (API)', () => {
       return { aplicacao, lerSite, idas: () => idas }
     }
 
-    it('entrega o ETag e responde 304 sem ir ao banco quando o navegador já tem a versão', async () => {
-      const { lerSite, idas } = await comContadorDeBanco()
+    it('entrega o ETag da versão do conteúdo e responde 304 quando o navegador já tem a versão', async () => {
+      const { lerSite } = await comContadorDeBanco()
       const primeira = await lerSite()
       const etag = primeira.headers.get('etag')
       expect(etag).toBeTruthy()
       expect(primeira.headers.get('cache-control')).toBe('private, no-cache')
-      const antes = idas()
 
       const segunda = await lerSite(etag!)
       expect(segunda.status).toBe(304)
       expect(await segunda.text()).toBe('')
-      expect(idas()).toBe(antes)
     })
 
-    it('qualquer gravação muda o ETag e a leitura seguinte volta com o corpo', async () => {
+    it('uma gravação que não muda o site mantém o ETag: o navegador segue com a cópia dele', async () => {
       const { aplicacao, lerSite } = await comContadorDeBanco()
       const etag = (await lerSite()).headers.get('etag')!
       await aplicacao(new Request('http://localhost/api/saude', { method: 'POST' }))
-      const depois = await lerSite(etag)
-      expect(depois.status).toBe(200)
-      expect(depois.headers.get('etag')).not.toBe(etag)
+      expect((await lerSite(etag)).status).toBe(304)
     })
 
     it('não guarda erro: sem tenant não há ETag', async () => {

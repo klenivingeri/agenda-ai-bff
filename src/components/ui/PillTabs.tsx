@@ -17,7 +17,7 @@ interface PilulaProps {
 function Bolinha({ aviso, ativa }: { aviso: string; ativa: boolean }) {
   return (
     <>
-      <span aria-hidden="true" className={cn('absolute right-2 top-2 h-2 w-2 rounded-full', ativa ? 'bg-brand-contrast' : 'bg-warning')} />
+      <span aria-hidden="true" className={cn('absolute right-2 top-1.5 h-2 w-2 rounded-full', ativa ? 'bg-brand-contrast' : 'bg-warning')} />
       <span className="sr-only"> ({aviso})</span>
     </>
   )
@@ -32,7 +32,7 @@ function Pilula({ aba, ativa, aoClicar }: PilulaProps) {
       aria-selected={ativa}
       onClick={aoClicar}
       className={cn(
-        'relative min-h-11 flex-none rounded-full px-4 text-sm font-medium transition',
+        'relative min-h-9 flex-none rounded-full px-4 text-sm font-medium transition',
         ativa ? 'bg-brand-default text-brand-contrast' : 'bg-bg-component text-neutro-600 ring-1 ring-neutro-200',
       )}
     >

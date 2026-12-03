@@ -17,7 +17,7 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 export function Badge({ variante = 'neutro', className, ...resto }: BadgeProps) {
   return (
     <span
-      className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', VARIANTES[variante], className)}
+      className={cn('inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-bold', VARIANTES[variante], className)}
       {...resto}
     />
   )

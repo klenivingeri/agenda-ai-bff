@@ -147,7 +147,29 @@
   }
 }
 
+/*
+ * Assinatura visual: a régua de horas, com marca curta a cada 15 min e longa a cada hora. Desenhada só com a cor do texto atual,
+ * então funciona com qualquer marca e com qualquer tipo de serviço. Usada com parcimônia: título da página e dia selecionado.
+ */
+@utility regua-do-tempo {
+  background-image: linear-gradient(90deg, currentColor 2px, transparent 2px), linear-gradient(90deg, currentColor 2px, transparent 2px);
+  background-size: 6px 45%, 24px 100%;
+  background-position: left bottom;
+  background-repeat: repeat-x;
+}
+
 @layer base {
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+
+  /* Horários e valores alinham em coluna, como numa comanda impressa. */
+  body {
+    font-variant-numeric: tabular-nums;
+  }
+
   html,
   body,
   #root {

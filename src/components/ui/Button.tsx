@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn.ts'
 import { Spinner } from './Spinner.tsx'
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex items-center justify-center gap-2 rounded-md font-semibold transition active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50'
 
 const VARIANTES = {
   primario: 'bg-brand-default text-brand-contrast hover:bg-brand-hover active:bg-brand-pressed',

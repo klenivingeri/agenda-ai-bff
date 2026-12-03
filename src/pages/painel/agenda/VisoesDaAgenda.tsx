@@ -11,7 +11,7 @@ import { Modal } from '@/components/ui/Modal.tsx'
 import { cn } from '@/lib/cn.ts'
 import { descreverDia, descreverDiaCurto } from '@/lib/dias.ts'
 import { useUsuarioLogado } from '@/sessao/sessaoContext.ts'
-import { BotaoDaForma } from './BotaoDaForma.tsx'
+import { AjustesDaAgenda } from './AjustesDaAgenda.tsx'
 import { BotaoDosCancelados } from './BotaoDosCancelados.tsx'
 import { CalendarioDoMes } from './CalendarioDoMes.tsx'
 import { DiasDaSemana } from './DiasDaSemana.tsx'
@@ -20,6 +20,7 @@ import { GradeDoDia } from './GradeDoDia.tsx'
 import { expedienteDaBarbearia } from './gradeDaAgenda.ts'
 import { ItemDaAgenda } from './ItemDaAgenda.tsx'
 import { ModalDeAgendamentoDaEquipe } from './ModalDeAgendamentoDaEquipe.tsx'
+import type { AjustesDaGrade } from './ajustesDaGrade.ts'
 import { agruparPorDia, contarDoDia, estaPendente, type FormaDaAgenda, type VisaoDaAgenda } from './periodoDaAgenda.ts'
 
 interface VisaoProps {
@@ -27,6 +28,9 @@ interface VisaoProps {
   /** Dia e Semana desenham o dia em grade de horas ou em cartões; o Mês é sempre em cartões. */
   forma: FormaDaAgenda
   aoMudarForma: (forma: FormaDaAgenda) => void
+  /** O que a grade exibe (linha do tempo, régua, bloqueador). */
+  ajustes: AjustesDaGrade
+  aoMudarAjustes: (ajustes: AjustesDaGrade) => void
   agendamentos: AgendamentoPainelDto[]
   /** Horários bloqueados pela equipe (já sem os de outro barbeiro, se há filtro): só a grade do dia os mostra. */
   bloqueios: AgendamentoPainelDto[]
@@ -114,7 +118,7 @@ function GradeAgendavel({ data, itens, visao }: DiaDaAgendaProps) {
   const expediente = expedienteDaBarbearia(site.configuracao.funcionamento, data)
   return (
     <>
-      <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} aoAgendarEm={podeAgendar ? escolherHora : undefined} meusHorarios={visao.meusHorarios} expediente={expediente} {...bloqueio} />
+      <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} aoAgendarEm={podeAgendar ? escolherHora : undefined} meusHorarios={visao.meusHorarios} expediente={expediente} ajustes={visao.ajustes} {...bloqueio} />
       {hora && <ModalDeAgendamentoDaEquipe data={data} hora={hora} aoFechar={() => escolherHora(null)} aoCriar={visao.aoAlterar} />}
     </>
   )
@@ -142,7 +146,7 @@ function CartoesDoDia({ itens, visao }: { itens: AgendamentoPainelDto[]; visao: 
 function DiaDaAgenda({ data, itens, visao }: DiaDaAgendaProps) {
   return (
     <section>
-      <CabecalhoDoDia data={data} hoje={visao.hoje} pendentes={itens.filter(estaPendente).length} acao={<><CanceladosDoDia visao={visao} data={data} /><AgendarNoDia data={data} visao={visao} /><BotaoDaForma forma={visao.forma} aoMudar={visao.aoMudarForma} /></>} />
+      <CabecalhoDoDia data={data} hoje={visao.hoje} pendentes={itens.filter(estaPendente).length} acao={<><CanceladosDoDia visao={visao} data={data} /><AgendarNoDia data={data} visao={visao} /><AjustesDaAgenda forma={visao.forma} aoMudarForma={visao.aoMudarForma} ajustes={visao.ajustes} aoMudarAjustes={visao.aoMudarAjustes} /></>} />
       {visao.forma === 'grade' ? <GradeAgendavel data={data} itens={itens} visao={visao} /> : <CartoesDoDia itens={itens} visao={visao} />}
     </section>
   )
@@ -162,7 +166,7 @@ function ModalDoDia({ data, itens, visao, aoFechar }: DiaDaAgendaProps & { aoFec
           <CanceladosDoDia visao={visao} data={data} />
           <AgendarNoDia data={data} visao={visao} rotulo="Agendar neste dia" />
         </div>
-        <BotaoDaForma forma={visao.forma} aoMudar={visao.aoMudarForma} />
+        <AjustesDaAgenda forma={visao.forma} aoMudarForma={visao.aoMudarForma} ajustes={visao.ajustes} aoMudarAjustes={visao.aoMudarAjustes} />
       </div>
       {visao.forma === 'grade' ? <GradeAgendavel data={data} itens={itens} visao={visao} /> : <CartoesDoDia itens={itens} visao={visao} />}
     </Modal>

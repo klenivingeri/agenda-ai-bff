@@ -4,6 +4,7 @@ import type { AgendamentoPainelDto, HorarioSemanalDto } from '../../../../shared
 import { cn } from '@/lib/cn.ts'
 import { horaNoFuso } from '@/lib/dias.ts'
 import { ALTURA_DA_HORA, almocoDoDia, blocosDoDia, canceladosPorHora, faixaDaGrade, fimDoExpedienteNaGrade, horaCheiaDoInicio, horaForaDoExpedienteDaPessoa, horaDoClique, minutosNoDia, rotuloDaHora, type BlocoDaGrade, type Intervalo } from './gradeDaAgenda.ts'
+import { AJUSTES_PADRAO, type AjustesDaGrade } from './ajustesDaGrade.ts'
 import { BotaoDeBloquear, FaixasDosBloqueios } from './BloqueiosDaGrade.tsx'
 import { dataNoFuso, ehCancelado, estaPendente } from './periodoDaAgenda.ts'
 import { useBloqueiosDoDia } from './useBloqueiosDoDia.ts'
@@ -20,6 +21,8 @@ interface GradeDoDiaProps {
   meusHorarios?: readonly HorarioSemanalDto[]
   /** Funcionamento da barbearia no dia: define a faixa da grade (agendamentos fora dele a esticam). Sem ele vale o padrão. */
   expediente?: Intervalo
+  /** O que a grade desenha: linha do minuto atual, régua de 15/30/45 e botão de bloquear. */
+  ajustes?: AjustesDaGrade
   /** Horários bloqueados do dia (emergência): saem da lista de agendamentos e aparecem como faixa vermelha na hora. */
   bloqueios?: AgendamentoPainelDto[]
   /** Quando existe, cada hora ganha o botão de bloquear; recebe "HH:00" e só resolve quando o servidor gravou. */
@@ -143,6 +146,8 @@ interface RiscoDaHoraProps {
   fimDoExpediente: number | null
   /** Hora fora do expediente de quem está logado: o rótulo fica mais fraco, mas segue na grade e agendável. */
   fraca: boolean
+  /** Desenha as marcas de 15/30/45 (ajuste da régua). */
+  comRegua: boolean
   /** Almoço de quem está logado: nele não há marcas de 15/30/45. */
   almoco?: Intervalo | null
   /** Botão de bloquear a hora, no canto direito, no fim do slot; some nas horas fracas (fora do expediente de quem está logado: não há o que bloquear). O agendamento da hora fica por cima dele: para bloquear, cancele o agendamento. */
@@ -150,14 +155,14 @@ interface RiscoDaHoraProps {
 }
 
 /** O risco de uma hora cheia, com o rótulo, a bolinha de cancelados (se houver) logo abaixo e, do lado direito, o botão de bloquear. */
-function RiscoDaHora({ minutos, topo, cancelados, aberta, aoAlternar, aoAgendar, fraca, fimDoExpediente, almoco, bloqueio }: RiscoDaHoraProps) {
+function RiscoDaHora({ minutos, topo, cancelados, aberta, aoAlternar, aoAgendar, fraca, fimDoExpediente, comRegua, almoco, bloqueio }: RiscoDaHoraProps) {
   const naHora = fimDoExpediente !== null && fimDoExpediente >= minutos && fimDoExpediente < minutos + 60
   const deslocamento = naHora ? fimDoExpediente - minutos : null
   return (
     <div className="absolute inset-x-0 border-t border-neutro-200" style={{ top: topo }}>
       <RotuloDaHora minutos={minutos} fraca={fraca} aoAgendar={aoAgendar} />
       {cancelados > 0 && <BolinhaDeCancelados minutos={minutos} quantidade={cancelados} aberta={aberta} aoAlternar={aoAlternar} />}
-      <MarcasDosQuartos hora={minutos} almoco={almoco} semMarca={deslocamento === 0 ? 15 : deslocamento} />
+      {comRegua && <MarcasDosQuartos hora={minutos} almoco={almoco} semMarca={deslocamento === 0 ? 15 : deslocamento} />}
       {deslocamento !== null && <TextoFimDoExpediente deslocamento={deslocamento} />}
       {!fraca && bloqueio}
     </div>
@@ -270,12 +275,12 @@ function MarcaDeAgora({ data, fuso, faixa, parte }: { data: string; fuso: string
   const minutos = minutosNoDia(iso, fuso, data)
   if (minutos < faixa.inicio || minutos > faixa.fim) return null
   const topo = pixels(minutos - faixa.inicio)
-  if (parte === 'bolinha') return <span aria-hidden="true" className="pointer-events-none absolute left-[39px] z-10 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-brand-default" style={{ top: topo }} />
-  return <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 h-0.5 -translate-y-1/2 bg-brand-default" style={{ top: topo }} />
+  if (parte === 'bolinha') return <span aria-hidden="true" className="pointer-events-none absolute left-[40px] z-10 h-2 w-2 -translate-y-1/2 rounded-full bg-brand-default" style={{ top: topo }} />
+  return <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 h-px -translate-y-1/2 bg-brand-default" style={{ top: topo }} />
 }
 
 /** Dia em grade de horas, como o Google Agenda: régua de horas à esquerda, riscos a cada hora e cada agendamento no seu horário. */
-export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm, meusHorarios = [], expediente, bloqueios = [], aoBloquear, aoDesbloquear }: GradeDoDiaProps) {
+export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm, meusHorarios = [], expediente, bloqueios = [], aoBloquear, aoDesbloquear, ajustes = AJUSTES_PADRAO }: GradeDoDiaProps) {
   const [abertas, alternar] = useHorasAbertas()
   const toque = useBloqueiosDoDia({ data, fuso, bloqueios, aoBloquear, aoDesbloquear })
   const ignorarArrasto = useIgnorarArrasto()
@@ -284,14 +289,14 @@ export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm, meusHorari
   return (
     <div {...ignorarArrasto} className={cn('relative mb-6', aoAgendarEm && 'cursor-cell')} style={{ height: pixels(faixa.fim - faixa.inicio) }} onClick={aoAgendarEm && ((e) => agendarSeVazio(e, faixa.inicio, aoAgendarEm))}>
       {horasDaFaixa(faixa.inicio, faixa.fim).map((minutos) => (
-        <RiscoDaHora key={minutos} minutos={minutos} topo={pixels(minutos - faixa.inicio)} cancelados={porHora.get(minutos) ?? 0} aberta={abertas.has(minutos)} aoAlternar={() => alternar(minutos)} aoAgendar={aoAgendarEm && (() => aoAgendarEm(rotuloDaHora(minutos)))} fraca={horaForaDoExpedienteDaPessoa(meusHorarios, data, minutos)} fimDoExpediente={fimDoExpedienteNaGrade(meusHorarios, data, faixa.fim)} almoco={almocoDoDia(meusHorarios, data)} bloqueio={aoBloquear && !toque.bloqueadas.has(minutos) ? <BotaoDeBloquear hora={rotuloDaHora(minutos)} carregando={toque.pendente?.minutos === minutos} aoTocar={() => toque.alternar({ minutos, acao: 'bloquear' })} /> : undefined} />
+        <RiscoDaHora key={minutos} minutos={minutos} topo={pixels(minutos - faixa.inicio)} cancelados={porHora.get(minutos) ?? 0} aberta={abertas.has(minutos)} aoAlternar={() => alternar(minutos)} aoAgendar={aoAgendarEm && (() => aoAgendarEm(rotuloDaHora(minutos)))} fraca={horaForaDoExpedienteDaPessoa(meusHorarios, data, minutos)} fimDoExpediente={fimDoExpedienteNaGrade(meusHorarios, data, faixa.fim)} comRegua={ajustes.regua} almoco={almocoDoDia(meusHorarios, data)} bloqueio={ajustes.bloqueador && aoBloquear && !toque.bloqueadas.has(minutos) ? <BotaoDeBloquear hora={rotuloDaHora(minutos)} carregando={toque.pendente?.minutos === minutos} aoTocar={() => toque.alternar({ minutos, acao: 'bloquear' })} /> : undefined} />
       ))}
       <RiscoDoFimDaGrade minutos={faixa.fim} topo={pixels(faixa.fim - faixa.inicio)} fraca={horaForaDoExpedienteDaPessoa(meusHorarios, data, faixa.fim)} comTexto={fimDoExpedienteNaGrade(meusHorarios, data, faixa.fim) === faixa.fim} />
       <RelogioDoAlmoco horarios={meusHorarios} data={data} inicioDaGrade={faixa.inicio} />
-      <MarcaDeAgora data={data} fuso={fuso} faixa={faixa} parte="risco" />
+      {ajustes.linhaDoTempo && <MarcaDeAgora data={data} fuso={fuso} faixa={faixa} parte="risco" />}
       <BlocosDoDia itens={itens} abertas={abertas} data={data} fuso={fuso} inicioDaGrade={faixa.inicio} aoAbrir={aoAbrir} />
       <FaixasDosBloqueios bloqueadas={toque.bloqueadas} pendente={toque.pendente} inicioDaGrade={faixa.inicio} aoTocar={toque.alternar} />
-      <MarcaDeAgora data={data} fuso={fuso} faixa={faixa} parte="bolinha" />
+      {ajustes.linhaDoTempo && <MarcaDeAgora data={data} fuso={fuso} faixa={faixa} parte="bolinha" />}
     </div>
   )
 }

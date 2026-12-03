@@ -9,6 +9,7 @@ import { useUsuarioLogado } from '@/sessao/sessaoContext.ts'
 import { buscarAgenda } from '@/services/agendaService.ts'
 import { storage } from '@/services/storageService.ts'
 import { BarraDaAgenda, SeletorDeVisao } from './agenda/BarraDaAgenda.tsx'
+import { lerAjustes, salvarAjustes, type AjustesDaGrade } from './agenda/ajustesDaGrade.ts'
 import { lerForma, salvarForma } from './agenda/formaDaAgenda.ts'
 import { useOcultarCancelados } from './agenda/ocultarCancelados.ts'
 import { ModalDoAgendamento } from './agenda/ModalDoAgendamento.tsx'
@@ -30,10 +31,21 @@ function useForma(): [FormaDaAgenda, (nova: FormaDaAgenda) => void] {
   return [forma, definirForma]
 }
 
+/** O que a grade exibe, lembrado neste aparelho. */
+function useAjustes(): [AjustesDaGrade, (novos: AjustesDaGrade) => void] {
+  const [ajustes, definirAjustesNaTela] = useState<AjustesDaGrade>(() => lerAjustes(storage))
+  const definirAjustes = (novos: AjustesDaGrade) => {
+    salvarAjustes(novos, storage)
+    definirAjustesNaTela(novos)
+  }
+  return [ajustes, definirAjustes]
+}
+
 /** Visão, forma, dia, filtro de barbeiro e agendamento aberto; e a carga da agenda do período escolhido. */
 function useAgenda() {
   const [visao, definirVisaoNaTela] = useState<VisaoDaAgenda>('dia')
   const [forma, definirForma] = useForma()
+  const [ajustes, definirAjustes] = useAjustes()
   const [data, definirData] = useState(hojeDoAparelho)
   const [barbeiroId, definirBarbeiroId] = useState<string | null>(null)
   const [aberto, definirAberto] = useState<string | null>(null)
@@ -48,7 +60,7 @@ function useAgenda() {
     definirVisaoNaTela(nova)
   }
   const andar = (sentido: -1 | 1) => definirData((atual) => moverData(visao, atual, sentido))
-  return { visao, definirVisao, forma, definirForma, data, definirData, barbeiroId, definirBarbeiroId, aberto, definirAberto, periodo, andar, ...cancelados, ...recurso }
+  return { visao, definirVisao, forma, definirForma, ajustes, definirAjustes, data, definirData, barbeiroId, definirBarbeiroId, aberto, definirAberto, periodo, andar, ...cancelados, ...recurso }
 }
 
 function EstadoDaCarga({ estado, aoTentarDeNovo }: { estado: ReturnType<typeof useAgenda>['estado']; aoTentarDeNovo: () => void }) {
@@ -67,7 +79,7 @@ function AgendaCarregada({ dados, agenda }: { dados: AgendaDoPainelDto; agenda: 
 
   return (
     <>
-      <ConteudoDaAgenda visao={agenda.visao} forma={agenda.forma} aoMudarForma={agenda.definirForma} agendamentos={visiveis} bloqueios={bloqueios} barbeiroId={agenda.barbeiroId} periodo={agenda.periodo} fuso={fuso} hoje={hoje} diasParaAgendar={diasParaAgendar} mostrarBarbeiro={dados.barbeiros.length > 0} ocultarCancelados={agenda.ocultarCancelados} aoAlternarCancelados={agenda.alternarCancelados} cancelados={cancelados} aoAbrir={agenda.definirAberto} meusHorarios={dados.meusHorarios} aoAlterar={agenda.recarregar} />
+      <ConteudoDaAgenda visao={agenda.visao} forma={agenda.forma} aoMudarForma={agenda.definirForma} ajustes={agenda.ajustes} aoMudarAjustes={agenda.definirAjustes} agendamentos={visiveis} bloqueios={bloqueios} barbeiroId={agenda.barbeiroId} periodo={agenda.periodo} fuso={fuso} hoje={hoje} diasParaAgendar={diasParaAgendar} mostrarBarbeiro={dados.barbeiros.length > 0} ocultarCancelados={agenda.ocultarCancelados} aoAlternarCancelados={agenda.alternarCancelados} cancelados={cancelados} aoAbrir={agenda.definirAberto} meusHorarios={dados.meusHorarios} aoAlterar={agenda.recarregar} />
       {aberto && <ModalDoAgendamento agendamento={aberto} fuso={fuso} aoFechar={() => agenda.definirAberto(null)} aoAlterado={agenda.recarregar} />}
     </>
   )

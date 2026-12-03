@@ -25,7 +25,7 @@ export function PerfilPainel() {
       <PageHeader titulo="Meu perfil" />
       <div className="space-y-6">
         <CartaoDoUsuario />
-        <Secao titulo="Tema">
+        <Secao titulo="Tema" abertaInicialmente={false}>
           <TemaDoPainel />
         </Secao>
         <EstatisticasDoMembro membroId={null} />

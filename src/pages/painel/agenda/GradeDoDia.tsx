@@ -43,6 +43,9 @@ interface BlocoDoAgendamentoProps {
   aoAbrir: () => void
 }
 
+/** Até esta duração (min) o cartão é baixo (42px): o nome fica no tamanho menor para sobrar espaço ao horário. Os mais longos têm espaço e o nome cresce. */
+const DURACAO_DO_CARTAO_CURTO = 30
+
 /** Cancelado ganha borda vermelha; pendente, laranja; o resto, cinza. */
 const corDoAnel = (agendamento: AgendamentoPainelDto): string => {
   if (ehCancelado(agendamento)) return 'ring-1 ring-danger'
@@ -56,7 +59,7 @@ function BlocoDoAgendamento({ bloco, inicioDaGrade, fuso, aoAbrir }: BlocoDoAgen
 
   return (
     <button type="button" onClick={aoAbrir} title={agendamento.cliente.nome} style={estiloDoBloco(bloco, inicioDaGrade)} className={cn('pointer-events-auto absolute flex flex-col overflow-hidden rounded-lg bg-bg-component px-2 py-1 text-left transition hover:shadow-md active:bg-neutro-100', destaque, ehCancelado(agendamento) && 'opacity-70')}>
-      <span className="truncate text-xs font-bold text-text-default sm:text-sm">{agendamento.cliente.nome}</span>
+      <span className={cn('truncate font-bold text-text-default', bloco.fim - bloco.inicio > DURACAO_DO_CARTAO_CURTO ? 'text-sm sm:text-base' : 'text-xs sm:text-sm')}>{agendamento.cliente.nome}</span>
       <span className="truncate text-xs text-neutro-500">{horaNoFuso(agendamento.inicio, fuso)}–{horaNoFuso(agendamento.fim, fuso)} · {servicos}</span>
     </button>
   )
@@ -131,17 +134,44 @@ interface RiscoDaHoraProps {
   aberta: boolean
   aoAlternar: () => void
   aoAgendar?: () => void
+  /** Almoço de quem está logado: nele não há marcas de 15/30/45. */
+  almoco?: Intervalo | null
   /** Botão de bloquear a hora, no canto direito, no fim do slot. O agendamento da hora fica por cima dele: para bloquear, cancele o agendamento. */
   bloqueio?: ReactNode
 }
 
 /** O risco de uma hora cheia, com o rótulo, a bolinha de cancelados (se houver) logo abaixo e, do lado direito, o botão de bloquear. */
-function RiscoDaHora({ minutos, topo, cancelados, aberta, aoAlternar, aoAgendar, bloqueio }: RiscoDaHoraProps) {
+function RiscoDaHora({ minutos, topo, cancelados, aberta, aoAlternar, aoAgendar, almoco, bloqueio }: RiscoDaHoraProps) {
   return (
     <div className="absolute inset-x-0 border-t border-neutro-200" style={{ top: topo }}>
       <RotuloDaHora minutos={minutos} aoAgendar={aoAgendar} />
       {cancelados > 0 && <BolinhaDeCancelados minutos={minutos} quantidade={cancelados} aberta={aberta} aoAlternar={aoAlternar} />}
+      <MarcasDosQuartos hora={minutos} almoco={almoco} />
       {bloqueio}
+    </div>
+  )
+}
+
+const QUARTOS_DA_HORA = [15, 30, 45]
+
+/** Os minutos 15, 30 e 45 na régua, bem claros e sem risco, só para situar o olho entre uma hora e outra. */
+function MarcasDosQuartos({ hora, almoco }: { hora: number; almoco?: Intervalo | null }) {
+  const foraDoAlmoco = (minutos: number) => !almoco || hora + minutos < almoco.inicio || hora + minutos >= almoco.fim
+  return QUARTOS_DA_HORA.filter(foraDoAlmoco).map((minutos) => (
+    <span key={minutos} aria-hidden="true" className="pointer-events-none absolute left-0 w-7 -translate-y-1/2 select-none text-right text-[9px] leading-none text-neutro-300" style={{ top: pixels(minutos) }}>
+      {minutos}
+    </span>
+  ))
+}
+
+/**
+ * A última linha da grade: em vez da hora que ela marcaria (ex.: 19:00), o texto "Final do expediente" logo abaixo dela, na
+ * margem que a grade reserva. Não recebe toque (não se agenda nem se bloqueia depois do fim) e não tem botões.
+ */
+function RiscoDoFimDoExpediente({ topo }: { topo: number }) {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 border-t border-neutro-200" style={{ top: topo }}>
+      <span className="absolute left-0 top-1 whitespace-nowrap text-[10px] font-semibold text-neutro-500">Final do expediente</span>
     </div>
   )
 }
@@ -228,10 +258,11 @@ export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm, meusHorari
   const mostrados = itens.filter((item) => !ehCancelado(item) || abertas.has(horaCheiaDoInicio(item, fuso, data)))
 
   return (
-    <div {...ignorarArrasto} className={cn('relative', aoAgendarEm && 'cursor-cell')} style={{ height: pixels(faixa.fim - faixa.inicio) }} onClick={aoAgendarEm && ((e) => agendarSeVazio(e, faixa.inicio, aoAgendarEm))}>
+    <div {...ignorarArrasto} className={cn('relative mb-6', aoAgendarEm && 'cursor-cell')} style={{ height: pixels(faixa.fim - faixa.inicio) }} onClick={aoAgendarEm && ((e) => agendarSeVazio(e, faixa.inicio, aoAgendarEm))}>
       {horasDaFaixa(faixa.inicio, faixa.fim).map((minutos) => (
-        <RiscoDaHora key={minutos} minutos={minutos} topo={pixels(minutos - faixa.inicio)} cancelados={porHora.get(minutos) ?? 0} aberta={abertas.has(minutos)} aoAlternar={() => alternar(minutos)} aoAgendar={aoAgendarEm && (() => aoAgendarEm(rotuloDaHora(minutos)))} bloqueio={aoBloquear && !toque.bloqueadas.has(minutos) ? <BotaoDeBloquear hora={rotuloDaHora(minutos)} carregando={toque.pendente?.minutos === minutos} aoTocar={() => toque.alternar({ minutos, acao: 'bloquear' })} /> : undefined} />
+        <RiscoDaHora key={minutos} minutos={minutos} topo={pixels(minutos - faixa.inicio)} cancelados={porHora.get(minutos) ?? 0} aberta={abertas.has(minutos)} aoAlternar={() => alternar(minutos)} aoAgendar={aoAgendarEm && (() => aoAgendarEm(rotuloDaHora(minutos)))} almoco={almocoDoDia(meusHorarios, data)} bloqueio={aoBloquear && !toque.bloqueadas.has(minutos) ? <BotaoDeBloquear hora={rotuloDaHora(minutos)} carregando={toque.pendente?.minutos === minutos} aoTocar={() => toque.alternar({ minutos, acao: 'bloquear' })} /> : undefined} />
       ))}
+      <RiscoDoFimDoExpediente topo={pixels(faixa.fim - faixa.inicio)} />
       <RelogioDoAlmoco horarios={meusHorarios} data={data} inicioDaGrade={faixa.inicio} />
       <BlocosDoDia itens={mostrados} data={data} fuso={fuso} inicioDaGrade={faixa.inicio} aoAbrir={aoAbrir} />
       <FaixasDosBloqueios bloqueadas={toque.bloqueadas} pendente={toque.pendente} inicioDaGrade={faixa.inicio} aoTocar={toque.alternar} />

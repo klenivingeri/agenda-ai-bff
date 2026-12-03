@@ -47,7 +47,7 @@ function TotalDaPessoa({ valores }: { valores: ValorDoItem[] }) {
 /** Um serviço escolhido, com uma seleção por pergunta dele (tamanho, tipo...). Só nome e X: o total fica embaixo; os cartões lado a lado quando cabem. */
 function ItemEscolhido({ servico, item, aoMudar, aoRemover }: ItemEscolhidoProps) {
   return (
-    <li className="min-w-0 max-w-full flex-none space-y-2 rounded-lg bg-neutro-100 py-0.5 pl-2 pr-0.5">
+    <li className="min-w-0 max-w-full flex-none space-y-2 rounded-lg bg-neutro-100 py-0.5 dark:bg-neutro-200 pl-2 pr-0.5">
       <div className="flex items-center gap-0.5">
         <span className="text-sm font-semibold text-text-default">{servico.nome}</span>
         <Button variante="fantasma" tamanho="icone" className="h-8! w-8!" aria-label={`Remover ${servico.nome}`} onClick={aoRemover}>

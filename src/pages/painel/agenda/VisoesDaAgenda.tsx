@@ -115,15 +115,10 @@ function GradeAgendavel({ data, itens, visao }: DiaDaAgendaProps) {
   )
 }
 
-/** Os botões do dia: trocar entre grade e lista e, só se o dia tem cancelados (escondidos ou não), esconder ou mostrar os cancelados. */
-function ControlesDoDia({ visao, data }: { visao: VisaoProps; data: string }) {
-  const temCancelados = contarDoDia(visao.cancelados, data, visao.fuso) > 0
-  return (
-    <div className="flex items-center">
-      {temCancelados && <BotaoDosCancelados ocultando={visao.ocultarCancelados} aoAlternar={visao.aoAlternarCancelados} />}
-      <BotaoDaForma forma={visao.forma} aoMudar={visao.aoMudarForma} />
-    </div>
-  )
+/** Esconder ou mostrar os cancelados; só existe se o dia tem cancelados (escondidos ou não). Fica à esquerda do "Agendar". */
+function CanceladosDoDia({ visao, data }: { visao: VisaoProps; data: string }) {
+  if (contarDoDia(visao.cancelados, data, visao.fuso) === 0) return null
+  return <BotaoDosCancelados ocultando={visao.ocultarCancelados} aoAlternar={visao.aoAlternarCancelados} />
 }
 
 /** Os agendamentos do dia em cartões, um abaixo do outro. */
@@ -142,7 +137,7 @@ function CartoesDoDia({ itens, visao }: { itens: AgendamentoPainelDto[]; visao: 
 function DiaDaAgenda({ data, itens, visao }: DiaDaAgendaProps) {
   return (
     <section>
-      <CabecalhoDoDia data={data} hoje={visao.hoje} pendentes={itens.filter(estaPendente).length} acao={<><AgendarNoDia data={data} visao={visao} /><ControlesDoDia visao={visao} data={data} /></>} />
+      <CabecalhoDoDia data={data} hoje={visao.hoje} pendentes={itens.filter(estaPendente).length} acao={<><CanceladosDoDia visao={visao} data={data} /><AgendarNoDia data={data} visao={visao} /><BotaoDaForma forma={visao.forma} aoMudar={visao.aoMudarForma} /></>} />
       {visao.forma === 'grade' ? <GradeAgendavel data={data} itens={itens} visao={visao} /> : <CartoesDoDia itens={itens} visao={visao} />}
     </section>
   )
@@ -158,8 +153,11 @@ function ModalDoDia({ data, itens, visao, aoFechar }: DiaDaAgendaProps & { aoFec
   return (
     <Modal deCima titulo={descreverDia(data)} aoFechar={aoFechar}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <div><AgendarNoDia data={data} visao={visao} rotulo="Agendar neste dia" /></div>
-        <ControlesDoDia visao={visao} data={data} />
+        <div className="flex items-center">
+          <CanceladosDoDia visao={visao} data={data} />
+          <AgendarNoDia data={data} visao={visao} rotulo="Agendar neste dia" />
+        </div>
+        <BotaoDaForma forma={visao.forma} aoMudar={visao.aoMudarForma} />
       </div>
       {visao.forma === 'grade' ? <GradeAgendavel data={data} itens={itens} visao={visao} /> : <CartoesDoDia itens={itens} visao={visao} />}
     </Modal>

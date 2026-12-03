@@ -185,6 +185,21 @@
     margin: 0;
   }
 
+  /* Sem seleção de texto ao tocar: parece app, não página. Os campos de digitação continuam selecionáveis. */
+  html,
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable='true'] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
   /* Sem zoom por pinça e sem arrastar a página para os lados: o iOS ignora user-scalable=no, então o touch-action é o que vale lá. */
   html,
   body {

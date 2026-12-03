@@ -25,7 +25,7 @@ export type ExecutorDeRota = (contexto: ContextoDaRota) => Promise<Response>
 /** Tabela de rotas: chave `"METODO /caminho"`. Segmentos `:nome` capturam o valor em `parametros`. */
 export type TabelaDeRotas = Record<string, ExecutorDeRota>
 
-export interface RotaLocalizada {
+interface RotaLocalizada {
   executar: ExecutorDeRota
   parametros: Record<string, string>
 }

@@ -4,7 +4,8 @@ import type { ConfiguracaoDoc, MembroEquipeDoc } from '../models/documentos.ts'
 import type { Ocupacao, Repositorios } from '../repositories/contratos.ts'
 import { montarAgendaDoDia } from './disponibilidade/agendaDoDia.ts'
 import { calcularHorariosDoDia } from './disponibilidade/motor.ts'
-import { dataLocalDe, instanteDeHoraLocal, minutosEmHora, minutosLocaisDe, somarDias } from './disponibilidade/tempoLocal.ts'
+import { somarDias } from '../../../shared/calendario.ts'
+import { dataLocalDe, instanteDeHoraLocal, minutosEmHora, minutosLocaisDe } from './disponibilidade/tempoLocal.ts'
 import type { RegrasDeHorario } from './disponibilidade/tipos.ts'
 
 export interface PedidoDeHorarios {
@@ -35,7 +36,7 @@ export function selecionarBarbeiros(barbeiros: MembroEquipeDoc[], configuracao: 
   throw new ErroHttp(404, 'BARBEIRO_NAO_ENCONTRADO', `Barbeiro ${JSON.stringify(barbeiroId)} não atende nesta barbearia.`)
 }
 
-export interface ContextoDeHorarios {
+interface ContextoDeHorarios {
   barbeiros: MembroEquipeDoc[]
   ocupacoes: Ocupacao[]
   regras: RegrasDeHorario

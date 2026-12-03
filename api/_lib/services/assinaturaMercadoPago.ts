@@ -15,15 +15,15 @@ const meiaNoiteUtc = (data: Date): Date => new Date(Date.UTC(data.getUTCFullYear
 const diaAnterior = (data: Date): Date => new Date(Date.UTC(data.getUTCFullYear(), data.getUTCMonth(), data.getUTCDate() - 1))
 
 /** O `external_reference` da assinatura: liga a cobrança do Mercado Pago à barbearia e ao plano. `montarReferencia('casa', 1)` é `'casa:1'`. */
-export const montarReferencia = (tenant: string, funcionarios: number): string => `${tenant}:${funcionarios}`
+const montarReferencia = (tenant: string, funcionarios: number): string => `${tenant}:${funcionarios}`
 
-export interface ReferenciaDaAssinatura {
+interface ReferenciaDaAssinatura {
   tenant: string
   funcionarios: number
 }
 
 /** Lê a referência; `null` para o que não é nosso (outro sistema na mesma conta), tenant inválido ou plano que não existe. */
-export function lerReferencia(referencia: string | null): ReferenciaDaAssinatura | null {
+function lerReferencia(referencia: string | null): ReferenciaDaAssinatura | null {
   const partes = FORMATO_DA_REFERENCIA.exec(referencia ?? '')
   if (!partes) return null
   const [tenant, funcionarios] = [partes[1]!, Number(partes[2])]
@@ -146,7 +146,7 @@ export async function conferirAssinatura(repositorios: Repositorios, mercadoPago
   })
 }
 
-export interface PedidoParaAssinar {
+interface PedidoParaAssinar {
   tenant: string
   /** E-mail do admin logado: é o pagador da assinatura. */
   email: string

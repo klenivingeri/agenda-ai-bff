@@ -1,7 +1,7 @@
 import { Info, TriangleAlert, X } from 'lucide-react'
 import { cn } from '@/lib/cn.ts'
 
-export type TipoDeAviso = 'info' | 'alerta'
+type TipoDeAviso = 'info' | 'alerta'
 
 const ESTILOS: Record<TipoDeAviso, string> = {
   info: 'bg-brand-default text-brand-contrast',

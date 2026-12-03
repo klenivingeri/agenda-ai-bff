@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { CalendarOff, CalendarPlus } from 'lucide-react'
+import { somarDias } from '../../../../shared/calendario.ts'
 import type { AgendamentoPainelDto, HorarioSemanalDto } from '../../../../shared/contracts.ts'
 import { papelPodeAgendarPeloPainel } from '../../../../shared/permissoes.ts'
 import { bloquearHorario, desbloquearHorario } from '@/services/agendaService.ts'
@@ -19,9 +20,9 @@ import { GradeDoDia } from './GradeDoDia.tsx'
 import { expedienteDaBarbearia } from './gradeDaAgenda.ts'
 import { ItemDaAgenda } from './ItemDaAgenda.tsx'
 import { ModalDeAgendamentoDaEquipe } from './ModalDeAgendamentoDaEquipe.tsx'
-import { agruparPorDia, contarDoDia, estaPendente, somarDiasDaData, type FormaDaAgenda, type VisaoDaAgenda } from './periodoDaAgenda.ts'
+import { agruparPorDia, contarDoDia, estaPendente, type FormaDaAgenda, type VisaoDaAgenda } from './periodoDaAgenda.ts'
 
-export interface VisaoProps {
+interface VisaoProps {
   visao: VisaoDaAgenda
   /** Dia e Semana desenham o dia em grade de horas ou em cartões; o Mês é sempre em cartões. */
   forma: FormaDaAgenda
@@ -179,7 +180,7 @@ function Mes(visao: VisaoProps) {
   return (
     <div className="space-y-3">
       {pendentesDoMes > 0 && <div className="flex justify-end"><Pendencias pendentes={pendentesDoMes} /></div>}
-      <CalendarioDoMes primeiroDia={visao.periodo.data} dias={visao.periodo.dias} hoje={visao.hoje} ultimoDiaAgendavel={somarDiasDaData(visao.hoje, visao.diasParaAgendar - 1)} porDia={porDia} aoEscolher={escolher} aoAgendar={papelPodeAgendarPeloPainel(papel) ? agendarEm : undefined} />
+      <CalendarioDoMes primeiroDia={visao.periodo.data} dias={visao.periodo.dias} hoje={visao.hoje} ultimoDiaAgendavel={somarDias(visao.hoje, visao.diasParaAgendar - 1)} porDia={porDia} aoEscolher={escolher} aoAgendar={papelPodeAgendarPeloPainel(papel) ? agendarEm : undefined} />
       {agendandoEm && <ModalDeAgendamentoDaEquipe data={agendandoEm} aoFechar={() => agendarEm(null)} aoCriar={visao.aoAlterar} />}
       {escolhido && <ModalDoDia data={escolhido} itens={porDia.get(escolhido) ?? []} visao={visao} aoFechar={() => escolher(null)} />}
     </div>
@@ -188,7 +189,7 @@ function Mes(visao: VisaoProps) {
 
 /** Dia escolhido na semana: o de hoje se estiver nela, senão o primeiro. */
 function diaInicial({ periodo, hoje }: VisaoProps): string {
-  const dias = Array.from({ length: periodo.dias }, (_, i) => somarDiasDaData(periodo.data, i))
+  const dias = Array.from({ length: periodo.dias }, (_, i) => somarDias(periodo.data, i))
   return dias.includes(hoje) ? hoje : (dias[0] ?? periodo.data)
 }
 
@@ -201,7 +202,7 @@ function diasComPendencia(visao: VisaoProps): Set<string> {
 /** Semana: uma aba por dia (domingo a sábado); a aba mostra o dia do mesmo jeito que a visão Dia. */
 function Semana(visao: VisaoProps) {
   const [escolhido, escolher] = useState<string | null>(null)
-  const dias = Array.from({ length: visao.periodo.dias }, (_, i) => somarDiasDaData(visao.periodo.data, i))
+  const dias = Array.from({ length: visao.periodo.dias }, (_, i) => somarDias(visao.periodo.data, i))
   const ativo = escolhido !== null && dias.includes(escolhido) ? escolhido : diaInicial(visao)
   const pendentes = diasComPendencia(visao)
   const diasComAviso = dias.map((data) => ({ data, aviso: pendentes.has(data) ? 'tem agendamento para confirmar' : undefined }))

@@ -1,3 +1,4 @@
+import { diasDoMes, primeiroDiaDoMes, somarDias } from '../../../../shared/calendario.ts'
 import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
 
 export type VisaoDaAgenda = 'dia' | 'semana' | 'mes'
@@ -5,23 +6,9 @@ export type VisaoDaAgenda = 'dia' | 'semana' | 'mes'
 /** Como Dia e Semana desenham o dia: horas na grade (como o Google Agenda) ou cartões em lista. */
 export type FormaDaAgenda = 'grade' | 'lista'
 
-const MS_POR_DIA = 24 * 60 * 60_000
-
-/** `somarDiasDaData('2026-11-30', 1)` é "2026-12-01". Conta em UTC para o fuso do aparelho não puxar o dia. */
-export function somarDiasDaData(data: string, dias: number): string {
-  const [ano = 0, mes = 1, dia = 1] = data.split('-').map(Number)
-  return new Date(Date.UTC(ano, mes - 1, dia) + dias * MS_POR_DIA).toISOString().slice(0, 10)
-}
-
 /** Data de calendário ("AAAA-MM-DD") de um instante ISO no fuso da barbearia. */
 export function dataNoFuso(iso: string, fuso: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
-}
-
-/** Quantos dias tem o mês de uma data "AAAA-MM-DD". */
-function diasDoMes(data: string): number {
-  const [ano = 0, mes = 1] = data.split('-').map(Number)
-  return new Date(Date.UTC(ano, mes, 0)).getUTCDate()
 }
 
 /** Quantos dias a Semana mostra: o dia escolhido (hoje) e os 6 seguintes. */
@@ -36,9 +23,8 @@ export function periodoDaVisao(visao: VisaoDaAgenda, data: string): { data: stri
 
 /** Para onde o botão anterior/próximo leva: um dia, uma semana ou um mês (no mês, o dia vira o 1º do mês vizinho). */
 export function moverData(visao: VisaoDaAgenda, data: string, sentido: -1 | 1): string {
-  if (visao !== 'mes') return somarDiasDaData(data, sentido * (visao === 'dia' ? 1 : 7))
-  const [ano = 0, mes = 1] = data.split('-').map(Number)
-  return new Date(Date.UTC(ano, mes - 1 + sentido, 1)).toISOString().slice(0, 10)
+  if (visao !== 'mes') return somarDias(data, sentido * (visao === 'dia' ? 1 : 7))
+  return primeiroDiaDoMes(data, sentido)
 }
 
 /** Agrupa por dia (no fuso da barbearia) em ordem cronológica; dentro do dia, por horário de início. */
@@ -79,7 +65,7 @@ export const ehCancelado = (agendamento: Pick<AgendamentoPainelDto, 'status'>): 
  * e o que passa disso, no Mês. Dá a bolinha de cada aba.
  */
 export function avisosDasVisoes(diasComPendencia: readonly string[], hoje: string): Record<VisaoDaAgenda, boolean> {
-  const fim = somarDiasDaData(hoje, DIAS_DA_SEMANA)
+  const fim = somarDias(hoje, DIAS_DA_SEMANA)
   const naSemana = (dia: string) => dia >= hoje && dia < fim
   return {
     dia: diasComPendencia.includes(hoje),

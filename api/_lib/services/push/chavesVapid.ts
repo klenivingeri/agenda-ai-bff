@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto'
 
-export interface ChavesVapid {
+interface ChavesVapid {
   publica: string
   privada: string
 }

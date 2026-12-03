@@ -48,7 +48,7 @@ export function lerTelefone(valor: unknown): string {
   return lerTextoNoFormato(valor, 'telefone', new RegExp(`^\\d{${minimo},${maximo}}$`), `só dígitos com código do país (${minimo} a ${maximo} dígitos)`)
 }
 
-export function lerInicio(valor: unknown): string {
+function lerInicio(valor: unknown): string {
   const data = typeof valor === 'string' ? new Date(valor) : null
   if (data && !Number.isNaN(data.getTime())) return data.toISOString()
   throw campoInvalido('inicio', valor, 'início em ISO 8601 (ex.: 2026-12-24T12:00:00.000Z)')

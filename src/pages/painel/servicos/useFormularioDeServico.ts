@@ -6,7 +6,7 @@ import { editarServico, incluirServico } from '@/services/catalogoService.ts'
 import { useComSessaoVencida } from '@/sessao/useComSessaoVencida.ts'
 import { camposDoServico, paraServicoPedido, type CamposDoServico } from './camposDoServico.ts'
 
-export interface FormularioDeServico {
+interface FormularioDeServico {
   campos: CamposDoServico
   mudar: (parcial: Partial<CamposDoServico>) => void
   envio: EnvioDeFormulario

@@ -3,7 +3,7 @@ import { recebeAvisos } from '../agendamento/pendencias.ts'
 import { enviarAviso, type DependenciasDePush } from './envio.ts'
 
 /** O agendamento que o cliente acabou de criar, como a rota o conhece. */
-export interface NovoAgendamento {
+interface NovoAgendamento {
   tenant: string
   nomeDoCliente: string
   /** ISO do início do primeiro atendimento. */

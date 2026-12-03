@@ -4,7 +4,7 @@ import { useToast } from '@/components/ui/toastContext.ts'
 /** Quanto a linha vermelha leva para atravessar a grade: curto, porque é para emergência. Só no fim o bloqueio vai ao banco. */
 export const DURACAO_DO_BLOQUEIO_MS = 1200
 
-export type AcaoDeBloqueio = 'bloquear' | 'desbloquear'
+type AcaoDeBloqueio = 'bloquear' | 'desbloquear'
 
 /** A hora cheia (minutos desde 00:00) em que a linha está carregando, e o que acontece quando ela chegar ao fim. */
 export interface BloqueioPendente {

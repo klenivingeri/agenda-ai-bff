@@ -12,7 +12,7 @@ export interface PropsDaAba {
   mudar: (parcial: Partial<CamposDaConfiguracao>) => void
 }
 
-export interface FormularioDaConfiguracao extends PropsDaAba {
+interface FormularioDaConfiguracao extends PropsDaAba {
   envio: EnvioDeFormulario
 }
 

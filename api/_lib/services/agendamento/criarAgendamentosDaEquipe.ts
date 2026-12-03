@@ -31,7 +31,7 @@ function barbeiroForaDaAgenda(indice: number, pedido: AgendamentoDaEquipePedidoD
   return new ErroHttp(404, 'BARBEIRO_NAO_ENCONTRADO', `Pessoa ${indice + 1} (${pedido.nome}): barbeiro ${JSON.stringify(pedido.barbeiroId)} não atende nesta barbearia (recebido: id fora dos barbeiros ativos que atendem).`)
 }
 
-export interface Catalogos {
+interface Catalogos {
   barbeiros: ReadonlyMap<string, MembroEquipeDoc>
   servicos: ReadonlyMap<string, ServicoDoc>
   fuso: string

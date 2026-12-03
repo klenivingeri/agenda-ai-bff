@@ -6,7 +6,7 @@ import { editarCategoria, incluirCategoria } from '@/services/catalogoService.ts
 import { useComSessaoVencida } from '@/sessao/useComSessaoVencida.ts'
 import { camposDaCategoria, paraCategoriaPedido, type CamposDaCategoria } from './camposDaCategoria.ts'
 
-export interface FormularioDeCategoria {
+interface FormularioDeCategoria {
   campos: CamposDaCategoria
   mudar: (parcial: Partial<CamposDaCategoria>) => void
   envio: EnvioDeFormulario

@@ -5,7 +5,7 @@ import { ErroHttp } from '../http/ErroHttp.ts'
 export type Objeto = Record<string, unknown>
 
 /** Mostra o valor recebido na mensagem de erro, sem despejar textos enormes. */
-export function descrever(recebido: unknown): string {
+function descrever(recebido: unknown): string {
   if (recebido === undefined) return 'ausente'
   if (typeof recebido === 'string') return JSON.stringify(recebido.length > 40 ? `${recebido.slice(0, 40)}…` : recebido)
   if (typeof recebido === 'number' || typeof recebido === 'boolean' || recebido === null) return String(recebido)

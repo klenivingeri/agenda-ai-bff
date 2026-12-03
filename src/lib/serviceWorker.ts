@@ -10,7 +10,7 @@ export function registrarServiceWorker(): void {
   })
 }
 
-export const CHAVE_ULTIMA_RECARGA_POR_VERSAO = 'app:recarga-por-versao'
+const CHAVE_ULTIMA_RECARGA_POR_VERSAO = 'app:recarga-por-versao'
 const INTERVALO_MINIMO_ENTRE_RECARGAS_MS = 60_000
 
 /** Recarrega no máximo uma vez por minuto: se o arquivo continua faltando depois da recarga, não entra em laço. */

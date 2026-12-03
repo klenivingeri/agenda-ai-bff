@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 
 export type TipoDeToast = 'sucesso' | 'erro' | 'info'
 
-export interface ContextoDeToast {
+interface ContextoDeToast {
   mostrar(tipo: TipoDeToast, mensagem: string): void
 }
 

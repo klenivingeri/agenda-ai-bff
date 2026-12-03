@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { IconeWhatsapp } from './IconeWhatsapp.tsx'
+import { IconeWhatsapp } from '@/components/IconeWhatsapp.tsx'
 import { FUNCIONARIOS_ILIMITADOS, PLANOS_DA_ASSINATURA, VALORES_PADRAO, mensalidadeEmCentavos } from '../../../shared/assinatura.ts'
 import { formatarPreco } from '@/lib/formatacao.ts'
 import { BotaoDeLink, CartaoDeVidro, SecaoDaPagina, TituloDaSecao } from './blocos.tsx'
@@ -33,7 +33,7 @@ export function Planos({ teste }: { teste: string }) {
       <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">{PLANOS_DA_ASSINATURA.map((plano) => <CartaoDePlano key={plano.nome} {...plano} />)}</div>
       <div className="mt-10 flex flex-col items-center gap-4 text-center">
         <p className="text-lg font-semibold text-teal-300">{DIAS_DE_TESTE} dias de teste para você conhecer antes de pagar.</p>
-        <BotaoDeLink href={teste} target="_blank" rel="noreferrer"><IconeWhatsapp className="h-5 w-5" /> Entrar em contato e pedir o teste</BotaoDeLink>
+        <BotaoDeLink href={teste} target="_blank" rel="noreferrer"><IconeWhatsapp className="h-5 w-5 fill-current" /> Entrar em contato e pedir o teste</BotaoDeLink>
       </div>
     </SecaoDaPagina>
   )

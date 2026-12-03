@@ -2,7 +2,7 @@ import type { AssinaturaDto } from '../../shared/contracts.ts'
 
 const DIA_MS = 24 * 60 * 60 * 1000
 
-export interface SituacaoDaAssinatura {
+interface SituacaoDaAssinatura {
   vencida: boolean
   /** Dias até o fim (o último dia conta); `0` no próprio dia e negativo depois de vencida. */
   diasRestantes: number

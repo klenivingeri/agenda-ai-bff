@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
-import { agruparPorDia, contarDoDia, dataNoFuso, filtrarCancelados, filtrarPorBarbeiro, moverData, periodoDaVisao, somarDiasDaData } from './periodoDaAgenda.ts'
+import { agruparPorDia, contarDoDia, dataNoFuso, filtrarCancelados, filtrarPorBarbeiro, moverData, periodoDaVisao } from './periodoDaAgenda.ts'
 
 function agendamento(codigo: string, inicio: string, barbeiroId: string | null = 'b1', barbeiroNome = 'João'): AgendamentoPainelDto {
   const bloco = { pessoa: 'Eu', barbeiroId, barbeiroNome, inicio, fim: inicio, servicos: [] }
@@ -30,8 +30,7 @@ describe('moverData', () => {
 })
 
 describe('datas', () => {
-  it('soma dias atravessando o mês e lê o dia no fuso da barbearia, não no do aparelho', () => {
-    expect(somarDiasDaData('2026-11-30', 1)).toBe('2026-12-01')
+  it('lê o dia no fuso da barbearia, não no do aparelho', () => {
     expect(dataNoFuso('2026-11-23T01:00:00Z', 'America/Sao_Paulo')).toBe('2026-11-22')
   })
 })

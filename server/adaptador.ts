@@ -5,7 +5,7 @@ import { ErroHttp } from '../api/_lib/http/ErroHttp.ts'
 /** Ponte entre o `node:http` e o `fetch` padrão da web: o BFF recebe o mesmo `Request` e devolve o mesmo `Response` da web. */
 
 /** Nenhuma rota da API recebe corpo maior que isto (o maior é a configuração do painel, poucos KB). */
-export const LIMITE_DO_CORPO_BYTES = 100 * 1024
+const LIMITE_DO_CORPO_BYTES = 100 * 1024
 
 const corpoGrande = () => new ErroHttp(413, 'CORPO_GRANDE', `Corpo maior que ${LIMITE_DO_CORPO_BYTES / 1024} KB.`)
 

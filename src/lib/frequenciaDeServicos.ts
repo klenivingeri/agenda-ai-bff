@@ -1,5 +1,6 @@
 import type { AtendimentosDoDiaDto, AtendimentosDoMesDto } from '../../shared/contracts.ts'
-import { descreverDia, diaDaSemana } from './dias.ts'
+import { diaDaSemana, diasDoMes, primeiroDiaDoMes, somarDias } from '../../shared/calendario.ts'
+import { descreverDia } from './dias.ts'
 
 /** `dia` só existe no perfil de quem atende (pagar o funcionário no fim do dia); as estatísticas de serviços usam semana, mês e ano. */
 export type VisaoDaFrequencia = 'dia' | 'semana' | 'mes' | 'ano'
@@ -25,13 +26,6 @@ const DIAS_CURTOS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] as const
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] as const
 const NOME_DO_MES = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', month: 'long', year: 'numeric' })
 
-/** Contas de calendário em UTC: a data já é do fuso da barbearia, e o fuso do aparelho não pode puxar o dia. */
-function somarDias(data: string, dias: number): string {
-  const [ano = 0, mes = 1, dia = 1] = data.split('-').map(Number)
-  return new Date(Date.UTC(ano, mes - 1, dia + dias)).toISOString().slice(0, 10)
-}
-
-const diasDoMes = (ano: number, mes: number): number => new Date(Date.UTC(ano, mes, 0)).getUTCDate()
 const doisDigitos = (numero: number): string => String(numero).padStart(2, '0')
 const diaEMes = (data: string): string => `${data.slice(8, 10)}/${data.slice(5, 7)}`
 
@@ -62,11 +56,10 @@ function periodoDaSemana(ancora: string, quantidades: Quantidades, hoje: string)
 }
 
 function periodoDoMes(ancora: string, quantidades: Quantidades, hoje: string): PeriodoDaFrequencia {
-  const [ano = 0, mes = 1] = ancora.split('-').map(Number)
-  const inicio = `${ano}-${doisDigitos(mes)}-01`
-  const quantos = diasDoMes(ano, mes)
-  const titulo = NOME_DO_MES.format(new Date(Date.UTC(ano, mes - 1, 1)))
-  return { titulo, inicio, fim: `${ano}-${doisDigitos(mes)}-${doisDigitos(quantos)}`, barras: barrasDosDias(inicio, quantos, quantidades, hoje, (indice) => String(indice + 1)) }
+  const inicio = primeiroDiaDoMes(ancora)
+  const quantos = diasDoMes(ancora)
+  const titulo = NOME_DO_MES.format(new Date(`${inicio}T00:00:00Z`))
+  return { titulo, inicio, fim: `${inicio.slice(0, 8)}${doisDigitos(quantos)}`, barras: barrasDosDias(inicio, quantos, quantidades, hoje, (indice) => String(indice + 1)) }
 }
 
 /** `dosMeses`: totais dos meses fechados que só existem somados (os de antes do detalhe por dia). */
@@ -96,10 +89,8 @@ export function periodoDaFrequencia(dias: readonly Pick<AtendimentosDoDiaDto, 'd
 
 /** Um dia dentro do período anterior (`passo` -1) ou do seguinte (`passo` 1) na mesma visão. */
 export function moverPeriodo(ancora: string, visao: VisaoDaFrequencia, passo: -1 | 1): string {
-  const [ano = 0, mes = 1] = ancora.split('-').map(Number)
   if (visao === 'dia') return somarDias(ancora, passo)
   if (visao === 'semana') return somarDias(ancora, passo * 7)
-  if (visao === 'ano') return `${ano + passo}-01-01`
-  const indice = ano * 12 + (mes - 1) + passo
-  return `${Math.floor(indice / 12)}-${doisDigitos((indice % 12) + 1)}-01`
+  if (visao === 'ano') return `${Number(ancora.slice(0, 4)) + passo}-01-01`
+  return primeiroDiaDoMes(ancora, passo)
 }

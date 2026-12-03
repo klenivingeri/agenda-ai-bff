@@ -1,6 +1,6 @@
 import type { StorageService } from '@/services/storageService.ts'
 
-export const CHAVE_CONVITE_DISPENSADO = 'app:convite-instalar-dispensado'
+const CHAVE_CONVITE_DISPENSADO = 'app:convite-instalar-dispensado'
 
 /** `nenhum`: nada a oferecer. `nativo`: o navegador entrega o diálogo de instalação. `ios`: só dá para ensinar o caminho pelo menu Compartilhar. */
 export type ConviteDeInstalacao = 'nenhum' | 'nativo' | 'ios'

@@ -14,7 +14,7 @@ interface CatalogoLido {
 }
 
 /** A versão é um hash do conteúdo: só muda quando algo que o cliente vê muda, e o navegador só troca a cópia nesse caso. */
-export function calcularVersao(conteudo: SiteSemVersao): string {
+function calcularVersao(conteudo: SiteSemVersao): string {
   return createHash('sha1').update(JSON.stringify(conteudo)).digest('hex').slice(0, 12)
 }
 

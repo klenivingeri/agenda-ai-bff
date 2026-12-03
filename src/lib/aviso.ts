@@ -1,7 +1,7 @@
 import type { AvisoDto } from '../../shared/contracts.ts'
 import type { StorageService } from '@/services/storageService.ts'
 
-export const CHAVE_AVISO_VISTO = 'app:aviso-visto'
+const CHAVE_AVISO_VISTO = 'app:aviso-visto'
 
 /** Quanto o banner fica na tela antes de sumir sozinho (docs/explore.md, 8.7). */
 export const DURACAO_DO_AVISO_MS = 10_000

@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react'
-import { IconeWhatsapp } from './IconeWhatsapp.tsx'
+import { IconeWhatsapp } from '@/components/IconeWhatsapp.tsx'
 import { BotaoDeLink } from './blocos.tsx'
 import { MaquetePainel } from './maquetes/MaquetePainel.tsx'
 import { MaqueteCelular } from './maquetes/MaqueteCelular.tsx'
@@ -28,7 +28,7 @@ function Chamada({ orcamento }: { orcamento: string }) {
         Com o Eniv você é dono: <span className="text-teal-300">o nome do seu negócio é o nome do seu site</span>, e isso deixa tudo mais profissional.
       </p>
       <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-        <BotaoDeLink href={orcamento} target="_blank" rel="noreferrer"><IconeWhatsapp className="h-5 w-5" /> Pedir orçamento</BotaoDeLink>
+        <BotaoDeLink href={orcamento} target="_blank" rel="noreferrer"><IconeWhatsapp className="h-5 w-5 fill-current" /> Pedir orçamento</BotaoDeLink>
         <BotaoDeLink href="#como-funciona" variante="secundario">Ver como funciona <ArrowRight aria-hidden="true" className="h-5 w-5" /></BotaoDeLink>
       </div>
     </div>

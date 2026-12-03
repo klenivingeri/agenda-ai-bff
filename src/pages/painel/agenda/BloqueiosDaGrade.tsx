@@ -5,7 +5,7 @@ import { ALTURA_DA_HORA, rotuloDaHora } from './gradeDaAgenda.ts'
 import { DURACAO_DO_BLOQUEIO_MS, type BloqueioPendente } from './useToqueDeBloqueio.ts'
 
 /** `bloqueando`/`desbloqueando`: a linha está carregando; `bloqueado`: o horário já está bloqueado no banco. */
-export type EstadoDaFaixa = 'bloqueando' | 'desbloqueando' | 'bloqueado'
+type EstadoDaFaixa = 'bloqueando' | 'desbloqueando' | 'bloqueado'
 
 const ATRASO_PARA_ANIMAR_MS = 20
 /** Lado do botão de bloquear, em px (h-5 w-5). */
@@ -32,7 +32,7 @@ interface FaixaDoBloqueioProps {
  * A hora bloqueada, de ponta a ponta da grade. Carregando, o fundo vermelho avança e o sinal ainda
  * não aparece; quando o bloqueio é confirmado, o sinal entra. Ao desbloquear, o sinal some e o vermelho recua. Tocar desfaz ou cancela.
  */
-export function FaixaDoBloqueio({ topo, hora, estado, aoTocar }: FaixaDoBloqueioProps) {
+function FaixaDoBloqueio({ topo, hora, estado, aoTocar }: FaixaDoBloqueioProps) {
   const cheia = useLinhaCheia(estado)
   const carregando = estado !== 'bloqueado'
   const rotulo = estado === 'bloqueado' ? `Desbloquear ${hora}` : `Cancelar: ${hora}`

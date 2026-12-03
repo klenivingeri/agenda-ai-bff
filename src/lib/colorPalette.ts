@@ -4,13 +4,13 @@
  */
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/
 
-export interface Hsl {
+interface Hsl {
   h: number
   s: number
   l: number
 }
 
-export interface PaletaDaMarca {
+interface PaletaDaMarca {
   escuro: string
   base: string
   suave: string

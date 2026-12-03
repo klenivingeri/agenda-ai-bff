@@ -5,7 +5,7 @@ import { useValorComAtraso } from '@/hooks/useValorComAtraso.ts'
 import { buscarClientes } from '@/services/clientesService.ts'
 import { useRecursoDoPainel } from '../useRecursoDoPainel.ts'
 
-export interface ListaDeClientesBuscada {
+interface ListaDeClientesBuscada {
   recurso: Recurso<ClientesPaginaDto>
   /** O que está no campo de busca agora. */
   busca: string

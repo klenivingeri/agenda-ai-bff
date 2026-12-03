@@ -13,14 +13,14 @@ export class ErroDeApi extends Error {
   }
 }
 
-export interface OpcoesDeChamada {
+interface OpcoesDeChamada {
   metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   corpo?: unknown
   /** ID do navegador (`x-cliente-id`): o segredo do cliente sem login. */
   clienteId?: string
 }
 
-export interface ClienteApi {
+interface ClienteApi {
   chamar<Resposta>(caminho: string, opcoes?: OpcoesDeChamada): Promise<Resposta>
 }
 

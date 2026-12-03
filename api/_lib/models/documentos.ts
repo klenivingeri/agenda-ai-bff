@@ -107,13 +107,13 @@ export interface ServicoDoc {
   perguntas: PerguntaServicoDoc[]
 }
 
-export interface FolgaDoc {
+interface FolgaDoc {
   /** Dia da folga, "AAAA-MM-DD" no fuso da barbearia. */
   data: string
   motivo: string
 }
 
-export interface PermissoesDoc {
+interface PermissoesDoc {
   recebeAvisos: boolean
 }
 

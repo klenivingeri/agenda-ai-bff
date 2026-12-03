@@ -3,7 +3,7 @@ import { ErroHttp } from '../../http/ErroHttp.ts'
 import type { RespostaReservadaDoc, ServicoDoc, ServicoReservadoDoc } from '../../models/documentos.ts'
 
 /** Serviços como ficaram na reserva de uma pessoa, com a duração dela. */
-export interface PessoaCalculada {
+interface PessoaCalculada {
   pessoa: string
   servicos: ServicoReservadoDoc[]
   duracaoMin: number

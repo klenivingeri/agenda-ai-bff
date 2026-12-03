@@ -1,14 +1,14 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 /** O que o cookie guarda. O papel NÃO vai junto: é lido do banco a cada requisição, para trocar de papel ou desativar valer na hora. */
-export interface DadosDaSessao {
+interface DadosDaSessao {
   membroId: string
   tenant: string
   /** Segundos desde 1970. */
   expiraEm: number
 }
 
-export type LeituraDoToken = { estado: 'valida'; dados: DadosDaSessao } | { estado: 'expirada' } | { estado: 'invalida' }
+type LeituraDoToken = { estado: 'valida'; dados: DadosDaSessao } | { estado: 'expirada' } | { estado: 'invalida' }
 
 export const DURACAO_DA_SESSAO_SEGUNDOS = 12 * 60 * 60
 

@@ -4,12 +4,13 @@ import type { AgendamentoDoc, ClienteDoc, MembroEquipeDoc } from '../../models/d
 import type { Repositorios } from '../../repositories/contratos.ts'
 import { decifrar } from '../cifra.ts'
 import { clienteVerificado } from '../cliente/verificacao.ts'
-import { dataLocalDe, instanteDeHoraLocal, somarDias } from '../disponibilidade/tempoLocal.ts'
+import { somarDias } from '../../../../shared/calendario.ts'
+import { dataLocalDe, instanteDeHoraLocal } from '../disponibilidade/tempoLocal.ts'
 import { nomesDaEquipe, paraAgendamentoPainelDto } from '../mapeadores.ts'
 import { acoesDisponiveis, transicao } from './maquinaDeStatus.ts'
 import { contarPendencias, diasDasPendencias, recebeAvisos } from './pendencias.ts'
 
-export interface DependenciasDaAgenda {
+interface DependenciasDaAgenda {
   repositorios: Repositorios
   chaveDeDados: string | undefined
   agora: Date

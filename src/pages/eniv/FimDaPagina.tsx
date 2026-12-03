@@ -1,5 +1,5 @@
 import { Check, ShieldCheck } from 'lucide-react'
-import { IconeWhatsapp } from './IconeWhatsapp.tsx'
+import { IconeWhatsapp } from '@/components/IconeWhatsapp.tsx'
 import { BotaoDeLink, CartaoDeVidro, SecaoDaPagina, TituloDaSecao } from './blocos.tsx'
 import { MarcaDoEniv } from './Cabecalho.tsx'
 import { FATOS_DE_SEGURANCA, RECURSOS, type ItemComIcone } from './conteudo.ts'
@@ -48,7 +48,7 @@ export function ChamadaFinal({ teste }: { teste: string }) {
         <h2 className="mx-auto max-w-2xl text-3xl font-extrabold tracking-tight sm:text-5xl">Pronto para organizar a agenda do seu negócio?</h2>
         <p className="mx-auto mt-4 max-w-xl text-lg font-medium">Fale com a gente pelo WhatsApp e peça os 45 dias de teste, sem compromisso.</p>
         <BotaoDeLink href={teste} target="_blank" rel="noreferrer" variante="secundario" className="mt-8 bg-neutral-950 text-white ring-0 hover:bg-neutral-800">
-          <IconeWhatsapp className="h-5 w-5" /> Solicitar 45 dias de teste
+          <IconeWhatsapp className="h-5 w-5 fill-current" /> Solicitar 45 dias de teste
         </BotaoDeLink>
       </div>
     </SecaoDaPagina>

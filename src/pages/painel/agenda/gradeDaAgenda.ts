@@ -1,5 +1,6 @@
+import { diaDaSemana } from '../../../../shared/calendario.ts'
 import type { AgendamentoPainelDto, FuncionamentoDiaDto, HorarioSemanalDto } from '../../../../shared/contracts.ts'
-import { diaDaSemana, horaNoFuso } from '@/lib/dias.ts'
+import { horaNoFuso } from '@/lib/dias.ts'
 import { emMinutos } from './horasDoAgendamento.ts'
 import { dataNoFuso, ehCancelado } from './periodoDaAgenda.ts'
 
@@ -17,7 +18,7 @@ export interface Intervalo {
   fim: number
 }
 
-export interface Coluna {
+interface Coluna {
   coluna: number
   colunas: number
 }

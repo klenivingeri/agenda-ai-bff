@@ -6,7 +6,7 @@ import { tenantValido } from '../tenant.ts'
 export const PASTA_PADRAO_DE_MARCA = '_default'
 
 /** Os únicos arquivos servidos por `/api/site/marca/:arquivo`, com o tipo de cada um. A lista fechada impede ler caminhos fora de `branding/`. */
-export const TIPOS_DOS_ARQUIVOS_DE_MARCA: Readonly<Record<string, string>> = {
+const TIPOS_DOS_ARQUIVOS_DE_MARCA: Readonly<Record<string, string>> = {
   'icon-192.png': 'image/png',
   'icon-512.png': 'image/png',
   'icon-maskable-512.png': 'image/png',
@@ -15,7 +15,7 @@ export const TIPOS_DOS_ARQUIVOS_DE_MARCA: Readonly<Record<string, string>> = {
   'apple-touch-icon.png': 'image/png',
 }
 
-export interface ArquivoDeMarca {
+interface ArquivoDeMarca {
   bytes: Uint8Array
   tipo: string
 }

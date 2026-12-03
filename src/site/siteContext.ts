@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { SitePublicoDto } from '../../shared/contracts.ts'
 
-export interface ContextoDoSite {
+interface ContextoDoSite {
   site: SitePublicoDto
   /**
    * `true` quando este `site` veio do servidor agora; `false` quando é a cópia guardada no navegador

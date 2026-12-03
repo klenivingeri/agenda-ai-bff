@@ -10,7 +10,7 @@ export interface ItemDoPainel {
 }
 
 /** Itens do menu do painel. Quais aparecem para cada papel (admin, gerente, barbeiro) vem de `papelPodeAcessar` (ver `useItensDoPainel`). */
-export const ITENS_PAINEL: readonly ItemDoPainel[] = [
+const ITENS_PAINEL: readonly ItemDoPainel[] = [
   { pagina: 'agenda', rota: '/painel', rotulo: 'Agenda', icone: CalendarDays },
   { pagina: 'clientes', rota: '/painel/clientes', rotulo: 'Clientes', icone: Contact },
   { pagina: 'servicos', rota: '/painel/servicos', rotulo: 'Serviços', icone: Scissors },

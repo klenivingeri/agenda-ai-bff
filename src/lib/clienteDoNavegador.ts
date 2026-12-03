@@ -1,6 +1,6 @@
 import type { StorageService } from '@/services/storageService.ts'
 
-export const CHAVE_ID_DO_NAVEGADOR = 'app:cliente:v1'
+const CHAVE_ID_DO_NAVEGADOR = 'app:cliente:v1'
 export const CHAVE_CONTATO = 'app:contato:v1'
 
 const FORMATO_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

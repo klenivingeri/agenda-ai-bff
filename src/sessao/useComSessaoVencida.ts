@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { ErroDeApi } from '@/services/apiClient.ts'
 import { useSessao } from './sessaoContext.ts'
 
-export type ExecutarComSessao = <Resultado>(tarefa: () => Promise<Resultado>) => Promise<Resultado>
+type ExecutarComSessao = <Resultado>(tarefa: () => Promise<Resultado>) => Promise<Resultado>
 
 /**
  * Roda uma chamada ao BFF e, se ela voltar 401 (sessão vencida no meio do uso), recarrega a sessão:

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { NOME_PADRAO_DO_APP } from './manifest.ts'
 
 /** O build renomeia `dist/index.html` para este nome (vite.config.ts) para que `/` caia na função e não no arquivo estático. */
-export const ARQUIVO_HTML_DO_APP = 'app.html'
+const ARQUIVO_HTML_DO_APP = 'app.html'
 
 const escapar = (texto: string): string =>
   texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -11,7 +11,7 @@ const escapar = (texto: string): string =>
 /** Descrição da página do Eniv (a empresa) ao compartilhar o link. */
 export const DESCRICAO_DO_ENIV = 'Agenda online para o seu negócio: seus clientes marcam o horário sozinhos e você controla tudo num painel simples e seguro.'
 
-export const descricaoDoCompartilhamento = (nome: string | null): string =>
+const descricaoDoCompartilhamento = (nome: string | null): string =>
   nome ? `Agende o seu horário na ${nome}: escolha os serviços e reserve em poucos toques.` : 'Escolha os serviços e agende o seu horário na barbearia.'
 
 /** Etiquetas Open Graph: WhatsApp, Telegram e afins leem o HTML cru (sem rodar JS), então o nome e a imagem têm de estar aqui. */

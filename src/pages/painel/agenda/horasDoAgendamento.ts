@@ -1,5 +1,5 @@
+import { diaDaSemana } from '../../../../shared/calendario.ts'
 import type { BarbeiroPublicoDto, FuncionamentoDiaDto, GradeMinutos, IntervaloDoDiaDto } from '../../../../shared/contracts.ts'
-import { diaDaSemana } from '@/lib/dias.ts'
 
 const MIN_POR_DIA = 24 * 60
 const DIA_INTEIRO: IntervaloDoDiaDto = { inicio: '00:00', fim: '23:59' }
@@ -18,7 +18,7 @@ function expedienteDoDia(barbeiro: BarbeiroPublicoDto | undefined, funcionamento
   return { expediente: funcionamento.find((dia) => dia.diaSemana === diaSemana)?.expediente ?? DIA_INTEIRO, almoco: null }
 }
 
-export interface EntradaDasHoras {
+interface EntradaDasHoras {
   barbeiro: BarbeiroPublicoDto | undefined
   funcionamento: readonly FuncionamentoDiaDto[]
   /** "AAAA-MM-DD" */

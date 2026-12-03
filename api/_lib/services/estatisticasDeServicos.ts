@@ -3,13 +3,14 @@ import { MESES_COM_DETALHE_POR_DIA, type AtendimentosDoDiaDto, type Atendimentos
 import { ErroHttp } from '../http/ErroHttp.ts'
 import type { AgendamentoDoc, EstatisticaMensalDoc, ServicoDoMesDoc } from '../models/documentos.ts'
 import type { Repositorios } from '../repositories/contratos.ts'
-import { dataLocalDe, instanteDeHoraLocal, somarDias } from './disponibilidade/tempoLocal.ts'
+import { primeiroDiaDoMes, somarDias } from '../../../shared/calendario.ts'
+import { dataLocalDe, instanteDeHoraLocal } from './disponibilidade/tempoLocal.ts'
 
 /** Até onde buscar concluídos com data futura: mais que a antecedência máxima de qualquer agendamento. */
 const LIMITE_DE_DIAS_A_FRENTE = 366
 
 /** Uma unidade atendida: um serviço de uma pessoa, no dia local em que o bloco começou. `barbeiroId` é de quem atendeu (nulo se foi liberado depois). */
-export interface Atendimento {
+interface Atendimento {
   dia: string
   barbeiroId: string | null
   servicoId: string
@@ -29,16 +30,12 @@ const mesDe = (dia: string): string => dia.slice(0, 7)
 
 /** `proximoMes('2026-12')` é '2027-01'. */
 function proximoMes(mes: string): string {
-  const [ano = 0, numero = 1] = mes.split('-').map(Number)
-  const indice = ano * 12 + numero
-  return `${Math.floor(indice / 12)}-${String((indice % 12) + 1).padStart(2, '0')}`
+  return primeiroDiaDoMes(`${mes}-01`, 1).slice(0, 7)
 }
 
 /** Primeiro dia do mês de `meses` meses antes do mês de `hoje`. `primeiroDiaDoPeriodo('2026-11-22', 11)` é '2025-12-01'. */
 export function primeiroDiaDoPeriodo(hoje: string, meses: number): string {
-  const [ano = 0, mes = 1] = hoje.split('-').map(Number)
-  const indice = ano * 12 + (mes - 1) - meses
-  return `${Math.floor(indice / 12)}-${String((indice % 12) + 1).padStart(2, '0')}-01`
+  return primeiroDiaDoMes(hoje, -meses)
 }
 
 /**

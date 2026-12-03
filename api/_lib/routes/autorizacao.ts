@@ -4,7 +4,7 @@ import type { MembroEquipeDoc } from '../models/documentos.ts'
 import type { Repositorios } from '../repositories/contratos.ts'
 import { exigirAcessoAPagina, membroDaSessao } from '../services/autenticacao.ts'
 
-export interface AcessoAutorizado {
+interface AcessoAutorizado {
   membro: MembroEquipeDoc
   repositorios: Repositorios
 }

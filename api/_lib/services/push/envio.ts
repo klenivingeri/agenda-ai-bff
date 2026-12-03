@@ -11,7 +11,7 @@ export interface AvisoDePush {
   url: string
 }
 
-export interface ChavesDeEnvio {
+interface ChavesDeEnvio {
   publica: string
   privada: string
   /** Contato exigido pelo padrão VAPID (`mailto:...`). */
@@ -39,7 +39,7 @@ export const transportarPorWebPush: TransportePush = async (inscricao, aviso, ch
 }
 
 /** O par da própria barbearia (privada cifrada no banco); na falta dele, o do ambiente. Sem par completo ou sem contato, não há envio. */
-export function resolverChavesDeEnvio(barbearia: BarbeariaDoc | null, ambiente: Ambiente): ChavesDeEnvio | null {
+function resolverChavesDeEnvio(barbearia: BarbeariaDoc | null, ambiente: Ambiente): ChavesDeEnvio | null {
   const assunto = ambiente.vapidSubject
   if (!assunto) return null
   if (barbearia?.vapidPublicKey && barbearia.vapidPrivadaCifrada) {

@@ -5,12 +5,12 @@ import type { IncomingMessage } from 'node:http'
  * Cada "balde" (ex.: login) tem a própria contagem, para o login não consumir a cota de leitura e vice-versa.
  */
 
-export interface RegraDeLimite {
+interface RegraDeLimite {
   limite: number
   janelaMs: number
 }
 
-export interface ResultadoDoLimite {
+interface ResultadoDoLimite {
   permitido: boolean
   /** Segundos até a janela reabrir (só faz sentido quando bloqueado). */
   esperarSegundos: number

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BarbeiroPublicoDto, DiaDeHorariosDto } from '../../shared/contracts.ts'
-import { diaDaSemana, rotuloDoDia } from './dias.ts'
+import { rotuloDoDia } from './dias.ts'
 import { diaFechado, proximoDiaComVaga, semanaSemVagas } from './horarios.ts'
 import { linkDoWhatsapp } from './whatsapp.ts'
 
@@ -13,15 +13,6 @@ const barbeiro = (id: string, dias: number[]): BarbeiroPublicoDto => ({
 const dia = (data: string, horas: string[]): DiaDeHorariosDto => ({ data, horarios: horas.map((hora) => ({ inicio: `${data}T${hora}`, hora, barbeiroIds: [] })) })
 
 describe('dias', () => {
-  it('descobre o dia da semana pela data (22/11/2026 é domingo)', () => {
-    expect(diaDaSemana('2026-11-22')).toBe(0)
-    expect(diaDaSemana('2026-11-25')).toBe(3)
-  })
-
-  it('data fora do formato lança erro com o valor recebido', () => {
-    expect(() => diaDaSemana('22/11/2026')).toThrow('"22/11/2026"')
-  })
-
   it('rotula Hoje, Amanhã e depois o dia da semana', () => {
     expect(rotuloDoDia('2026-11-21', 0)).toBe('Hoje 21/11')
     expect(rotuloDoDia('2026-11-22', 1)).toBe('Amanhã 22/11')

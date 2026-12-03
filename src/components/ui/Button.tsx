@@ -23,7 +23,7 @@ export function classesDoBotao(variante: keyof typeof VARIANTES = 'primario', ta
   return cn(BASE, VARIANTES[variante], TAMANHOS[tamanho], className)
 }
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: keyof typeof VARIANTES
   tamanho?: keyof typeof TAMANHOS
   /** Mostra o spinner e ignora cliques, sem usar `disabled` (mantém o visual do botão). */

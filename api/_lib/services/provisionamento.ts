@@ -9,7 +9,7 @@ import { tenantValido } from './tenant.ts'
 const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const FORMATO_DOMINIO = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/
 
-export interface NovoTenant {
+interface NovoTenant {
   nome: string
   /** Opcional: slug em minúsculas (use o nome da pasta em `branding/`). Sem ele, gera um UUID. */
   tenant?: string
@@ -17,7 +17,7 @@ export interface NovoTenant {
   dominio?: string
 }
 
-export interface NovoAdmin {
+interface NovoAdmin {
   tenant: string
   nome: string
   /** E-mail da conta Google com que o admin vai entrar. */

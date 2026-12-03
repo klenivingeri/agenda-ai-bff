@@ -1,3 +1,4 @@
+import { primeiroDiaDoMes } from './calendario.ts'
 import type { StatusAgendamento } from './contracts.ts'
 
 /** Cliente na aba Clientes do painel. O telefone vem decifrado: só quem tem acesso à página o recebe. */
@@ -64,7 +65,5 @@ export const MESES_DA_FREQUENCIA = 6
  * Exemplo: `primeiroDiaDoPeriodo('2026-11-22')` é "2026-06-01".
  */
 export function primeiroDiaDoPeriodo(hoje: string, meses: number = MESES_DA_FREQUENCIA): string {
-  const [ano = 0, mes = 1] = hoje.split('-').map(Number)
-  const indice = ano * 12 + (mes - 1) - (meses - 1)
-  return `${Math.floor(indice / 12)}-${String((indice % 12) + 1).padStart(2, '0')}-01`
+  return primeiroDiaDoMes(hoje, -(meses - 1))
 }

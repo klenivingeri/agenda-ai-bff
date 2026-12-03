@@ -1,7 +1,7 @@
 import type { StorageService } from '@/services/storageService.ts'
 
 /** O site do cliente usa a cor da barbearia; o painel, a cor de quem está logado. Cada um guarda a sua. */
-export type EscopoDaMarca = 'site' | 'painel'
+type EscopoDaMarca = 'site' | 'painel'
 
 const CHAVES: Record<EscopoDaMarca, string> = { site: 'app:cor-site', painel: 'app:cor-painel' }
 

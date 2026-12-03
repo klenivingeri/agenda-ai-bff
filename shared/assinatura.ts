@@ -8,7 +8,7 @@ export type PeriodoDaAssinatura = (typeof PERIODOS_DA_ASSINATURA)[number]
 export const FUNCIONARIOS_ILIMITADOS = 9
 
 /** Valor mensal padrão do plano Ilimitado (Premium), fixo: não depende de quantos usuários a barbearia tem. O dono muda o valor em Configurações do painel. */
-export const PRECO_ILIMITADO_CENTAVOS = 10000
+const PRECO_ILIMITADO_CENTAVOS = 10000
 
 /**
  * Os planos pelo teto de funcionários (fora o admin). Usuários do plano = funcionários + 1 (o admin conta); o Premium vale de 5 a 10 usuários.

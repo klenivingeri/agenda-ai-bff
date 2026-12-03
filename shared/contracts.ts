@@ -441,7 +441,7 @@ export interface AgendamentosDaEquipeRespostaDto {
 }
 
 /** Cópia do que foi reservado: mudar o catálogo depois não altera o agendamento (docs/explore.md, 2.2). */
-export interface RespostaReservadaDto {
+interface RespostaReservadaDto {
   pergunta: string
   opcao: string
 }

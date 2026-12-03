@@ -3,7 +3,6 @@
  * horários do dia são minutos desde a meia-noite local. Instantes são milissegundos UTC.
  */
 
-const MS_POR_DIA = 24 * 60 * 60_000
 const formatadores = new Map<string, Intl.DateTimeFormat>()
 
 function formatadorDoFuso(fuso: string): Intl.DateTimeFormat {
@@ -51,18 +50,6 @@ export function instanteDeHoraLocal(data: string, minutos: number, fuso: string)
   const nominal = Date.UTC(ano, mes - 1, dia, 0, minutos)
   const aproximado = nominal - deslocamentoDoFuso(nominal, fuso)
   return nominal - deslocamentoDoFuso(aproximado, fuso)
-}
-
-/** `somarDias('2026-11-30', 1)` é `'2026-12-01'`. */
-export function somarDias(data: string, dias: number): string {
-  const [ano, mes, dia] = separarData(data)
-  return new Date(Date.UTC(ano, mes - 1, dia) + dias * MS_POR_DIA).toISOString().slice(0, 10)
-}
-
-/** 0 = domingo ... 6 = sábado, como em `HorarioSemanalDto`. */
-export function diaDaSemana(data: string): number {
-  const [ano, mes, dia] = separarData(data)
-  return new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay()
 }
 
 /** "HH:mm" -> minutos desde a meia-noite. */

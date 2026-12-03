@@ -1,16 +1,7 @@
+import { diaDaSemana } from '../../shared/calendario.ts'
 import type { FuncionamentoDiaDto } from '../../shared/contracts.ts'
 
 const NOMES_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
-
-/**
- * Dia da semana de uma data "AAAA-MM-DD" (0 = domingo ... 6 = sábado). A data já é do fuso da barbearia,
- * então a conta é feita em UTC para o fuso do aparelho não puxar o dia para o lado.
- */
-export function diaDaSemana(data: string): number {
-  const [ano, mes, dia] = data.split('-').map(Number)
-  if (!ano || !mes || !dia) throw new Error(`Data inválida (recebido: ${JSON.stringify(data)}). Formato esperado: "AAAA-MM-DD".`)
-  return new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay()
-}
 
 /**
  * Funcionamento de hoje no fuso da barbearia: "Hoje: 09:00 às 19:00" ou "Fechado hoje".

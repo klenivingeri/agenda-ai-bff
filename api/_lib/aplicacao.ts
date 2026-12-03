@@ -10,7 +10,7 @@ import { criarVerificadorGoogle, type VerificadorGoogle } from './services/googl
 import { ClienteMercadoPago, type ApiDeAssinaturas } from './services/mercadoPago.ts'
 import { transportarPorWebPush, type TransportePush } from './services/push/envio.ts'
 
-export interface DependenciasDaAplicacao {
+interface DependenciasDaAplicacao {
   ambiente: Ambiente
   obterRepositorios: () => Promise<Repositorios>
   rotas: TabelaDeRotas

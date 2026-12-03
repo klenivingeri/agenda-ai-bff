@@ -1,5 +1,5 @@
+import { diaDaSemana } from '../../shared/calendario.ts'
 import type { BarbeiroPublicoDto, DiaDeHorariosDto } from '../../shared/contracts.ts'
-import { diaDaSemana } from './dias.ts'
 
 const trabalhaNoDia = (barbeiro: BarbeiroPublicoDto, diaSemana: number): boolean =>
   barbeiro.horarios.some((horario) => horario.diaSemana === diaSemana && horario.expediente !== null)

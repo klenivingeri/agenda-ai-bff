@@ -2,11 +2,12 @@ import type { IntervaloDoDiaDto } from '../../../../shared/contracts.ts'
 import type { MembroEquipeDoc } from '../../models/documentos.ts'
 import type { Ocupacao } from '../../repositories/contratos.ts'
 import type { AgendaDoDia, Faixa } from './tipos.ts'
-import { diaDaSemana, horaEmMinutos, instanteDeHoraLocal } from './tempoLocal.ts'
+import { diaDaSemana } from '../../../../shared/calendario.ts'
+import { horaEmMinutos, instanteDeHoraLocal } from './tempoLocal.ts'
 
 const MINUTOS_DO_DIA = 24 * 60
 
-export interface DiaDeCalculo {
+interface DiaDeCalculo {
   /** "AAAA-MM-DD" no fuso da barbearia. */
   data: string
   fuso: string

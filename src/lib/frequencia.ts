@@ -1,3 +1,4 @@
+import { primeiroDiaDoMes } from '../../shared/calendario.ts'
 import { MESES_DA_FREQUENCIA } from '../../shared/clientes.ts'
 import { agruparPorMesDoInstante, type MesDoHistorico } from './historicoPorMes.ts'
 
@@ -5,10 +6,8 @@ const NOME_DO_MES = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', month: '
 
 /** Mês de hoje menos `atras` meses: chave "AAAA-MM" e o nome ("novembro de 2026"). `hoje` é "AAAA-MM-DD" no fuso da barbearia. */
 function mesAtras(hoje: string, atras: number): { chave: string; rotulo: string } {
-  const [ano = 0, mes = 1] = hoje.split('-').map(Number)
-  const indice = ano * 12 + (mes - 1) - atras
-  const [anoDoMes, mesDoMes] = [Math.floor(indice / 12), (indice % 12) + 1]
-  return { chave: `${anoDoMes}-${String(mesDoMes).padStart(2, '0')}`, rotulo: NOME_DO_MES.format(new Date(Date.UTC(anoDoMes, mesDoMes - 1, 1))) }
+  const primeiro = primeiroDiaDoMes(hoje, -atras)
+  return { chave: primeiro.slice(0, 7), rotulo: NOME_DO_MES.format(new Date(`${primeiro}T00:00:00Z`)) }
 }
 
 /**

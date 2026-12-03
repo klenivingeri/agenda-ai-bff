@@ -1,4 +1,4 @@
-import { IconeWhatsapp } from './IconeWhatsapp.tsx'
+import { IconeWhatsapp } from '@/components/IconeWhatsapp.tsx'
 import { BotaoDeLink } from './blocos.tsx'
 import logoDoEniv from './logo-eniv.svg'
 
@@ -24,7 +24,7 @@ export function Cabecalho({ orcamento }: { orcamento: string }) {
           {LINKS.map((link) => <a key={link.href} href={link.href} className="text-sm font-medium text-neutral-300 transition hover:text-white">{link.rotulo}</a>)}
         </nav>
         <BotaoDeLink href={orcamento} target="_blank" rel="noreferrer" className="min-h-10 px-5 text-sm">
-          <IconeWhatsapp className="h-4 w-4" /> Pedir orçamento
+          <IconeWhatsapp className="h-4 w-4 fill-current" /> Pedir orçamento
         </BotaoDeLink>
       </div>
     </header>

@@ -23,7 +23,7 @@ export function paraAvisoDto(aviso: AvisoDoc): AvisoDto {
   return { ...aviso, inicio: aviso.inicio?.toISOString() ?? null, fim: aviso.fim?.toISOString() ?? null }
 }
 
-export function paraServicoDto(servico: ServicoDoc): ServicoDto {
+function paraServicoDto(servico: ServicoDoc): ServicoDto {
   return {
     id: servico._id.toHexString(),
     categoriaId: servico.categoriaId.toHexString(),

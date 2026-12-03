@@ -1,7 +1,8 @@
+import { diaDaSemana, somarDias } from '../../../../shared/calendario.ts'
 import type { AgendamentoPainelDto } from '../../../../shared/contracts.ts'
 import { cn } from '@/lib/cn.ts'
-import { descreverDiaCurto, diaDaSemana } from '@/lib/dias.ts'
-import { ehCancelado, estaPendente, somarDiasDaData } from './periodoDaAgenda.ts'
+import { descreverDiaCurto } from '@/lib/dias.ts'
+import { ehCancelado, estaPendente } from './periodoDaAgenda.ts'
 
 const SEMANA = [['D', 'Dom'], ['S', 'Seg'], ['T', 'Ter'], ['Q', 'Qua'], ['Q', 'Qui'], ['S', 'Sex'], ['S', 'Sáb']] as const
 
@@ -57,7 +58,7 @@ interface CalendarioDoMesProps {
 
 /** O mês em calendário (domingo a sábado): só os dias com agendamento são tocáveis. */
 export function CalendarioDoMes({ primeiroDia, dias, hoje, ultimoDiaAgendavel, porDia, aoEscolher, aoAgendar }: CalendarioDoMesProps) {
-  const datas = Array.from({ length: dias }, (_, i) => somarDiasDaData(primeiroDia, i))
+  const datas = Array.from({ length: dias }, (_, i) => somarDias(primeiroDia, i))
   return (
     <div className="grid grid-cols-7 gap-2">
       {SEMANA.map(([letra, nome]) => (

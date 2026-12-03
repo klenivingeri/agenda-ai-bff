@@ -1,7 +1,7 @@
 import { cn } from '@/lib/cn.ts'
 import { nomeCurtoDoDia } from '@/lib/dias.ts'
 
-export interface DiaDaSemana {
+interface DiaDaSemana {
   /** "AAAA-MM-DD" */
   data: string
   /** Bolinha no dia; o texto é o que o leitor de tela lê (ex.: "tem agendamento para confirmar"). */

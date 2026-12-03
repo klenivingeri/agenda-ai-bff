@@ -56,7 +56,7 @@ describe('distribuirEmColunas com itens à esquerda', () => {
 
 describe('faixaDaGrade', () => {
   it('mantém o expediente comum quando tudo cabe nele', () => {
-    expect(faixaDaGrade([{ inicio: 600, fim: 660 }])).toEqual({ inicio: 480, fim: 1140 })
+    expect(faixaDaGrade([{ inicio: 600, fim: 660 }])).toEqual({ inicio: 480, fim: 1080 })
   })
 
   it('estica para horas cheias quando algo sai do expediente', () => {

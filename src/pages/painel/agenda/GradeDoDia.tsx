@@ -18,6 +18,8 @@ interface GradeDoDiaProps {
   aoAgendarEm?: (hora: string) => void
   /** Horário semanal de quem está logado: o relógio na régua marca o almoço dele. */
   meusHorarios?: readonly HorarioSemanalDto[]
+  /** Funcionamento da barbearia no dia: define a faixa da grade (agendamentos fora dele a esticam). Sem ele vale o padrão. */
+  expediente?: Intervalo
   /** Horários bloqueados do dia (emergência): saem da lista de agendamentos e aparecem como faixa vermelha na hora. */
   bloqueios?: AgendamentoPainelDto[]
   /** Quando existe, cada hora ganha o botão de bloquear; recebe "HH:00" e só resolve quando o servidor gravou. */
@@ -165,13 +167,14 @@ function MarcasDosQuartos({ hora, almoco }: { hora: number; almoco?: Intervalo |
 }
 
 /**
- * A última linha da grade: em vez da hora que ela marcaria (ex.: 19:00), o texto "Final do expediente" logo abaixo dela, na
+ * A última linha da grade: a hora em que o expediente acaba (ex.: 18:00), com o texto "Final do expediente" logo abaixo, na
  * margem que a grade reserva. Não recebe toque (não se agenda nem se bloqueia depois do fim) e não tem botões.
  */
-function RiscoDoFimDoExpediente({ topo }: { topo: number }) {
+function RiscoDoFimDoExpediente({ minutos, topo }: { minutos: number; topo: number }) {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 border-t border-neutro-200" style={{ top: topo }}>
-      <span className="absolute left-0 top-1 whitespace-nowrap text-[10px] font-semibold text-neutro-500">Final do expediente</span>
+      <span className={CLASSE_DO_ROTULO}>{rotuloDaHora(minutos)}</span>
+      <span className="absolute left-0 top-4 whitespace-nowrap text-[10px] font-semibold text-neutro-500">Final do expediente</span>
     </div>
   )
 }
@@ -249,12 +252,12 @@ function RiscoDeAgora({ data, fuso, faixa }: { data: string; fuso: string; faixa
 }
 
 /** Dia em grade de horas, como o Google Agenda: régua de horas à esquerda, riscos a cada hora e cada agendamento no seu horário. */
-export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm, meusHorarios = [], bloqueios = [], aoBloquear, aoDesbloquear }: GradeDoDiaProps) {
+export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm, meusHorarios = [], expediente, bloqueios = [], aoBloquear, aoDesbloquear }: GradeDoDiaProps) {
   const [abertas, alternar] = useHorasAbertas()
   const toque = useBloqueiosDoDia({ data, fuso, bloqueios, aoBloquear, aoDesbloquear })
   const ignorarArrasto = useIgnorarArrasto()
   const porHora = canceladosPorHora(itens, fuso, data)
-  const faixa = faixaDaGrade(blocosDoDia(itens, fuso, data)) // conta os escondidos: a altura não muda ao abrir a bolinha
+  const faixa = faixaDaGrade(blocosDoDia(itens, fuso, data), expediente) // conta os escondidos: a altura não muda ao abrir a bolinha
   const mostrados = itens.filter((item) => !ehCancelado(item) || abertas.has(horaCheiaDoInicio(item, fuso, data)))
 
   return (
@@ -262,7 +265,7 @@ export function GradeDoDia({ data, itens, fuso, aoAbrir, aoAgendarEm, meusHorari
       {horasDaFaixa(faixa.inicio, faixa.fim).map((minutos) => (
         <RiscoDaHora key={minutos} minutos={minutos} topo={pixels(minutos - faixa.inicio)} cancelados={porHora.get(minutos) ?? 0} aberta={abertas.has(minutos)} aoAlternar={() => alternar(minutos)} aoAgendar={aoAgendarEm && (() => aoAgendarEm(rotuloDaHora(minutos)))} almoco={almocoDoDia(meusHorarios, data)} bloqueio={aoBloquear && !toque.bloqueadas.has(minutos) ? <BotaoDeBloquear hora={rotuloDaHora(minutos)} carregando={toque.pendente?.minutos === minutos} aoTocar={() => toque.alternar({ minutos, acao: 'bloquear' })} /> : undefined} />
       ))}
-      <RiscoDoFimDoExpediente topo={pixels(faixa.fim - faixa.inicio)} />
+      <RiscoDoFimDoExpediente minutos={faixa.fim} topo={pixels(faixa.fim - faixa.inicio)} />
       <RelogioDoAlmoco horarios={meusHorarios} data={data} inicioDaGrade={faixa.inicio} />
       <BlocosDoDia itens={mostrados} data={data} fuso={fuso} inicioDaGrade={faixa.inicio} aoAbrir={aoAbrir} />
       <FaixasDosBloqueios bloqueadas={toque.bloqueadas} pendente={toque.pendente} inicioDaGrade={faixa.inicio} aoTocar={toque.alternar} />

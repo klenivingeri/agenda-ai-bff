@@ -1,4 +1,4 @@
-import type { AgendamentoPainelDto, HorarioSemanalDto } from '../../../../shared/contracts.ts'
+import type { AgendamentoPainelDto, FuncionamentoDiaDto, HorarioSemanalDto } from '../../../../shared/contracts.ts'
 import { diaDaSemana, horaNoFuso } from '@/lib/dias.ts'
 import { emMinutos } from './horasDoAgendamento.ts'
 import { dataNoFuso, ehCancelado } from './periodoDaAgenda.ts'
@@ -9,8 +9,8 @@ export const ALTURA_DA_HORA = 88
 const MIN_POR_DIA = 24 * 60
 /** Um agendamento muito curto ainda precisa de espaço para ser lido e tocado. */
 const DURACAO_MINIMA_VISUAL = 30
-/** A grade mostra ao menos o expediente comum; horário fora dele estica a grade. */
-const EXPEDIENTE = { inicio: 8 * 60, fim: 19 * 60 }
+/** Quando a barbearia não tem horário no dia (fechada ou sem cadastro), a grade mostra este expediente. */
+const EXPEDIENTE_PADRAO = { inicio: 8 * 60, fim: 18 * 60 }
 
 export interface Intervalo {
   inicio: number
@@ -122,9 +122,15 @@ export function almocoDoDia(horarios: readonly HorarioSemanalDto[], data: string
   return { inicio: emMinutos(dia.almoco.inicio), fim: emMinutos(dia.almoco.fim) }
 }
 
-/** Faixa de horas da grade, em minutos e em horas cheias: o expediente comum, esticado se algum agendamento sair dele. */
-export function faixaDaGrade(blocos: readonly Intervalo[]): Intervalo {
-  const inicio = Math.min(EXPEDIENTE.inicio, ...blocos.map((bloco) => bloco.inicio))
-  const fim = Math.min(MIN_POR_DIA, Math.max(EXPEDIENTE.fim, ...blocos.map((bloco) => bloco.fim)))
+/** Horário de funcionamento da barbearia em `data`, em minutos; sem horário no dia vale o expediente padrão da grade. */
+export function expedienteDaBarbearia(funcionamento: readonly FuncionamentoDiaDto[], data: string): Intervalo {
+  const expediente = funcionamento.find((dia) => dia.diaSemana === diaDaSemana(data))?.expediente
+  return expediente ? { inicio: emMinutos(expediente.inicio), fim: emMinutos(expediente.fim) } : EXPEDIENTE_PADRAO
+}
+
+/** Faixa de horas da grade, em minutos e em horas cheias: o expediente da barbearia, esticado se algum agendamento sair dele. */
+export function faixaDaGrade(blocos: readonly Intervalo[], expediente: Intervalo = EXPEDIENTE_PADRAO): Intervalo {
+  const inicio = Math.min(expediente.inicio, ...blocos.map((bloco) => bloco.inicio))
+  const fim = Math.min(MIN_POR_DIA, Math.max(expediente.fim, ...blocos.map((bloco) => bloco.fim)))
   return { inicio: Math.floor(inicio / 60) * 60, fim: Math.ceil(fim / 60) * 60 }
 }

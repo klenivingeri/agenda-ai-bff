@@ -14,7 +14,9 @@ import { BotaoDaForma } from './BotaoDaForma.tsx'
 import { BotaoDosCancelados } from './BotaoDosCancelados.tsx'
 import { CalendarioDoMes } from './CalendarioDoMes.tsx'
 import { DiasDaSemana } from './DiasDaSemana.tsx'
+import { useSite } from '@/site/siteContext.ts'
 import { GradeDoDia } from './GradeDoDia.tsx'
+import { expedienteDaBarbearia } from './gradeDaAgenda.ts'
 import { ItemDaAgenda } from './ItemDaAgenda.tsx'
 import { ModalDeAgendamentoDaEquipe } from './ModalDeAgendamentoDaEquipe.tsx'
 import { agruparPorDia, contarDoDia, estaPendente, somarDiasDaData, type FormaDaAgenda, type VisaoDaAgenda } from './periodoDaAgenda.ts'
@@ -107,9 +109,11 @@ function GradeAgendavel({ data, itens, visao }: DiaDaAgendaProps) {
   const [hora, escolherHora] = useState<string | null>(null)
   const podeAgendar = papelPodeAgendarPeloPainel(papel)
   const bloqueio = bloqueiosDaGrade(data, visao)
+  const { site } = useSite()
+  const expediente = expedienteDaBarbearia(site.configuracao.funcionamento, data)
   return (
     <>
-      <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} aoAgendarEm={podeAgendar ? escolherHora : undefined} meusHorarios={visao.meusHorarios} {...bloqueio} />
+      <GradeDoDia key={data} data={data} itens={itens} fuso={visao.fuso} aoAbrir={visao.aoAbrir} aoAgendarEm={podeAgendar ? escolherHora : undefined} meusHorarios={visao.meusHorarios} expediente={expediente} {...bloqueio} />
       {hora && <ModalDeAgendamentoDaEquipe data={data} hora={hora} aoFechar={() => escolherHora(null)} aoCriar={visao.aoAlterar} />}
     </>
   )

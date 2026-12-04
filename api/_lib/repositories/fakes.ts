@@ -154,6 +154,11 @@ export class FakeRepositorioEquipe implements RepositorioEquipe {
     if (membro) membro.corDoPainel = cor
   }
 
+  async registrarAceiteDosTermos(tenant: string, id: string, versao: string, em: Date): Promise<void> {
+    const membro = await this.buscarPorId(tenant, id)
+    if (membro) membro.termosAceitos = { versao, em }
+  }
+
   async criar(membro: MembroEquipeDoc): Promise<void> {
     this.itens.push(membro)
   }

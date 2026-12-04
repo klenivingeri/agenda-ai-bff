@@ -18,6 +18,8 @@ export interface Ambiente {
   mercadoPagoBackUrlBase?: string
   /** E-mail do comprador de teste do Mercado Pago. Só para testar com credenciais de teste, que recusam pagador real; em produção fica vazio e vale o e-mail do admin. */
   mercadoPagoEmailPagador?: string
+  /** `EXIGIR_ACEITE_DOS_TERMOS=true`: o admin precisa aceitar os Termos de uso no painel (shared/termos.ts). Padrão: desligado. */
+  exigirAceiteDosTermos?: boolean
 }
 
 type VariaveisDeAmbiente = Record<string, string | undefined>
@@ -62,5 +64,6 @@ export function lerAmbiente(variaveis: VariaveisDeAmbiente): Ambiente {
     mercadoPagoToken: variaveis.COOKIE_SECRET_MERCADOPAGO?.trim() || undefined,
     mercadoPagoBackUrlBase: variaveis.MERCADOPAGO_BACK_URL_BASE?.trim().replace(/\/+$/, '') || undefined,
     mercadoPagoEmailPagador: variaveis.MERCADOPAGO_EMAIL_PAGADOR?.trim() || undefined,
+    exigirAceiteDosTermos: ['true', '1'].includes(variaveis.EXIGIR_ACEITE_DOS_TERMOS?.trim().toLowerCase() ?? ''),
   }
 }

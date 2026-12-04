@@ -133,6 +133,8 @@ export interface MembroEquipeDoc {
   permissoes: PermissoesDoc
   /** Cor do tema do painel, escolhida por quem usa (uma das de shared/marcas.ts). Sem ela vale a cor padrão. */
   corDoPainel?: string
+  /** Versão dos Termos de uso que o admin aceitou (shared/termos.ts) e quando. Ausente: nunca aceitou. */
+  termosAceitos?: { versao: string; em: Date }
   criadoEm: Date
 }
 

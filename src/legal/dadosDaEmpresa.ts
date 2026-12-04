@@ -10,7 +10,7 @@ export const EMPRESA = {
   documento: 'CPF ***.592.568-** (número completo disponível a quem pedir por e-mail)',
   email: 'suporteeniv@gmail.com',
   emailDePrivacidade: 'suporteeniv@gmail.com',
-  foro: '[PREENCHER: comarca do foro]',
+  foro: 'Franca/SP',
 } as const
 
 export const ATUALIZACAO_DOS_DOCUMENTOS = '3 de dezembro de 2026'

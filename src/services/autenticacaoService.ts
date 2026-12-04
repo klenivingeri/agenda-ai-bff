@@ -15,6 +15,11 @@ export async function sairDoPainel(): Promise<void> {
   await gravarEsquecendoLeituras(() => clienteApi.chamar('/auth/logout', { metodo: 'POST', corpo: {} }))
 }
 
+/** O admin aceita os Termos de uso (a versão que ele viu) e recebe a sessão atualizada. */
+export function aceitarTermosDeUso(versao: string): Promise<SessaoDto> {
+  return clienteApi.chamar<SessaoDto>('/auth/aceite-termos', { metodo: 'POST', corpo: { versao } })
+}
+
 /** Guarda a cor do tema do painel de quem está logado e devolve a sessão atualizada. */
 export function trocarTemaDoPainel(cor: string): Promise<SessaoDto> {
   return clienteApi.chamar<SessaoDto>('/auth/tema', { metodo: 'PUT', corpo: { cor } })

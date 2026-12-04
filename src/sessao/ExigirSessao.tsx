@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom'
 import { ErrorState } from '@/components/ui/ErrorState.tsx'
 import { Splash } from '@/components/ui/Splash.tsx'
 import { PainelLayout } from '@/layouts/PainelLayout.tsx'
+import { AceiteDosTermos } from './AceiteDosTermos.tsx'
 import { useSessao } from './sessaoContext.ts'
 
 /**
@@ -20,5 +21,6 @@ export function ExigirSessao() {
     )
   }
   if (estado.situacao === 'anonimo') return <Navigate to="/painel/entrar" replace state={{ motivo: estado.motivo }} />
+  if (estado.usuario.aceitePendente) return <AceiteDosTermos />
   return <PainelLayout />
 }

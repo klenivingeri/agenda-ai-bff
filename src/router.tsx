@@ -85,6 +85,10 @@ const rotasDasBarbearias: RouteObject[] = [
   },
   ...rotasDeDesenvolvimento,
   { path: '/eniv', ...paginaDoEniv },
+  // Os documentos do Eniv também abrem em /eniv/...: é como se vê a página da empresa fora do eniv.com.br (desenvolvimento e prévia).
+  paginaLegalDoEniv('/eniv/privacidade', 'PrivacidadeDoEniv'),
+  paginaLegalDoEniv('/eniv/termos', 'TermosDoEniv'),
+  paginaLegalDoEniv('/eniv/reembolso', 'ReembolsoDoEniv'),
   { path: '/', element: <ClienteLayout />, children: rotasDoCliente },
 ]
 

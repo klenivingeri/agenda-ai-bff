@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { ErroHttp } from '../http/ErroHttp.ts'
 import { FakeRepositorios } from '../repositories/fakes.ts'
-import { abrirSessao, alterarCorDoPainel, entrarMembroComGoogle, exigirAcessoAPagina, membroDaSessao } from './autenticacao.ts'
+import { abrirSessao, alterarCorDoPainel, entrarMembroComGoogle, exigirAcessoAPagina, membroDaSessao, registrarAceiteDosTermos } from './autenticacao.ts'
+import { VERSAO_DOS_TERMOS } from '../../../shared/termos.ts'
+import { paraUsuarioSessaoDto } from './mapeadores.ts'
 import { criarAdmin, criarTenant } from './provisionamento.ts'
 
 const SEGREDO = 's'.repeat(32)
@@ -100,5 +102,29 @@ describe('alterarCorDoPainel', () => {
     const { repositorios, tenant, membro } = await cenario()
     expect(await codigoDoErro(alterarCorDoPainel(repositorios.equipe, membro, '#123456'))).toBe('400 COR_INVALIDA')
     expect((await repositorios.equipe.buscarPorId(tenant, membro._id.toHexString()))?.corDoPainel).toBeUndefined()
+  })
+})
+
+describe('registrarAceiteDosTermos', () => {
+  const agora = new Date('2026-12-03T12:00:00Z')
+
+  it('grava a versão e o instante do aceite', async () => {
+    const { repositorios, tenant, membro } = await cenario()
+    await registrarAceiteDosTermos(repositorios.equipe, membro, VERSAO_DOS_TERMOS, agora)
+    expect((await repositorios.equipe.buscarPorEmail(tenant, 'dono@casa.com'))?.termosAceitos).toEqual({ versao: VERSAO_DOS_TERMOS, em: agora })
+  })
+
+  it('recusa versão antiga com 409, sem gravar', async () => {
+    const { repositorios, tenant, membro } = await cenario()
+    expect(await codigoDoErro(registrarAceiteDosTermos(repositorios.equipe, membro, '2000-01-01', agora))).toBe('409 TERMOS_DESATUALIZADOS')
+    expect((await repositorios.equipe.buscarPorEmail(tenant, 'dono@casa.com'))?.termosAceitos).toBeUndefined()
+  })
+
+  it('a sessão só traz pendência com a exigência ligada, e some depois do aceite', async () => {
+    const { repositorios, membro } = await cenario()
+    expect(paraUsuarioSessaoDto(membro).aceitePendente).toBe(false)
+    expect(paraUsuarioSessaoDto(membro, true).aceitePendente).toBe(true)
+    await registrarAceiteDosTermos(repositorios.equipe, membro, VERSAO_DOS_TERMOS, agora)
+    expect(paraUsuarioSessaoDto({ ...membro, termosAceitos: { versao: VERSAO_DOS_TERMOS, em: agora } }, true).aceitePendente).toBe(false)
   })
 })

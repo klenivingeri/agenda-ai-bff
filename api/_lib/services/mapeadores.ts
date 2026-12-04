@@ -14,6 +14,7 @@ import type {
   ServicoDto,
   UsuarioSessaoDto,
 } from '../../../shared/contracts.ts'
+import { aceiteDosTermosPendente } from '../../../shared/termos.ts'
 import { COR_PADRAO_DO_PAINEL, ehMarcaValida } from '../../../shared/marcas.ts'
 import type { AgendamentoDoc, AvisoDoc, BlocoAgendamentoDoc, CategoriaDoc, ConfiguracaoDoc, MembroEquipeDoc, ServicoDoc } from '../models/documentos.ts'
 
@@ -67,8 +68,9 @@ export function paraConfiguracaoPublicaDto(configuracao: ConfiguracaoDoc): Confi
   }
 }
 
-export function paraUsuarioSessaoDto(membro: MembroEquipeDoc): UsuarioSessaoDto {
-  return { id: membro._id.toHexString(), nome: membro.nome, email: membro.email, papel: membro.papel, permissoes: { ...membro.permissoes }, corDoPainel: ehMarcaValida(membro.corDoPainel) ? membro.corDoPainel : COR_PADRAO_DO_PAINEL }
+/** `exigirAceite` vem de `ambiente.exigirAceiteDosTermos`; sem ele a sessão nunca traz pendência. */
+export function paraUsuarioSessaoDto(membro: MembroEquipeDoc, exigirAceite = false): UsuarioSessaoDto {
+  return { id: membro._id.toHexString(), nome: membro.nome, email: membro.email, papel: membro.papel, permissoes: { ...membro.permissoes }, corDoPainel: ehMarcaValida(membro.corDoPainel) ? membro.corDoPainel : COR_PADRAO_DO_PAINEL, aceitePendente: aceiteDosTermosPendente(exigirAceite, membro.papel, membro.termosAceitos?.versao) }
 }
 
 export function paraCategoriaAdminDto(categoria: CategoriaDoc): CategoriaAdminDto {

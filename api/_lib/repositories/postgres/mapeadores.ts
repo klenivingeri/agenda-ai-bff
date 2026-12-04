@@ -151,6 +151,8 @@ export interface LinhaMembro {
   folgas: MembroEquipeDoc['folgas']
   permissoes: MembroEquipeDoc['permissoes']
   cor_do_painel: string | null
+  termos_versao: string | null
+  termos_aceitos_em: Date | null
   criado_em: Date
 }
 
@@ -159,6 +161,7 @@ export function membroDeLinha(linha: LinhaMembro): MembroEquipeDoc {
     _id: paraObjectId(linha.id), tenant: linha.tenant, nome: linha.nome, email: linha.email, papel: linha.papel,
     ativo: linha.ativo, atende: linha.atende, horarios: linha.horarios, folgas: linha.folgas, permissoes: linha.permissoes,
     googleSub: linha.google_sub ?? undefined, corDoPainel: linha.cor_do_painel ?? undefined, criadoEm: linha.criado_em,
+    termosAceitos: linha.termos_versao && linha.termos_aceitos_em ? { versao: linha.termos_versao, em: linha.termos_aceitos_em } : undefined,
   }
 }
 

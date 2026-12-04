@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/cn.ts'
 
 const LINKS = {
@@ -10,10 +10,14 @@ const LINKS = {
 type Chave = keyof typeof LINKS
 
 /** Trio (ou dupla) de links dos documentos, para qualquer rodapé. */
+/** Na página do Eniv aberta em /eniv (fora do eniv.com.br), os links ficam sob /eniv para não cair nos documentos do negócio. */
+const usePrefixo = (): string => (useLocation().pathname.startsWith('/eniv') ? '/eniv' : '')
+
 export function LinksLegais({ itens, className }: { itens: readonly Chave[]; className?: string }) {
+  const prefixo = usePrefixo()
   return (
     <nav aria-label="Documentos legais" className={cn('flex flex-wrap gap-x-5 gap-y-2', className)}>
-      {itens.map((chave) => <Link key={chave} to={LINKS[chave].para} className="underline-offset-2 hover:underline">{LINKS[chave].rotulo}</Link>)}
+      {itens.map((chave) => <Link key={chave} to={prefixo + LINKS[chave].para} className="underline-offset-2 hover:underline">{LINKS[chave].rotulo}</Link>)}
     </nav>
   )
 }

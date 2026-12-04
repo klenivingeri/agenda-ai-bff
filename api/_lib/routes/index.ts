@@ -1,7 +1,7 @@
 import type { TabelaDeRotas } from '../http/roteador.ts'
 import { agendarPelaEquipe, agirNoAgendamento, bloquearHoraDoBarbeiro, consultarAgendaDoPainel, desbloquearHoraDoBarbeiro, editarAgendamentoPelaEquipe } from './agendaDoPainel.ts'
 import { cancelarMeuAgendamento, consultarStatusDoAgendamento, incluirAgendamento, listarMeusAgendamentos } from './agendamentos.ts'
-import { consultarSessao, entrarNoPainel, sairDoPainel, trocarTema } from './auth.ts'
+import { aceitarTermos, consultarSessao, entrarNoPainel, sairDoPainel, trocarTema } from './auth.ts'
 import { consultarPerfil, entrarComGoogle, sairDaConta } from './cliente.ts'
 import { consultarAssinatura, iniciarAssinaturaDoMercadoPago, vincularAssinaturaDoMercadoPago } from './assinaturaAdmin.ts'
 import { cadastrarCliente, consultarCliente, consultarClientes, editarDadosDoCliente, excluirDadosDoCliente } from './clientesAdmin.ts'
@@ -40,6 +40,7 @@ export const ROTAS: TabelaDeRotas = {
   'GET /auth/sessao': consultarSessao,
   'POST /auth/logout': sairDoPainel,
   'PUT /auth/tema': trocarTema,
+  'POST /auth/aceite-termos': aceitarTermos,
   'GET /painel/agenda': consultarAgendaDoPainel,
   'POST /painel/push/inscricoes': inscreverEquipeNoPush,
   'POST /painel/agendamentos': agendarPelaEquipe,

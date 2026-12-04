@@ -56,8 +56,25 @@ export const TERMOS_ENIV: DocumentoLegal = {
       id: 'dados-dos-clientes',
       titulo: 'Dados dos seus clientes',
       paragrafos: [
-        'Perante a LGPD, o seu negócio é o controlador dos dados dos clientes que agendam: você decide para que os usa e responde por isso. O Eniv é operador e trata esses dados só para executar o serviço, conforme a Política de privacidade.',
+        'Perante a LGPD (Lei 13.709/2018), o seu negócio é o controlador dos dados dos clientes que agendam: você decide para que os usa e responde por isso. O Eniv é operador e trata esses dados só para executar o serviço, conforme estes termos e a Política de privacidade. Esta cláusula é o contrato de tratamento de dados entre você e o Eniv.',
         'Você deve informar seus clientes sobre o uso dos dados deles. O site de agendamento já traz a Política de privacidade e estes termos em um link visível.',
+        'O Eniv se compromete a:',
+      ],
+      itens: [
+        'tratar os dados dos seus clientes somente para fazer o agendamento funcionar, sem usá-los para outra finalidade nem vendê-los;',
+        'manter medidas de segurança, como conexão protegida, WhatsApp criptografado, separação entre negócios e backup diário;',
+        'usar apenas os serviços de terceiros listados na Política de privacidade (hospedagem, login do Google e notificações) e avisar se algum for acrescentado;',
+        'ajudar você a atender pedidos dos titulares (acesso, correção e exclusão), em até 15 dias;',
+        'avisar você sem demora se houver incidente de segurança que afete dados dos seus clientes;',
+        'ao fim do contrato, apagar os dados ou devolvê-los a você, a seu pedido, salvo o que a lei exigir guardar.',
+      ],
+    },
+    {
+      id: 'vitrine',
+      titulo: 'Exibição do seu negócio no site do Eniv',
+      paragrafos: [
+        'Ao aceitar estes termos, você autoriza o Eniv a exibir o nome e o logotipo do seu negócio, com link para o seu site, na página de apresentação do Eniv, como exemplo de cliente. Você declara ter o direito de usar esse nome e esse logotipo.',
+        'Você pode retirar a autorização a qualquer momento escrevendo para {{email}}. O Eniv remove o seu negócio da página em até 5 dias.',
       ],
     },
     {

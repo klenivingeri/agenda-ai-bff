@@ -146,6 +146,8 @@ export interface UsuarioSessaoDto {
   permissoes: PermissoesDto
   /** Cor do tema do painel de quem entrou (uma das de shared/marcas.ts). Não é a cor da marca do site. */
   corDoPainel: string
+  /** O admin ainda precisa aceitar os Termos de uso (shared/termos.ts). Sempre `false` enquanto a exigência estiver desligada. */
+  aceitePendente: boolean
 }
 
 export interface SessaoDto {

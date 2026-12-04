@@ -87,6 +87,9 @@ CREATE TABLE IF NOT EXISTS equipe (
 -- Bancos criados antes do login só pelo Google: troca a senha pelo identificador da conta Google.
 ALTER TABLE equipe DROP COLUMN IF EXISTS senha_hash;
 ALTER TABLE equipe ADD COLUMN IF NOT EXISTS google_sub text;
+-- Aceite dos Termos de uso pelo admin (shared/termos.ts): a versão aceita e quando.
+ALTER TABLE equipe ADD COLUMN IF NOT EXISTS termos_versao text;
+ALTER TABLE equipe ADD COLUMN IF NOT EXISTS termos_aceitos_em timestamptz;
 CREATE INDEX IF NOT EXISTS equipe_barbeiros ON equipe (tenant, ativo, atende);
 
 -- `inicio` e `fim` repetem o menor início e o maior fim dos blocos: servem só para filtrar por período no banco.

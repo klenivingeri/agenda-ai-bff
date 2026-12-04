@@ -57,6 +57,10 @@ export class PostgresRepositorioEquipe implements RepositorioEquipe {
     await this.executor.query('UPDATE equipe SET cor_do_painel = $3 WHERE tenant = $1 AND id = $2', [tenant, idNormalizado(id), cor])
   }
 
+  async registrarAceiteDosTermos(tenant: string, id: string, versao: string, em: Date): Promise<void> {
+    await this.executor.query('UPDATE equipe SET termos_versao = $3, termos_aceitos_em = $4 WHERE tenant = $1 AND id = $2', [tenant, idNormalizado(id), versao, em])
+  }
+
   async criar(membro: MembroEquipeDoc): Promise<void> {
     await this.executor.query(INSERIR_MEMBRO, valoresDoMembro(membro))
   }

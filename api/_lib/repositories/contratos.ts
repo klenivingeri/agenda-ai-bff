@@ -77,6 +77,8 @@ export interface RepositorioEquipe {
   /** Grava o `sub` da conta Google no primeiro login do membro. */
   vincularGoogle(tenant: string, id: string, googleSub: string): Promise<void>
   atualizarCorDoPainel(tenant: string, id: string, cor: string): Promise<void>
+  /** Grava o aceite dos Termos de uso: a versão e o instante. */
+  registrarAceiteDosTermos(tenant: string, id: string, versao: string, em: Date): Promise<void>
   criar(membro: MembroEquipeDoc): Promise<void>
   /** Substitui pelo _id (dentro do tenant). */
   salvar(membro: MembroEquipeDoc): Promise<void>

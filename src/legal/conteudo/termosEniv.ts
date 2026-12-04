@@ -1,0 +1,95 @@
+import type { DocumentoLegal } from '../tipos.ts'
+
+/** Termos de uso do Eniv para quem contrata o serviço (o dono do negócio). */
+export const TERMOS_ENIV: DocumentoLegal = {
+  titulo: 'Termos de uso',
+  atualizadoEm: '{{atualizadoEm}}',
+  numerada: true,
+  resumo: [
+    'O Eniv é uma agenda online: você cadastra serviços, equipe e horários, e seus clientes agendam sozinhos.',
+    'Os primeiros 45 dias são de teste, sem cobrança. A cobrança da assinatura ainda não foi ativada: quando for, você será avisado antes e nada será cobrado sem a sua concordância.',
+    'Os dados dos seus clientes são responsabilidade do seu negócio; o Eniv os guarda e protege por você.',
+  ],
+  secoes: [
+    {
+      id: 'servico',
+      titulo: 'O serviço',
+      paragrafos: [
+        'O Eniv, operado por {{identificacao}}, oferece um site de agendamento com o nome do seu negócio e um painel para gerenciar a agenda, os serviços, a equipe e os clientes.',
+        'Estes termos valem para quem contrata o serviço e para a equipe que ele cadastra. Ao usar o painel, você declara que tem poderes para contratar em nome do negócio.',
+      ],
+    },
+    {
+      id: 'conta',
+      titulo: 'Conta e acesso',
+      paragrafos: [
+        'O acesso ao painel é feito com a conta Google da pessoa cadastrada pelo negócio. Você é responsável por quem cadastra na equipe e pelo que ela faz no painel.',
+        'Mantenha a sua conta Google protegida. Avise-nos se suspeitar de uso indevido.',
+      ],
+    },
+    {
+      id: 'teste-e-planos',
+      titulo: 'Teste, planos e pagamento',
+      paragrafos: [
+        'O teste dura 45 dias, com todos os recursos, sem cobrança.',
+        'A cobrança da assinatura ainda não foi ativada. Os valores da tabela de planos do site são os previstos: dependem do tamanho da equipe e podem mudar antes da ativação.',
+        'Quando a cobrança começar, avisaremos você no painel e por e-mail com pelo menos 30 dias de antecedência, informando o valor e a forma de pagamento. Nada será cobrado sem a sua concordância, e você pode cancelar antes disso sem custo.',
+      ],
+    },
+    {
+      id: 'cancelamento',
+      titulo: 'Cancelamento e reembolso',
+      paragrafos: ['Você pode cancelar a qualquer momento, sem multa. As regras de reembolso estão na página Política de reembolso, que faz parte destes termos.'],
+    },
+    {
+      id: 'uso-aceitavel',
+      titulo: 'Uso aceitável',
+      paragrafos: ['Você se compromete a não usar o Eniv para:'],
+      itens: [
+        'atividades ilegais ou que violem direitos de terceiros;',
+        'enviar mensagens indesejadas (spam) ou enganosas a clientes;',
+        'tentar acessar dados de outros negócios, derrubar ou sobrecarregar o serviço;',
+        'copiar, revender ou fazer engenharia reversa do sistema.',
+      ],
+    },
+    {
+      id: 'dados-dos-clientes',
+      titulo: 'Dados dos seus clientes',
+      paragrafos: [
+        'Perante a LGPD, o seu negócio é o controlador dos dados dos clientes que agendam: você decide para que os usa e responde por isso. O Eniv é operador e trata esses dados só para executar o serviço, conforme a Política de privacidade.',
+        'Você deve informar seus clientes sobre o uso dos dados deles. O site de agendamento já traz a Política de privacidade e estes termos em um link visível.',
+      ],
+    },
+    {
+      id: 'disponibilidade',
+      titulo: 'Disponibilidade do serviço',
+      paragrafos: [
+        'Trabalhamos para manter o Eniv no ar o tempo todo, mas pode haver paradas para manutenção ou por falhas fora do nosso controle. Não garantimos funcionamento ininterrupto.',
+        'Avisaremos com antecedência as manutenções planejadas que possam afetar o uso.',
+      ],
+    },
+    {
+      id: 'responsabilidade',
+      titulo: 'Limite de responsabilidade',
+      paragrafos: [
+        'O Eniv organiza agendamentos, mas não presta os serviços do seu negócio. Faltas, atrasos, preços e a qualidade do atendimento são responsabilidade do negócio e de quem o contrata.',
+        'Na extensão permitida em lei, a responsabilidade do Eniv fica limitada ao valor pago pela assinatura nos 12 meses anteriores ao fato.',
+      ],
+    },
+    {
+      id: 'mudancas',
+      titulo: 'Mudanças nos termos',
+      paragrafos: ['Podemos atualizar estes termos. Avisaremos no painel e a nova data aparece no topo. Continuar usando o serviço depois do aviso significa aceitar a nova versão. Se não concordar, você pode cancelar.'],
+    },
+    {
+      id: 'foro',
+      titulo: 'Lei aplicável e foro',
+      paragrafos: ['Estes termos seguem a lei brasileira. Fica eleito o foro da comarca de {{foro}} para resolver conflitos, ressalvado o foro do domicílio do consumidor quando a lei o garantir.'],
+    },
+    {
+      id: 'contato',
+      titulo: 'Contato',
+      paragrafos: ['Dúvidas sobre estes termos: {{email}}.'],
+    },
+  ],
+}

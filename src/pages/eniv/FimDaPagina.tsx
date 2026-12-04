@@ -2,6 +2,8 @@ import { Check, ShieldCheck } from 'lucide-react'
 import { IconeWhatsapp } from '@/components/IconeWhatsapp.tsx'
 import { BotaoDeLink, CartaoDeVidro, SecaoDaPagina, TituloDaSecao } from './blocos.tsx'
 import { MarcaDoEniv } from './Cabecalho.tsx'
+import { EMPRESA, dadoPublicavel } from '@/legal/dadosDaEmpresa.ts'
+import { LinksLegais } from '@/legal/LinksLegais.tsx'
 import { FATOS_DE_SEGURANCA, RECURSOS, type ItemComIcone } from './conteudo.ts'
 
 function Recurso({ icone: Icone, titulo, texto }: ItemComIcone) {
@@ -55,13 +57,24 @@ export function ChamadaFinal({ teste }: { teste: string }) {
   )
 }
 
+/** Nome do responsável e e-mail (o CPF ou CNPJ fica só nos documentos); um dado ainda não cadastrado em `dadosDaEmpresa.ts` simplesmente não aparece. */
+function DadosDaEmpresa() {
+  const dados = [dadoPublicavel(EMPRESA.responsavel), dadoPublicavel(EMPRESA.email)].filter(Boolean)
+  return <p>© {new Date().getFullYear()} {dados.length > 0 ? dados.join(' · ') : 'Eniv'}</p>
+}
+
 export function Rodape() {
   return (
     <footer className="border-t border-white/10 px-4 py-10">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-sm text-neutral-400 sm:flex-row">
-        <MarcaDoEniv className="h-8" />
-        <p>Agenda online para o seu negócio.</p>
-        <p>© {new Date().getFullYear()} Eniv</p>
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 text-sm text-neutral-300 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-3">
+          <MarcaDoEniv className="h-8" />
+          <p>Agenda online para o seu negócio.</p>
+        </div>
+        <div className="space-y-3 sm:text-right">
+          <LinksLegais itens={['privacidade', 'termos', 'reembolso']} className="sm:justify-end" />
+          <DadosDaEmpresa />
+        </div>
       </div>
     </footer>
   )

@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { Card } from '@/components/ui/Card.tsx'
 import { Splash } from '@/components/ui/Splash.tsx'
+import { AvisoLegal } from '@/legal/LinksLegais.tsx'
 import { useSessao } from '@/sessao/sessaoContext.ts'
 import { useSite } from '@/site/siteContext.ts'
 import { EntradaDaEquipe } from './EntradaDaEquipe.tsx'
@@ -25,6 +26,7 @@ function CartaoDeEntrada({ aviso }: { aviso: string | null }) {
       </div>
       {aviso && <p role="status" className="rounded-lg bg-brand-default/10 px-3 py-2 text-sm text-text-default">{aviso}</p>}
       <EntradaDaEquipe />
+      <AvisoLegal />
     </Card>
   )
 }

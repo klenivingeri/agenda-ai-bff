@@ -12,7 +12,7 @@ interface BarraDoPedidoProps {
 /** Barra fixa do celular e do tablet: total ao vivo e o botão da próxima etapa. No computador o resumo ao lado a substitui. */
 export function BarraDoPedido({ total, acao }: BarraDoPedidoProps) {
   return (
-    <BarraDeAcao className="lg:hidden">
+    <BarraDeAcao className="animate-sheet-up lg:hidden">
       <div aria-live="polite" className="min-w-0">
         <p className="text-lg font-bold text-text-default">{formatarPreco(total.preco)}</p>
         <p className="truncate text-xs text-neutro-500">

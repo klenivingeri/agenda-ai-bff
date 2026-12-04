@@ -52,15 +52,17 @@ function PerguntasDoServico({ selecao, servico }: { selecao: SelecaoNaHome; serv
 
 function ServicosDaHome({ selecao }: { selecao: SelecaoNaHome }) {
   const { pedido, emPerguntas } = selecao
+  const temServico = pedido.total.quantidade > 0
 
   return (
     <>
       {/* Folga embaixo no celular e no tablet para a barra fixa não cobrir o último serviço. */}
-      <div className="flex flex-col gap-6 pb-24 lg:flex-row lg:items-start lg:pb-0">
+      <div className={`flex flex-col gap-6 lg:flex-row lg:items-start lg:pb-16 ${temServico ? 'pb-36' : 'pb-16'}`}>
         <Escolha selecao={selecao} />
         <ResumoLateral pedido={pedido} />
       </div>
-      <BarraDoPedido total={pedido.total} acao={<IrParaHorarios total={pedido.total} />} />
+      {/* A barra só aparece depois de escolher o primeiro serviço. */}
+      {temServico && <BarraDoPedido total={pedido.total} acao={<IrParaHorarios total={pedido.total} />} />}
       {emPerguntas && <PerguntasDoServico selecao={selecao} servico={emPerguntas} />}
     </>
   )

@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/EmptyState.tsx'
 import { MensagemDeErro } from '@/components/ui/MensagemDeErro.tsx'
 import { PageHeader } from '@/components/ui/PageHeader.tsx'
 import { Spinner } from '@/components/ui/Spinner.tsx'
+import { AvisoLegal } from '@/legal/LinksLegais.tsx'
 import { useEntradaComGoogle } from '@/conta/useEntradaComGoogle.ts'
 import { loginObrigatorioParaAgendar } from '@/lib/loginParaAgendar.ts'
 import { loginGoogleDisponivel } from '@/services/googleIdentity.ts'
@@ -33,6 +34,7 @@ function CartaoDeEntrada({ clientId, obrigatorio }: { clientId: string; obrigato
       <BotaoGoogle clientId={clientId} aoReceber={receber} aoFalhar={falhar} />
       {entrando && <p role="status" className="flex items-center justify-center gap-2 text-sm text-neutro-500"><Spinner /> Entrando…</p>}
       <MensagemDeErro mensagem={erro} />
+      <AvisoLegal />
     </Card>
   )
 }

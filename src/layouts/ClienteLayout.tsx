@@ -2,6 +2,7 @@ import { useLayoutEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import { ContaProvider } from '@/conta/ContaProvider.tsx'
 import { PedidoProvider } from '@/pages/cliente/PedidoProvider.tsx'
+import { LinksLegais } from '@/legal/LinksLegais.tsx'
 import { aplicarCorPrincipal } from '@/lib/brand.ts'
 import { guardarCor } from '@/lib/marcaGuardada.ts'
 import { storage } from '@/services/storageService.ts'
@@ -37,6 +38,9 @@ export function ClienteLayout() {
             <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-4 lg:max-w-5xl">
               <Outlet />
             </main>
+            <footer className="mx-auto w-full max-w-2xl px-4 pb-6 pt-2 text-xs text-neutro-500 lg:max-w-5xl">
+              <LinksLegais itens={['privacidade', 'termos']} className="justify-center" />
+            </footer>
           </div>
         </PedidoProvider>
       </ContaProvider>

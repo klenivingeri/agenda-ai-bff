@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { IconeWhatsapp } from '@/components/IconeWhatsapp.tsx'
 import { FUNCIONARIOS_ILIMITADOS, PLANOS_DA_ASSINATURA, VALORES_PADRAO, mensalidadeEmCentavos } from '../../../shared/assinatura.ts'
@@ -34,6 +35,7 @@ export function Planos({ teste }: { teste: string }) {
       <div className="mt-10 flex flex-col items-center gap-4 text-center">
         <p className="text-lg font-semibold text-teal-300">{DIAS_DE_TESTE} dias de teste para você conhecer antes de pagar.</p>
         <BotaoDeLink href={teste} target="_blank" rel="noreferrer"><IconeWhatsapp className="h-5 w-5 fill-current" /> Entrar em contato e pedir o teste</BotaoDeLink>
+        <p className="text-sm text-neutral-400">Cancele quando quiser. Veja a <Link to="/reembolso" className="text-teal-300 underline">política de cancelamento e reembolso</Link>.</p>
       </div>
     </SecaoDaPagina>
   )

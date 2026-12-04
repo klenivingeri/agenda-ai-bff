@@ -10,6 +10,7 @@ import { Finalizar } from '@/pages/cliente/Finalizar.tsx'
 import { Home } from '@/pages/cliente/Home.tsx'
 import { Horario } from '@/pages/cliente/Horario.tsx'
 import { MeusAgendamentos } from '@/pages/cliente/MeusAgendamentos.tsx'
+import { PrivacidadeDaBarbearia, TermosDaBarbearia } from '@/legal/PaginaLegalBarbearia.tsx'
 import { Kit } from '@/pages/dev/Kit.tsx'
 import { Agenda } from '@/pages/painel/Agenda.tsx'
 import { Assinatura } from '@/pages/painel/Assinatura.tsx'
@@ -32,6 +33,8 @@ const rotasDoCliente: RouteObject[] = [
   { path: 'agendamento/:codigo', element: <Agendamento /> },
   { path: 'meus-agendamentos', element: <MeusAgendamentos /> },
   { path: 'entrar', element: <EntrarCliente /> },
+  { path: 'privacidade', element: <PrivacidadeDaBarbearia /> },
+  { path: 'termos', element: <TermosDaBarbearia /> },
   { path: 'perfil', element: <Navigate to="/meus-agendamentos" replace /> },
   { path: '*', element: <NaoEncontrada /> },
 ]
@@ -58,6 +61,19 @@ const rotasDeDesenvolvimento: RouteObject[] = import.meta.env.DEV ? [{ path: '/k
 // A página do Eniv carrega sob demanda: quem abre o site de uma barbearia nunca baixa esse código.
 const paginaDoEniv: RouteObject = { lazy: async () => ({ Component: (await import('@/pages/eniv/PaginaDoEniv.tsx')).default }) }
 
+// Documentos legais do Eniv: também sob demanda, no mesmo endereço raiz da página da empresa.
+const paginaLegalDoEniv = (caminho: string, exportado: 'PrivacidadeDoEniv' | 'TermosDoEniv' | 'ReembolsoDoEniv'): RouteObject => ({
+  path: caminho,
+  lazy: async () => ({ Component: (await import('@/legal/PaginaLegalEniv.tsx'))[exportado] }),
+})
+
+const rotasDoEniv: RouteObject[] = [
+  paginaLegalDoEniv('/privacidade', 'PrivacidadeDoEniv'),
+  paginaLegalDoEniv('/termos', 'TermosDoEniv'),
+  paginaLegalDoEniv('/reembolso', 'ReembolsoDoEniv'),
+  { path: '*', ...paginaDoEniv },
+]
+
 const rotasDasBarbearias: RouteObject[] = [
   {
     path: '/painel',
@@ -73,4 +89,4 @@ const rotasDasBarbearias: RouteObject[] = [
 ]
 
 /** No endereço raiz do Eniv (eniv.com.br) só existe a página de apresentação; em qualquer outro host, o site e o painel da barbearia. */
-export const router = createBrowserRouter(ehHostDaPaginaDoEniv(window.location.hostname) ? [{ path: '*', ...paginaDoEniv }] : rotasDasBarbearias)
+export const router = createBrowserRouter(ehHostDaPaginaDoEniv(window.location.hostname) ? rotasDoEniv : rotasDasBarbearias)

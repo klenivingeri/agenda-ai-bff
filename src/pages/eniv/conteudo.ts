@@ -26,7 +26,7 @@ export const RECURSOS: readonly ItemComIcone[] = [
 ]
 
 export const FATOS_DE_SEGURANCA: readonly string[] = [
-  'Acesso ao painel só com a conta Google de quem o negócio cadastrou. Nenhuma senha guardada ou vazada.',
+  'Acesso ao painel só com a conta Google de quem o negócio cadastrou. Não guardamos senha.',
   'O WhatsApp dos clientes é criptografado no banco de dados.',
   'Cada negócio enxerga somente os próprios dados, nunca os de outro.',
   'Conexão protegida (HTTPS) em todos os endereços, com certificado renovado sozinho.',

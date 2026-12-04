@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { LIMITES_AGENDAMENTO, type PerfilClienteDto } from '../../../../shared/contracts.ts'
+import { AvisoLegal } from '@/legal/LinksLegais.tsx'
 import { Button } from '@/components/ui/Button.tsx'
 import { CampoDeTexto } from '@/components/ui/Field.tsx'
 import { MensagemDeErro } from '@/components/ui/MensagemDeErro.tsx'
@@ -84,6 +85,7 @@ export function FormularioDeContato({ aoConfirmar, vinculo, perfil }: Formulario
       <Button type="submit" carregando={campos.envio.carregando} className="w-full">
         Confirmar agendamento
       </Button>
+      <AvisoLegal />
     </form>
   )
 }
